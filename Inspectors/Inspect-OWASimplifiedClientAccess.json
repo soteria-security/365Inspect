@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00125",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OWA Protect Button Not Enabled",
+  "Description": "Organizations using Exchange Online's Outlook Web App (OWA) can leverage Microsoft's Information Rights Management functionality to protect email messages and attachments both on and offline. When enabled, OWA users have the ability to set restrictions on an outgoing message and attachments that can prevent recipients from forwarding, downloading, printing, or otherwise exporting the data contained in the message.",
+  "Remediation": "Determine if the current configuration is appropriate for the organization. Mitigation of the finding can be achieved by executing the following PowerShell command: Set-IRMConfiguration -SimplifiedClientAccessEnabled $true.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users gain the ability to apply and read Information Rights Management protection on email and attachments directly in Outlook on the web, so they can send and open protected messages more easily.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable simplified client access for IRM (Set-IRMConfiguration -SimplifiedClientAccessEnabled $true); this surfaces rights-management options in OWA with minimal disruption, enabling users to protect and consume protected mail.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-IRMConfiguration -SimplifiedClientAccessEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://support.microsoft.com/en-gb/office/introduction-to-irm-for-email-messages-bb643d33-4a3f-4ac7-9770-fd50d95f58dc",
+      "Text": "Introduction to IRM for email messages"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-irmconfiguration?view=exchange-ps",
+      "Text": "Set-IRMConfiguration"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

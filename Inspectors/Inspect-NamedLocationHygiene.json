@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00471",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "A Named Location Contains Address Ranges That Can Never Match a Sign-In",
+  "Description": "Microsoft is explicit about which address a Conditional Access location condition evaluates: \"For devices on a private network, the IP address isn't the client IP of the user's device on the intranet (like 10.55.99.3), it's the address used by the network to connect to the public internet (like 198.51.100.3).\" [^1] A named location defined by IP range is documented as taking \"one or more public IP ranges\". [^1]\n\nA private, loopback, link local, or carrier grade NAT range inside a named location is therefore inert. It never matches, it never contributes to a policy decision, and it never marks a sign-in as trusted. The problem is not that it does something wrong. The problem is that it looks like it does something right.\n\nThis matters in two practical ways. First, an administrator reading the location sees internal network ranges listed and reasonably concludes that corporate network traffic is covered, when the coverage actually depends entirely on whichever public ranges are also present. If the public ranges are incomplete, the gap is masked. Second, during an assessment or an audit the location is evidence of a network boundary control, and the evidence overstates the control.\n\nThe most common cause is an administrator transcribing an internal subnet list rather than the organization's public egress addresses. A less common but more serious cause is a location built from a VPN concentrator's internal pool, where the intent was to recognize remote workers and the effect is that no remote worker is ever recognized.",
+  "Remediation": "Soteria recommends removing the non-public ranges from each named location and confirming that the public ranges that remain actually describe the intended networks.\n\nWork from the organization's real egress addresses rather than from the internal addressing plan. The network team can supply the public addresses that outbound traffic uses for each site, VPN concentrator, and proxy. Include IPv6 ranges in CIDR notation where the organization has IPv6 connectivity. [^1]\n\nWhere the intent behind the private ranges was to recognize devices on the corporate network rather than the network itself, a location condition is the wrong control. Use a device-based condition requiring a Microsoft Entra hybrid joined or compliant device, which Microsoft recommends for exactly this case. [^1]\n\nAfter the correction, re-check any Conditional Access policy that references the location. A policy that appeared to apply narrowly because of the inert entries may apply differently once the location reflects reality.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change. Removing an entry that can never match changes no sign-in outcome.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators verify that the remaining public ranges genuinely cover the intended networks before removing the inert entries, because the private entries may have been masking an incomplete public list.</span>",
+  "DefaultValue": "No named locations exist until an administrator creates them",
+  "ExpectedValue": "Named locations contain only public, routable address ranges",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center > Entra ID > Conditional Access > Named locations",
+  "AdminUri": [
+    {
+      "name": "Named locations",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Named Location",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-assignment-network",
+      "Text": "Conditional Access Policy: Using Network Signals"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/ipnamedlocation",
+      "Text": "ipNamedLocation resource type"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

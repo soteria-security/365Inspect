@@ -1,34 +1,36 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
-
 
 Function Inspect-MSTeamsAllowedDomains {
     Try {
         $configuration = Get-CsTenantFederationConfiguration
 
         If (($configuration.AllowedDomains -like "*AllowAllKnownDomains*") -and ($configuration.AllowFederatedUsers -eq $true)) {
-            Return "All Domains Allowed"
+            $finding.AffectedObjects = "All Domains Allowed"
         }
 
         If (($configuration.AllowedDomains -like "*AllowAllKnownDomains*") -and ($configuration.AllowFederatedUsers -eq $false)) {
-            Return "All External Domains Blocked"
+            $finding.AffectedObjects = "All External Domains Blocked"
         }
 
         If ($configuration.AllowedDomains -Like "Domain=*") {
-            Return "Allowed domains: $($configuration.AllowedDomains)"
+            $finding.AffectedObjects = "Allowed domains: $($configuration.AllowedDomains)"
         }
 
         If ($configuration.BlockedDomains) {
-            Return "Blocked domains: $($configuration.BlockedDomains)"
+            $finding.AffectedObjects = "Blocked domains: $($configuration.BlockedDomains)"
         }
 
-        Return $null
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -38,9 +40,11 @@ Function Inspect-MSTeamsAllowedDomains {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
+
 }
 
 return Inspect-MSTeamsAllowedDomains

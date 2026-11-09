@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00456",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Classic SharePoint Publishing Site Creation Is Not Blocked",
+  "Description": "Microsoft is retiring classic SharePoint publishing sites, classic user-created pages, and legacy custom scripting, stating the reason as reducing \"security and governance risks associated with legacy customization models\". Custom scripting on a site is script injection by design, and it has been a standing hardening item independently of this change. What the retirement adds is a dated obligation. [^1]\n\nThe timeline has two phases and they do not apply uniformly, which is the detail most easily got wrong:\n\n- **1 March 2027, all tenants.** Creation of new classic publishing sites is disabled for site collections and subsites, activation of the classic publishing feature is disabled, and `AllowClassicPublishingSiteCreation` is enforced as `False` and cannot be changed.\n- **1 March 2027, tenants created on or after that date only.** Classic page creation stops, custom script add and update is disabled by default, and `DenyAddAndCustomizePages` is enforced as `True` and cannot be changed.\n- **1 October 2028, all remaining existing tenants.** Classic user-created pages become read-only, custom script add and update is disabled by default, and `DenyAddAndCustomizePages` is enforced as `True`.\n\nExisting content is not deleted. Microsoft is explicit that \"These changes don't delete or modify existing classic page content. Affected pages remain available for viewing but become read-only when the applicable phase takes effect.\" [^1]\n\n**On per-site custom scripting.** This inspector reports `DenyAddAndCustomizePages` per site as a point-in-time observation and does not raise a finding on it. SharePoint reverts that setting automatically within 24 hours, so a value read during an assessment describes the moment of the read rather than a configured state. Treating it as a control would produce a finding that appears and disappears between runs. [^2]\n\n**On the page inventory.** This inspector does not enumerate classic pages. Microsoft directs that measurement to the Microsoft 365 Assessment Tool and to the Microsoft Purview Audit `SharePoint Classic Activities` category, using the `ClassicPageCreated`, `ClassicPageEdited`, and `ClassicPageViewed` events. Those measure usage, which is the better prioritisation signal than existence. [^1]\n\n**Cloud scope.** Microsoft states these changes apply across all Microsoft 365 environments, including GCC, GCC High, DoD, air-gapped clouds, and 21Vianet. No sovereign-cloud exemption applies. [^1]\n\nNo classic publishing site exists in this tenant, so there is no migration backlog and no dated content obligation. What remains is a configuration position: the tenant has not explicitly blocked creation of the retiring templates, so a new one can still be created and would immediately become migration work with a deadline attached.\n\nThe tri-state matters here. `AllowClassicPublishingSiteCreation` can read as **Not Configured** rather than true or false, which is neither explicitly allowed nor explicitly blocked. Tenants provisioned before the setting existed can sit in that state, and it is the one durable configuration exposure this finding reports. An explicit `False` is a recorded decision; Not Configured is an absence of one.",
+  "Remediation": "Set `AllowClassicPublishingSiteCreation` to `False` at the tenant level. Microsoft enforces this value for all tenants on 1 March 2027 and it cannot be changed after that, so acting now converts a future forced change into a current, recorded control decision and guarantees no classic publishing site enters the estate in the meantime. [^1]\n\nRe-run this assessment after the change to confirm the setting reads as blocked rather than Not Configured.\n\nNo page migration work applies to this tenant. If classic publishing sites are introduced later, the migration deadlines in the linked guidance apply to them from creation.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact. Blocking classic publishing site creation prevents a site type that Microsoft is retiring and that end users would not normally provision.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Setting `AllowClassicPublishingSiteCreation` to `False` prevents new classic publishing sites and subsites. It has no effect on existing sites, of which there are none here. The change is reversible until Microsoft enforces it in March 2027.</span>",
+  "DefaultValue": "No classic publishing sites exist, and AllowClassicPublishingSiteCreation is set to False",
+  "ExpectedValue": "No classic publishing site templates remain in use, and classic publishing site creation is explicitly blocked at the tenant level",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-PnPOnline -Url https://<tenant>-admin.sharepoint.com -Interactive\n\nGet-PnPTenant | Select-Object AllowClassicPublishingSiteCreation, AllowWebPropertyBagUpdateWhenDenyAddAndCustomizePagesIsEnabled\n\nSet-PnPTenant -AllowClassicPublishingSiteCreation $false",
+  "PowerShellModule": "PnP.PowerShell",
+  "AdminCenter": "Sites > Active sites",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Site Collection",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/classic-user-created-page-deprecation",
+      "Text": "Deprecation of Classic SharePoint Pages (SharePoint in Microsoft 365)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/allow-or-prevent-custom-script",
+      "Text": "Allow or prevent custom scripts in SharePoint sites"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/publishing-sites-classic-to-modern-experience",
+      "Text": "Why move from publishing sites to communication sites?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/dev/transform/modernize-classic-sites",
+      "Text": "Modernize your classic SharePoint sites"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

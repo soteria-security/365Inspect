@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00240",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.12.10",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Login Allowed for Shared Mailboxes",
+  "Description": "Shared Mailboxes are designed to allow multiple users to access and manage an email mailbox and send mail as the resource (eg CustomerService@company.com). Allowing sign-in to a shared mailbox allows unrestricted access to act on behalf of the resource. For example, if an attacker logs in as the IT@company.com shared mailbox and requests users to complete a password change using a malicious link, this is likely to succeed as there is an inherent trust factor - the mail came from a trusted source. Blocking sign-in to shared mailboxes can help alleviate this, and in the event another account is compromised to leverage the shared resource, there are logs showing which account(s) have accessed the resource enforcing the concept of non-repudiation.",
+  "Remediation": "Remediation of this finding can be accomplished by navigating to Microsoft Entra admin center > Users > All users and selecting the shared mailbox account > Overview > Account status > Edit > uncheck the box for 'Account enabled' > Save. Alternatively, navigate to Microsoft 365 admin center > Users > Active users and selecting the shared mailbox account > Block sign-in > check the box for 'Block this user from signing in' > Save changes. Administrators may also remediate this finding thorough the use of the Microsoft Graph Update-MgUser command as follows: Update-MgUser -UserId $mbx.id -AccountEnabled:$false",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact for users who access a shared mailbox through delegation; the shared mailbox own account can no longer be signed into directly, which is the intended hardening.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable direct sign-in (block the account) on shared mailbox accounts so they are accessed only via delegation; confirm no process logs in directly as the shared mailbox before disabling, and keep the account unlicensed where appropriate.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgUser -UserId <UserId> -AccountEnabled $false",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": [
+    {
+      "Url": "https://www.alitajran.com/block-sign-in-shared-mailboxes/",
+      "Text": "Block sign-in from shared mailboxes"
+    },
+    {
+      "Url": "https://www.tenable.com/audits/items/CIS_Microsoft_365_Foundations_v5.0.0_L1_E3.audit:572a2b1e9b25182e5300b88fb7dea27a",
+      "Text": "1.2.2 (L1) Ensure sign-in to shared mailboxes is blocked"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Teams & groups",
+          "Control": "1.2.2",
+          "ControlName": "(L1) Ensure sign-in to shared mailboxes is blocked",
+          "ControlDescription": "Shared mailboxes are used when multiple people need access to the same mailbox, such as a company information or support email address, reception desk, or other function that might be shared by multiple people. Users with permissions to the group mailbox can send as or send on behalf of the mailbox email address if the administrator has given that user permissions to do that."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

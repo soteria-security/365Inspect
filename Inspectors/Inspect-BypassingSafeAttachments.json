@@ -1,21 +1,60 @@
 {
-    "FindingName": "Do Not Bypass the Safe Attachments Filter",
-    "Description": "In Exchange, it is possible to create mail transport rules that bypass the Safe Attachments detection capability. The rules listed above bypass the Safe Attachments capability. Consider reviewing these rules, as bypassing the Safe Attachments capability even for a subset of senders could be considered insecure depending on the context or may be an indicator of compromise.",
-    "Remediation": "Navigate to the Mail Flow &rarr; Rules screen in the Exchange Admin Center. Look for the offending rules and begin the process of assessing who created them and whether they are necessary to the continued function of the organization. If they are not, remove the rules.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00020",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Do Not Bypass the Safe Attachments Filter",
+  "Description": "In Exchange, it is possible to create mail transport rules that bypass the Safe Attachments detection capability. The rules listed above bypass the Safe Attachments capability. Consider reviewing these rules, as bypassing the Safe Attachments capability even for a subset of senders could be considered insecure depending on the context or may be an indicator of compromise.",
+  "Remediation": "Navigate to the Mail Flow > Rules screen in the Exchange Admin Center. Look for the offending rules and begin the process of assessing who created them and whether they are necessary to the continued function of the organization. If they are not, remove the rules.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> For senders or recipients previously exempted, attachments are again detonated and scanned before delivery, which can add a short delivery delay and may quarantine messages carrying malicious attachments.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators remove or narrow the transport rules that bypass Safe Attachments, restoring scanning for the affected mail flow; confirm no legitimate workflow relied on the bypass, and expect a small increase in scanning latency and detections.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-TransportRule -Identity 'Rule Name'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
+      "Text": "Manage Mail Flow Rules in Exchange Online"
+    },
+    {
+      "Url": "https://www.undocumented-features.com/2018/05/10/atp-safe-attachments-safe-links-and-anti-phishing-policies-or-all-the-policies-you-can-shake-a-stick-at/#Bypass_Safe_Attachments_Processing",
+      "Text": "Undocumented Features: Safe Attachments, Safe Links, and Anti-Phishing Policies"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
-            "Text": "Manage Mail Flow Rules in Exchange Online"
-        },
-        {
-            "Url": "https://www.undocumented-features.com/2018/05/10/atp-safe-attachments-safe-links-and-anti-phishing-policies-or-all-the-policies-you-can-shake-a-stick-at/#Bypass_Safe_Attachments_Processing",
-            "Text": "Undocumented Features: Safe Attachments, Safe Links, and Anti-Phishing Policies"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.4",
+          "ControlName": "(E5 L2) Ensure Safe Attachments policy is enabled",
+          "ControlDescription": "The Safe Attachments policy helps protect users from malware in email attachments by scanning attachments for viruses, malware, and other malicious content. When an email attachment is received by a user, Safe Attachments will scan the attachment in a secure environment and provide a verdict on whether the attachment is safe or not."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

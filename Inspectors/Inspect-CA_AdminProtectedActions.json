@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00208",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Protected Actions Not Configured",
+  "Description": "Protected Actions are a set of permissions that can be assigned Conditional Access Policies. When configured, the actions leveraging these permissions must satisfy Conditional Access requirements. For example, a policy may be configured to require strong MFA authentication (FIDO2) to create, delete, or modify Conditional Access Policies.",
+  "Remediation": "Remediation may be achieved by configuring applicable Authentication Contexts, selecting the appropriate Protected Actions permissions, and assigning the configured Authentication Context in targeted Conditional Access Policies. Administrators must first create the Authentication context to define Protected actions.\nNavigate to Microsoft Entra admin center → Protection > Conditional access > Authentication contexts > New authentication context > Enter a name and description > Select Save.\nNavigate to Roles and administrators → Protected actions → Add protected actions → Select the configured Authentication context > Select permissions > Select all permissions > Select Add > Select Save.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact for standard users; an administrator performing a sensitive directory operation (such as modifying or deleting Conditional Access policies) must satisfy an additional authentication step before the action is permitted.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators configure authentication contexts, select protected-action permissions, and bind them to Conditional Access policies; admins are challenged (for example for phishing-resistant MFA) when performing the protected operations, so ensure break-glass accounts can still meet the requirement.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured Protected Actions and assigned Conditional Access Policies",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessAuthenticationContextClassReference -BodyParameter @{ id = 'c1'; displayName = 'Protected Actions'; description = 'Require strong auth for protected actions'; isAvailable = $true }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/protected-actions-overview",
+      "Text": "What are protected actions in Microsoft Entra ID?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/protected-actions-add#step-2-add-protected-actions",
+      "Text": "Add, test, or remove protected actions in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#configure-authentication-contexts",
+      "Text": "Configure authentication contexts"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,54 +1,60 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-function Inspect-DangerousDefaults {
+Function Inspect-DangerousDefaults {
     Try {
-        $permissions = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/AuthorizationPolicy").Value.defaultUserRolePermissions
-        $authPolicy = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/AuthorizationPolicy").Value
-        $caPolicy = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/v1.0/policies/conditionalAccessPolicies").Value | Where-Object { $_.Conditions.Applications.IncludeApplications -eq '797f4846-ba00-4fd7-ba43-dac1f8f63013' }
+        $permissions = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/AuthorizationPolicy").Value.defaultUserRolePermissions
+        $authPolicy = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/AuthorizationPolicy").Value
+        $caPolicy = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/v1.0/identity/conditionalAccess/policies").Value | Where-Object { $_.Conditions.Applications.IncludeApplications -eq 'MicrosoftAdminPortals'<#'797f4846-ba00-4fd7-ba43-dac1f8f63013'#> }
         $tenantCreation = $permissions.allowedToCreateTenants
 
-        $dangerousDefaults = @()
+        $dangerousDefaults = [System.Collections.Generic.List[Object]]::new()
 
+        $hasEnabledPolicy = $caPolicy | Where-Object { $_.State -eq 'enabled' }
 
         If (! $caPolicy) {
-            $dangerousDefaults += "No Conditional Access Policy exists to restrict non-administrator access to Azure Active Directory or Entra."
+            $dangerousDefaults.Add("No Conditional Access Policy exists to restrict non-administrator access to Entra ID.")
         }
-        foreach ($policy in $caPolicy) {
-            If ($policy.State -eq 'disabled') {
-                $dangerousDefaults += "Conditional Access Policy ($($policy.displayName)) to restrict non-administrator access to Azure Active Directory or Entra exists in a disabled state."
+        ElseIf (! $hasEnabledPolicy) {
+            foreach ($policy in $caPolicy) {
+                If ($policy.State -eq 'disabled') {
+                    $dangerousDefaults.Add("Conditional Access Policy ($($policy.displayName)) to restrict non-administrator access to Entra ID exists in a disabled state.")
+                }
+                ElseIf ($policy.State -eq 'enabledForReportingButNotEnforced') {
+                    $dangerousDefaults.Add("Conditional Access Policy ($($policy.displayName)) to restrict non-administrator access to Entra ID exists in a report-only state.")
+                }
             }
-            ElseIf ($policy.State -eq 'enabledForReportingButNotEnforced') {
-                $dangerousDefaults += "Conditional Access Policy ($($policy.displayName)) to restrict non-administrator access to Azure Active Directory or Entra exists in a report-only state."
-            }
         }
-        If ($permissions.AllowedToReadOtherUsers -eq $true) {
-            $dangerousDefaults += "Users can read all attributes in Azure AD"
-        }
+
         if ($permissions.AllowedToCreateSecurityGroups -eq $true) {
-            $dangerousDefaults += "Users can create security groups"
+            $dangerousDefaults.Add("Users can create security groups")
         }
         if ($permissions.AllowedToCreateApps -eq $true) {
-            $dangerousDefaults += "Users are allowed to create and register applications"
+            $dangerousDefaults.Add("Users are allowed to create and register applications")
         }
         if ($authPolicy.AllowEmailVerifiedUsersToJoinOrganization -eq $true) {
-            $dangerousDefaults += "Users with a verified mail domain can join the tenant"
+            $dangerousDefaults.Add("Users with a verified mail domain can join the tenant")
         }
         if ($authPolicy.AllowInvitesFrom -like "everyone") {
-            $dangerousDefaults += "Guests can invite other guests into the tenant"
+            $dangerousDefaults.Add("Guests can invite other guests into the tenant")
         }
         if ($tenantCreation -eq $true) {
-            $dangerousDefaults += "Users are allowed to create new Azure Active Directory Tenants."
+            $dangerousDefaults.Add("Users are allowed to create new Azure Active Directory Tenants.")
         }
         If ($dangerousDefaults.count -ne 0) {
-            Return $dangerousDefaults
+            $finding.AffectedObjects = $dangerousDefaults
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -60,6 +66,7 @@ function Inspect-DangerousDefaults {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Return $null
     }
 }
 

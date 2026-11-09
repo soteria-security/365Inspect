@@ -1,17 +1,54 @@
 {
-    "FindingName": "Entities Allowed to Perform Domain Spoofing",
-    "Description": "Domain Spoofing occurs when an external entity sends email using a mail domain owned by another entity. There are legitimate use cases where domain spoofing is allowed. It is recommended to speak with stakeholders and determine if this type of rule is beneficial and if any exceptions are needed. Microsoft configures some Anti-Spoofing settings by default in the Anti-Phishing policies on tenants, this rule would complement default settings.",
-    "Remediation": "Review the Tenant Allow/Block List under Spoofing in the Security console.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00007",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Entities Allowed to Perform Domain Spoofing",
+  "Description": "Domain Spoofing occurs when an external entity sends email using a mail domain owned by another entity. There are legitimate use cases where domain spoofing is allowed. It is recommended to speak with stakeholders and determine if this type of rule is beneficial and if any exceptions are needed. Microsoft configures some Anti-Spoofing settings by default in the Anti-Phishing policies on tenants, this rule would complement default settings.",
+  "Remediation": "Review the Tenant Allow/Block List under Spoofing in the Security console.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> A sender that was permitted to spoof an owned domain and is removed from the allow list may have its messages quarantined or rejected, so recipients could stop receiving mail from a previously allowed external sender or service.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review the spoofing entries in the Tenant Allow/Block List and remove unjustified ones; coordinate with business owners first, because removing a legitimate spoofing allowance (for example a marketing or ticketing service) can disrupt expected inbound mail.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/tenant-allow-block-list?view=o365-worldwide",
+    "Text": "Manage the Tenant Allow/Block List in EOP"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/tenant-allow-block-list?view=o365-worldwide",
-            "Text": "Manage the Tenant Allow/Block List in EOP"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.7",
+          "ControlName": "(E5 L2) Ensure that an anti-phishing policy has been created",
+          "ControlDescription": "By default, Office 365 includes built-in features that help protect users from phishing attacks. Set up anti-phishing polices to increase this protection, for example by refining settings to better detect and prevent impersonation and spoofing attacks. The default policy applies to all users within the organization and is a single view to fine-tune anti- phishing protection. Custom policies can be created and configured for specific users, groups or domains within the organization and will take precedence over the default policy for the scoped users."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

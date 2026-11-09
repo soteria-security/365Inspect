@@ -1,17 +1,54 @@
 {
-    "FindingName": "Users Found in Azure AD Roles",
-    "Description": "Privileged roles and users that have administrative rights in Microsoft 365 should be reviewed periodically to ensure best practice and validation of the assigned permissions.",
-    "Remediation": "Ensure that there are separate accounts for daily user activities and Azure administration. Remove unneeded administrative users to reduce the risk of successful account compromise attempts. Privileged Identity Management (PIM) in Azure can be used to further reduce risk associated with administrative accounts and privileged roles. NOTE - Not all directory roles will be returned by the query. Directory roles must be enabled, either directly or by user assignment, to be returned in the query. Once a role is enabled it will continue to be returned by this query, even if the user(s) are removed from the role.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Not applicable",
-    "Impact": "Informational",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00001",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users Found in Microsoft Entra Roles",
+  "Description": "Privileged roles and users that have administrative rights in Microsoft 365 should be reviewed periodically to ensure best practice and validation of the assigned permissions.",
+  "Remediation": "Ensure that there are separate accounts for daily user activities and Microsoft Entra administration. Remove unneeded administrative users to reduce the risk of successful account compromise attempts. Privileged Identity Management (PIM) in Azure can be used to further reduce risk associated with administrative accounts and privileged roles. NOTE - Not all directory roles will be returned by the query. Directory roles must be enabled, either directly or by user assignment, to be returned in the query. Once a role is enabled it will continue to be returned by this query, even if the user(s) are removed from the role.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No direct end-user impact; a user is affected only if a privileged role they held is removed or moved into Privileged Identity Management, after which they activate the role on demand rather than holding it permanently.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review role membership, separate daily-use accounts from administrative accounts, and remove unneeded assignments; admins moved to just-in-time access through Privileged Identity Management must activate roles when needed and may face approval and MFA steps before elevated actions.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/active-directory/privileged-identity-management/pim-configure",
+    "Text": "What is Azure AD Privileged Identity Management?"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/privileged-identity-management/pim-configure",
-            "Text": "What is Azure AD Privileged Identity Management?"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "ID Governance",
+          "Control": "5.3.1",
+          "ControlName": "(E5 L2) Ensure privileged role assignments are activated and not assigned",
+          "ControlDescription": "Microsoft Entra Privileged Identity Management (PIM) provides just-in-time (JIT) activation workflows for privileged Entra ID and Microsoft 365 roles, enabling time- bound access with approval and justification requirements. Rather than holding permanent role assignments, users are made eligible for a role and must explicitly activate it when needed. PIM supports requiring multi-factor authentication at activation, mandatory justification, approval workflows, and configurable activation durations."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

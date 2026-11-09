@@ -25,7 +25,14 @@ See all of our [Soteria Inspect for Microsoft 365 offers](https://azuremarketpla
 
 365*Inspect* Community Edition requires the administrative PowerShell modules for Exchange administration, Microsoft Graph, Microsoft Teams, and the Sharepoint administration module.
 
-__365*Inspect* is now compatible with PowerShell Core (6+), and requires a Microsoft Windows operating system due to required module dependencies.__
+__365*Inspect* runs on Windows, Linux, and macOS under PowerShell 7.4 or later.__ ExchangeOnlineManagement 3.9.0 and PnP.PowerShell both require PowerShell 7.4 or later on every platform, so Windows PowerShell 5.1 is not supported.
+
+Two capabilities remain Windows-only. 365*Inspect* detects both and adapts rather than failing:
+
+* __Certificate thumbprint authentication.__ `-thumbprint` resolves the certificate from the Windows certificate store, which has no equivalent on Linux or macOS. Use `-CertificatePath` to supply a PKCS#12 (.pfx) file instead. That option works on every platform, Windows included.
+* __Power Platform.__ The Power Apps administration modules read the signing certificate from the Windows certificate store and raise a Windows Forms dialog for interactive consent. On Linux and macOS, and under `-CertificatePath` on Windows, no Power Platform session is established and the inspectors that read Power Platform admin surfaces are skipped with a warning. Every other inspector runs normally.
+
+`Create-365InspectApp.ps1` is Windows-only, because it calls `New-SelfSignedCertificate` and writes to `Cert:\CurrentUser\My`. Run it once on Windows, export the certificate as a .pfx, and pass that file to `-CertificatePath` from any platform.
 
 The 365*Inspect*.ps1 PowerShell script will validate the installed modules and minimum version of the modules necessary for the Inspectors to function.
 
@@ -38,6 +45,16 @@ If you do not have these modules installed, you will be prompted to install them
     Install-Module -Name Microsoft.Graph -AllowClobber -Force
 
     Install-Module -Name MicrosoftTeams -AllowClobber -Force
+
+    Install-Module -Name ImportExcel -AllowClobber -Force
+
+On Linux and macOS, `Resolve-DnsName` is not available, so the DNS inspectors use DnsClient-PS instead:
+
+    Install-Module -Name DnsClient-PS -AllowClobber -Force
+
+On Windows only, the Power Platform inspector needs the Power Apps administration module:
+
+    Install-Module -Name Microsoft.PowerApps.Administration.PowerShell -AllowClobber -Force
 
 [Install Exchange Online PowerShell](https://docs.microsoft.com/en-us/powershell/exchange/exchange-online-powershell-v2?view=exchange-ps)
 
@@ -96,7 +113,7 @@ All 365*Inspect* requires to inspect your M365 tenant is access via an M365 acco
 
 Execution of 365*Inspect* looks like this:
 
-	.\365Inspect.ps1 -OutPath <value> -UserPrincipalName myuser@mytenant.onmicrosoft.com -Auth <MFA|DEVICE|ALREADY_AUTHED|APP> -pnpPowerShellApplicationId <Your Pnp PowerShell Application/Client ID>
+	.\365Inspect.ps1 -OutPath <value> -UserPrincipalName myuser@mytenant.onmicrosoft.com -Domain mytenant.onmicrosoft.com -Auth <MFA|ALREADY_AUTHED|APP> -pnpPowerShellApplicationId <Your Pnp PowerShell Application/Client ID>
 
 <details>
 <summary>Execution Examples</summary>
@@ -105,35 +122,26 @@ Execution of 365*Inspect* looks like this:
 
 For example, to log in by entering your credentials in a browser with MFA support:
 
-        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Auth MFA
+        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Domain mytenant.onmicrosoft.com -Auth MFA
 
 
-To login to a Government or other National Cloud Deployment (China, Germany, etc.) the `-Environment` parameter should be specified as follows:
+Government and other National Cloud Deployments no longer need an environment switch. 365*Inspect* reads the tenant's OpenID configuration from the `-Domain` you supply and selects the correct Graph, Exchange, Security and Compliance, SharePoint, Teams, and Power Platform endpoints automatically. Commercial, GCC, GCC High, and DoD tenants are all detected this way, so the same command works everywhere:
 
-        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Auth MFA -Environment USGovGCCHigh
+        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.us -Domain mytenant.onmicrosoft.us -Auth MFA
 
-Valid arguments for the `-Environment` are:
-* Default - Default Microsoft 365 tenant authorization endpoints. This is the default argument if the Environment parameter is not specified.
-* USGovGCCHigh - US Government GCC High tenants
-* USGovDoD - US Government DoD tenants
-* Germany - Microsoft 365 Azure Germany hosted tenants
-* China - Microsoft 365 China/Vianet hosted tenants
+If `-Domain` is omitted, 365*Inspect* prompts for it before connecting.
 
 Application Authentication can be achieved by executing the script with the following parameters:
 
-        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Auth APP
+        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Domain mytenant.onmicrosoft.com -Auth APP -appID <Application/Client ID> -thumbprint <Certificate Thumbprint>
 
+`-appID` and `-thumbprint` are prompted for when omitted.
 
-To login to a Government or other National Cloud Deployment (China, Germany, etc.) the `-Environment` parameter should be specified as follows:
+A certificate thumbprint is resolved from the Windows certificate store, so on Linux and macOS, and anywhere you would rather not import the certificate into a store, supply the certificate as a file instead:
 
-        .\365Inspect.ps1 -OutPath ..\365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Auth APP -Environment USGovGCCHigh
+        ./365Inspect.ps1 -OutPath ../365_report -UserPrincipalName myuser@mytenant.onmicrosoft.com -Domain mytenant.onmicrosoft.com -Auth APP -appID <Application/Client ID> -CertificatePath ./365inspect.pfx
 
-Valid arguments for the `-Environment` are:
-* Default - Default Microsoft 365 tenant authorization endpoints. This is the default argument if the Environment parameter is not specified.
-* USGovGCCHigh - US Government GCC High tenants
-* USGovDoD - US Government DoD tenants
-* Germany - Microsoft 365 Azure Germany hosted tenants
-* China - Microsoft 365 China/Vianet hosted tenants
+`-CertificatePassword` is prompted for when omitted. `-CertificatePath` takes precedence over `-thumbprint` when both are supplied. On Linux and macOS, `-CertificatePath` is required for application authentication.
 
 __NOTE:__ There are prerequisites for execution of 365Inspect with application authentication. [Go to Application Authentication Requirements](#Application-Authentication-Requirements)
 
@@ -254,7 +262,7 @@ Before 365*Inspect* can be utilized all other requisite components must be in pl
 
 For the most efficient use of time, it is recommended to perform the requisite functions in the following order:
 1. Prepare the client machine
-   1. Client machine __MUST__ be a Microsoft Windows OS
+   1. Client machine may run Windows, Linux, or macOS. Certificate thumbprint authentication requires Windows; on Linux and macOS, pass the certificate as a .pfx file with `-CertificatePath`
    1. Install required PowerShell modules listed in the [Setup](#setup) section above.
    1. Ensure proper access controls are in place
 1. Create the necessary certificate

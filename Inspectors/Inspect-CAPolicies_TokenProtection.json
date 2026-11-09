@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00248",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Conditional Access Policies Found Enforcing Token Protection",
+  "Description": "This finding evaluates whether the tenant enforces token protection for sign-in sessions through Conditional Access session controls.",
+  "Remediation": "Create Conditional Access Policies that enforces Token Protection. Navigate to Microsoft Entra > Navigate to Conditional Access (Security > Conditional Access in Microsoft Entra/Protect & Secure > Conditional Access in Microsoft Entra) > Select '+ New Policy' > Select Users > 'All Users' > Select 'Cloud apps or actions' > Select 'All cloud apps' > Select desired conditions > Select desired Grant controls > Select 'Session' > Select the 'Require token protection for sign-in sessions (Preview)' > Change the 'Enable policy' value to 'On' > Select 'Create'.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> On supported clients and devices, authentication tokens are bound to the device so a stolen token cannot be replayed elsewhere; users on unsupported clients for in-scope apps may be blocked until they switch to a supported client.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create a token-protection Conditional Access policy; because client and platform support is limited, scope it to supported applications and pilot in report-only mode to avoid blocking users on unsupported clients.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured Conditional Access Policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Require Token Protection' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('Office365') }; users = @{ includeUsers = @('All') }; clientAppTypes = @('all') } -SessionControls @{ secureSignInSession = @{ isEnabled = $true } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
+      "Text": "What is Conditional Access in Azure Active Directory?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
+      "Text": "Raising the Baseline Security for all Organizations in the World"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection",
+      "Text": "Conditional Access: Token protection (preview)"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.16",
+          "ControlName": "(L2) Ensure Token Protection is enforced for session tokens",
+          "ControlDescription": "Token Protection is a Conditional Access session control that attempts to reduce token replay attacks by ensuring only device bound sign-in session tokens, like Primary Refresh Tokens (PRTs), are accepted by Microsoft Entra ID when applications request access to protected resources. When a user registers a supported device with Microsoft Entra, a PRT is issued and cryptographically bound to that device. This binding ensures that even if a threat actor steals the token, it can't be used from another device."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

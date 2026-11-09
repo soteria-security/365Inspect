@@ -1,21 +1,60 @@
 {
-    "FindingName": "Microsoft Teams External Access Policies",
-    "Description": "Microsoft Teams External Access Policies",
-    "Remediation": "Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.",
-    "DefaultValue": "Global, Tag:FederationAndPICDefault, Tag:FederationOnly, Tag:NoFederationAndPIC",
-    "ExpectedValue": "Not applicable",
-    "Impact": "Informational",
-    "AffectedObjects": "",
-    "Service": "Teams",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00105",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams External Access Policies",
+  "Description": "Microsoft Teams External Access Policies",
+  "Remediation": "Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the review; users are affected only if external access with specific organizations is later restricted, which would limit cross-organization Teams chat and meetings.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review Teams external access policies to confirm allowed organizations are expected; tightening external access changes who users can reach via Teams, so validate against business relationships.</span>",
+  "DefaultValue": "Global, Tag:FederationAndPICDefault, Tag:FederationOnly, Tag:NoFederationAndPIC",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-access",
+      "Text": "Manage external access (federation) - Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/communicate-with-users-from-other-organizations",
+      "Text": "Use guest and external access to collaborate with people outside your organization"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoftteams/manage-external-access",
-            "Text": "Manage external access (federation) - Microsoft Teams"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoftteams/communicate-with-users-from-other-organizations",
-            "Text": "Use guest and external access to collaborate with people outside your organization"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "8.2.1",
+          "ControlName": "(L2) Ensure external domains are restricted in the Teams admin center",
+          "ControlDescription": "This policy controls whether external domains are allowed, blocked or permitted based on an allowlist or denylist. When external domains are allowed, users in your organization can chat, add users to meetings, and use audio video conferencing with users in external organizations. The recommended state is Off on the Global (Org-wide default) policy."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
 }

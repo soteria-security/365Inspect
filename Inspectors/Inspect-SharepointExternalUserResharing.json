@@ -1,25 +1,64 @@
 {
-    "FindingName": "SharePoint External User Resharing Permitted",
-    "Description": "SharePoint is the organization's hub for sharing files amongst each other. SharePoint can also permit users to share content with anonymous outsiders or members of other organizations (commonly referred to as \"external users\"). Current SharePoint settings are configured such that, if users share a file with an external user, that external user can re-share the file arbitrarily with other external users. This is a highly permissive setting that could result in the unsafe propagation of the organization's confidential information in ways that may not be fully intended.",
-    "Remediation": "Depending on the organization's use case, external user resharing may be disabled. This is most easily accomplished with the Set-SPOTenant PowerShell commandlet from the SharePoint Online administration module.",
-    "DefaultValue": "False",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "SharePoint",
-    "PowerShell": "Set-PnPTenant -PreventExternalUsersFromResharing $true",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00147",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint External User Resharing Permitted",
+  "Description": "SharePoint is the organization's hub for sharing files amongst each other. SharePoint can also permit users to share content with anonymous outsiders or members of other organizations (commonly referred to as 'external users').",
+  "Remediation": "Depending on the organization's use case, external user resharing may be disabled. This is most easily accomplished with the Set-SPOTenant PowerShell commandlet from the SharePoint Online administration module, as follows: Set-SPOTenant -PreventExternalUsersFromResharing $true.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> External users can no longer reshare content that was shared with them, so they cannot pass access to additional people; internal users and the original recipients are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators prevent external-user resharing (Set-SPOTenant -PreventExternalUsersFromResharing $true); this stops access from spreading beyond intended external recipients, with minimal impact on internal sharing.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -PreventExternalUsersFromResharing $true\nPnP.PowerShell - Set-PnPTenant -PreventExternalUsersFromResharing $true",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant?view=sharepoint-ps",
+      "Text": "Set-SPOTenant Reference"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Manage sharing settings"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/solutions/microsoft-365-limit-sharing?view=o365-worldwide",
+      "Text": "Limit sharing in M365"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "Set-SPOTenant Reference",
-            "Text": "https://docs.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant?view=sharepoint-ps"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
-            "Text": "Manage sharing settings"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/solutions/microsoft-365-limit-sharing?view=o365-worldwide",
-            "Text": "Limit sharing in M365"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.5",
+          "ControlName": "(L2) Ensure that SharePoint guest users cannot share items they don't own",
+          "ControlDescription": "SharePoint gives users the ability to share files, folders, and site collections. Internal users can share with external collaborators, and with the right permissions could share to other external parties."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
 }

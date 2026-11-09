@@ -1,25 +1,64 @@
 {
-    "FindingName": "No Transport Rules to Block Exchange Auto-Forwarding",
-    "Description": "No Exchange Online Transport Rules are in place to block email auto-forwarding. Cyber adversaries often configure compromised Office 365 accounts to forward emails to external persons. It is therefore advisable to configure an Exchange transport rule that blocks auto-forwarded emails.",
-    "Remediation": "Navigate to the Mail Flow &rarr; Rules screen in the Exchange Admin Center. Add a rule that applies when the message is auto-forwarded and takes the action of blocking the message. An article in the References section also describes this process. There are additional steps below that detail how to stop email forwarding.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Configured Transport Rule",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00015",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "No Transport Rules to Block Exchange Auto-Forwarding",
+  "Description": "Exchange Online Transport Rules can be used to block email auto forwarding. Cyber adversaries often configure compromised Office 365 accounts to forward emails to external persons. It is therefore advisable to configure an Exchange transport rule that blocks auto-forwarded emails.",
+  "Remediation": "Navigate to the Mail Flow > Rules screen in the Exchange Admin Center. Review the disabled auto-forward blocking rules listed in this finding and enable them, or replace them with an active rule that blocks auto-forwarded messages.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Mail that users automatically forward to external addresses (through inbox rules, client rules, or mailbox forwarding) stops being delivered to the external destination, so affected users may report that expected messages are no longer arriving in personal or third-party mailboxes.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A new Exchange transport rule or a tightened outbound anti-spam policy blocks external auto-forwarding; blocked messages appear in message trace with the matching rule, and administrators handle exception requests and maintain an allow-list for sanctioned business forwarding.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured Transport Rule",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "ExchangeOnlineManagement - New-TransportRule -Name 'Block Auto-Forwarding to External' -FromScope InOrganization -SentToScope NotInOrganization -MessageTypeMatches AutoForward -RejectMessageReasonText 'External auto-forwarding is not permitted'\nExchangeOnlineManagement - Set-RemoteDomain -Identity Default -AutoForwardEnabled $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/business-video/stop-email-auto-forward?view=o365-worldwide",
+      "Text": "Stop email auto-forward"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
+      "Text": "Manage Mail Flow Rules in Exchange Online"
+    },
+    {
+      "Url": "https://image.communications.cyber.nj.gov/lib/fe3e15707564047c7c1270/m/2/FBI+PIN+-+11.25.2020.pdf",
+      "Text": "FBI: Cyber Criminals Exploit Mail Forwarding Rules During Business Email Compromise"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/business-video/stop-email-auto-forward?view=o365-worldwide",
-            "Text": "Stop email auto-forward"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
-            "Text": "Manage Mail Flow Rules in Exchange Online"
-        },
-        {
-            "Url": "https://image.communications.cyber.nj.gov/lib/fe3e15707564047c7c1270/m/2/FBI+PIN+-+11.25.2020.pdf",
-            "Text": "FBI: Cyber Criminals Exploit Mail Forwarding Rules During Business Email Compromise"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.1",
+          "ControlName": "(L1) Ensure all forms of mail forwarding are blocked and/or disabled",
+          "ControlDescription": "Exchange Online offers several methods of managing the flow of email messages. These are Remote domain, Transport Rules, and Anti-spam outbound policies. These methods work together to provide comprehensive coverage for potential automatic forwarding channels: Outlook forwarding using inbox rules. Outlook forwarding configured using OOF rule. OWA forwarding setting (ForwardingSmtpAddress). Forwarding set by the admin using EAC (ForwardingAddress). Forwarding using Power Automate / Flow. Ensure a Transport rule and Anti-spam outbound policy are used to block mail forwarding."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

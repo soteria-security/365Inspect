@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00033",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "MFA Not Required for Device Registration",
+  "Description": "This setting allows administrators to specify whether users are required to provide another authentication factor to join or register their devices to Microsoft Entra. The default is No. It is recommended to require multifactor authentication when a device is registered or joined..",
+  "Remediation": "It is recommended organizations use the Register or join devices user action in Conditional Access to enforce multifactor authentication. This setting must be configured to No if using a Conditional Access policy to require multifactor authentication.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users are prompted for MFA when registering or joining a device, a one-time step at device setup; routine use afterward is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set the legacy device-registration MFA toggle to No and enforce MFA through the Conditional Access device-registration user action instead; ensure users can satisfy MFA at enrollment so device join is not blocked.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Require MFA for Device Registration' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeUserActions = @('urn:user:registerdevice') }; users = @{ includeUsers = @('All') } } -GrantControls @{ operator = 'OR'; builtInControls = @('mfa') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/active-directory/devices/device-management-azure-portal#configure-device-settings",
+    "Text": "Configure device settings"
+  },
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

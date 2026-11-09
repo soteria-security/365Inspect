@@ -1,20 +1,24 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
-function Inspect-SelfServePasswordReset {
+Function Inspect-SelfServePasswordReset {
     Try {
-        $self_serve_reset_enabled = (Invoke-GraphRequest -Method Get -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").Value.AllowedToUseSspr
+        $self_serve_reset_enabled = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").Value.AllowedToUseSspr
 
         If (-NOT $self_serve_reset_enabled) {
-            return @($org_name)
+            $finding.AffectedObjects = @(($global:tenantDomain -split '.onmicrosoft.com')[0])
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -26,6 +30,7 @@ function Inspect-SelfServePasswordReset {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

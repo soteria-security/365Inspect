@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00390",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.13.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Teams Federated Group Chat Enforcement Controls Not Enabled",
+  "Description": "Microsoft Teams introduces two tenant federation configuration controls for federated group chats (MC1423114), both configured through Set-CsTenantFederationConfiguration and both disabled by default. EnableExternalAccessRestrictionsForChatParticipants (available July 31, 2026) blocks users whose External Access Policy sets EnableFederationAccess to False from being added to federated group chats and removes them from active ones; when disabled, those users can still participate in federated group chats created by a colleague who is allowed to federate. EnableMutualFederationForChatParticipants (available September 30, 2026) requires every federated group chat participant to be mutually federated with the domains of all other participant tenants; when disabled, only the joining user and the chat initiator need a valid federation relationship. Tenants that restrict external access through domain allow-lists or per-user external access policies receive materially stronger enforcement only when these controls are enabled, because federated group chats otherwise provide an indirect path to unapproved external organizations.",
+  "Remediation": "Soteria recommends planning to enable both controls as they become available. Before enablement, validate the Allowed Domains configuration, identify users whose External Access Policy sets EnableFederationAccess to False, and assess business processes that rely on federated group chats with multiple external organizations.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who are restricted from federation, or whose counterparties do not meet mutual federation requirements, can no longer be added to federated group chats and can be automatically removed from active ones once the controls are enabled.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable two tenant federation configuration values via Set-CsTenantFederationConfiguration after validating the Allowed Domains list and External Access Policies; the change only affects organizations that enable the controls.</span>",
+  "DefaultValue": "EnableExternalAccessRestrictionsForChatParticipants: False; EnableMutualFederationForChatParticipants: False",
+  "ExpectedValue": "Both controls enabled in tenants that restrict external access through domain allow-lists or restrictive External Access Policies.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTenantFederationConfiguration -EnableExternalAccessRestrictionsForChatParticipants $true -EnableMutualFederationForChatParticipants $true",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-cstenantfederationconfiguration",
+      "Text": "Set-CsTenantFederationConfiguration"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/trusted-organizations-external-meetings-chat",
+      "Text": "Manage external access (federation) - Microsoft Teams"
+    },
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1423114",
+      "Text": "MC1423114: Stricter external access controls for federated chats"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "8.2.1",
+          "ControlName": "(L2) Ensure external domains are restricted in the Teams admin center",
+          "ControlDescription": "This policy controls whether external domains are allowed, blocked or permitted based on an allowlist or denylist. When external domains are allowed, users in your organization can chat, add users to meetings, and use audio video conferencing with users in external organizations. The recommended state is Off on the Global (Org-wide default) policy."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

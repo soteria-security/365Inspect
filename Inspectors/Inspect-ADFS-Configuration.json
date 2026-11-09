@@ -1,17 +1,39 @@
 {
-    "FindingName": "ADFS Configuration Found",
-    "Description": "Active Directory Federation Services (ADFS) configured on this Tenant. ADFS Claims Rules may act as replacements for some features in Azure, hence rendering certain findings a \"False Positive\".",
-    "Remediation": "Review ADFS configuration for claims rules that may replace or negate findings in this report (eg, Forced MFA when outside of corporate networks).",
-    "DefaultValue": "None",
-    "ExpectedValue": "Not applicable",
-    "Impact": "Informational",
-    "AffectedObjects": "",
-    "Service": "Tenant,AzureAD",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/windows-server/identity/active-directory-federation-services",
-            "Text": "Active Directory Federation Services"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00003",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "ADFS Configuration Found",
+  "Description": "ADFS Claims Rules may act as replacements for some features in Azure, hence rendering certain findings a \"False Positive\".",
+  "Remediation": "Review ADFS configuration for claims rules that may replace or negate findings in this report (eg, Forced MFA when outside of corporate networks).",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change results from the review itself; users are affected only if an administrator later modifies an ADFS claims rule that governs how or when they authenticate.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the ADFS claims-rule configuration to confirm which rules may already satisfy controls flagged elsewhere in this report; any later change to federation rules should be tested, because it can alter sign-in and MFA behavior for all federated users.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/windows-server/identity/active-directory-federation-services",
+    "Text": "Active Directory Federation Services"
+  },
+  "Frameworks": [],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

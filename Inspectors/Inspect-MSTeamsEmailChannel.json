@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00202",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.22.08",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Allows Email Into Channels",
+  "Description": "Microsoft Teams allows email directly to Teams channels for collaboration. By default, email is allowed from all domains which may allow attackers to send malicious mail and attachments directly to Microsoft Teams channels and users.",
+  "Remediation": "While there are valid use cases for setting this configuration, it is recommended to restrict the domains that can mail directly to Microsoft Teams channels using the procedure outlined in the below reference links.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Email sent into Teams channels is accepted only from approved domains, so messages emailed to a channel from other domains no longer post; in-Teams collaboration is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators restrict the domains allowed to email Teams channels (or disable the feature); identify any legitimate inbound channel-email workflow before restricting, as attackers can abuse open channel email to deliver malicious content.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsClientConfiguration -AllowEmailIntoChannel $false",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://support.microsoft.com/en-gb/office/send-an-email-to-a-channel-in-microsoft-teams-d91db004-d9d7-4a47-82e6-fb1b16dfd51e",
+      "Text": "Send an email to a channel in Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/step-by-step-guides/reducing-attack-surface-in-microsoft-teams?view=o365-worldwide",
+      "Text": "Reduce the attack surface for Microsoft Teams"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Teams",
+          "Control": "8.1.2",
+          "ControlName": "(L1) Ensure users can't send emails to a channel email address",
+          "ControlDescription": "This setting controls whether Teams channels are allowed to receive emails sent to their unique email addresses. When enabled, emails sent to a channel's address will be delivered and appear in the channel's conversation thread; when disabled, the channel will reject incoming emails, preventing them from being posted. The recommended state is Off."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

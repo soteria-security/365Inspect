@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00435",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Cryptographic Strength Configuration",
+  "Description": "Microsoft Cloud PKI records the key size and hashing algorithm of a certification authority in the certificateKeySize and cloudCertificationAuthorityHashingAlgorithm properties. Microsoft offers three paired options when the authority is created, RSA-2048 with SHA-256, RSA-3072 with SHA-384, and RSA-4096 with SHA-512, and states that this setting enforces the upper bound key size and hash algorithm that can be used when configuring a device configuration Simple Certificate Enrollment Protocol certificate profile. Microsoft also states that a 1024 key size and a SHA-1 hash are not supported with Cloud PKI. The Simple Certificate Enrollment Protocol certificate profile carries its own keySize and hashAlgorithm settings, and the Microsoft Graph enumerations for those settings still expose the legacy 1024-bit key size and the SHA-1 hash, so a profile can be configured with values that the Cloud PKI issuing authority will not honor. A profile configured that way either fails to issue a certificate or, where a relying party accepts it, produces a credential whose cryptographic strength is materially below the assurance the certification authority was built to provide.",
+  "Remediation": "Soteria recommends confirming the key size and algorithm of each affected certification authority in the Microsoft Intune admin center under Tenant administration and Cloud PKI, and recording the result in the organization's certificate policy and certification practice statement. These properties are set when the certification authority is created and cannot be edited, so a change requires building a replacement certification authority hierarchy and reissuing certificates.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Editing a certificate profile reissues the certificates it produced, so users may see certificate enrollment activity and a brief reconnection where the certificate secures Wi-Fi or virtual private network access.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators change two settings on each affected certificate profile and confirm reissuance in the certificate profile report; raising the certification authority itself is a replacement exercise.</span>",
+  "DefaultValue": "Certification authority pairings offered at creation are RSA-2048/SHA-256, RSA-3072/SHA-384, and RSA-4096/SHA-512. Microsoft states that a 1024 key size and SHA-1 hash are not supported with Cloud PKI.",
+  "ExpectedValue": "Every Simple Certificate Enrollment Protocol profile bound to a Cloud PKI issuing certification authority uses SHA-2 and a key size of 2048 bits or greater, not exceeding the certification authority key size",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/deviceConfigurations' | Select-Object -ExpandProperty value | Where-Object { $_.'@odata.type' -match 'ScepCertificateProfile' } | Select-Object id, displayName, keySize, hashAlgorithm, scepServerUrls",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Devices > Manage devices > Configuration",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Certificate Profile",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (key size and algorithm pairings; 1024 and SHA-1 not supported)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-configuration/certificates/scep-profiles",
+      "Text": "Use SCEP certificate profiles with Microsoft Intune (Key size and Hash algorithm settings)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/security/sdl/cryptographic-recommendations",
+      "Text": "Microsoft security development lifecycle cryptographic recommendations"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-cloudpkigraphservice-cloudcertificationauthority?view=graph-rest-beta",
+      "Text": "cloudCertificationAuthority resource type, Microsoft Graph beta (certificateKeySize and cloudCertificationAuthorityHashingAlgorithm)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00379",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.13",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Sharing Policy Shares Contacts With All Domains",
+  "Description": "An Exchange Online organization sharing policy shares contact folders with all external domains (a sharing rule whose domain is the wildcard '*' and whose action includes contacts sharing). This exposes organizational contact data - names, email addresses, titles, and other directory details - to any external domain by default, which aids reconnaissance, targeted phishing, and social engineering. Contact sharing should be restricted to specific, vetted partner domains rather than offered to all domains.",
+  "Remediation": "In the Exchange admin center under Organization > Sharing (individual sharing), edit the organization sharing policy to remove contacts sharing scoped to all domains, or limit sharing to specific partner domains. This can also be done with PowerShell.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> External recipients in arbitrary domains can no longer pull shared contact details by default; sharing with explicitly configured partner domains continues to work.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators restrict the sharing policy to specific domains; confirm any partners that legitimately rely on contact sharing are added explicitly before removing the all-domains rule.</span>",
+  "DefaultValue": "Default Sharing Policy shares calendar free/busy with all domains; contacts sharing with all domains is not a Microsoft default but can be configured",
+  "ExpectedValue": "No sharing policy shares contacts with all domains ('*')",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-SharingPolicy -Identity '<PolicyName>' -Domains '<domain>: CalendarSharingFreeBusyReviewer, ContactsSharing'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange admin center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/sharing/organization-relationships/organization-relationships",
+      "Text": "Sharing and organization relationships in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-sharingpolicy",
+      "Text": "Set-SharingPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

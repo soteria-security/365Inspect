@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00445",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.29",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Connector Configuration Conflicts",
+  "Description": "Connectors are not evaluated in isolation. Exchange Online selects a partner connector for an inbound message by looking it up on source IP address or on TLS certificate, and the interaction between connectors decides which one wins. Microsoft publishes two constraints that follow from this. First, an allow-by-sender-domain connector cannot coexist with a restrict-by-IP or restrict-by-certificate connector covering the same domain, because the restricting connector takes precedence and applies its rejections to that mail. Second, IP addresses and certificates should not be configured on the same partner connector; they belong on separate connectors. Both conditions are invisible in the Exchange admin center, which presents connectors one at a time, and neither can be detected by looking at a single connector. The practical consequence is a connector whose settings an administrator believes are in force while a different connector is actually governing the mail.",
+  "Remediation": "Split each listed connector into two: one scoped by SenderIPAddresses with RestrictDomainsToIPAddresses enabled, and one scoped by TlsSenderCertificateName with RestrictDomainsToCertificate enabled. Give the two connectors non-overlapping sender domain scopes so the split does not create the precedence conflict described in this inspector's other outcome.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change, though correcting an overlap can change whether mail from the affected partner domain is accepted or rejected, so the correction should be made with the partner's real sending infrastructure confirmed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Medium</span> Resolving an overlap means deciding which connector is authoritative for a domain and retiring or rescoping the other. Administrators should confirm the partner's source addresses and certificate subject before consolidating, and stage the change outside a high-volume mail window.</span>",
+  "DefaultValue": "A tenant with no connectors, or with connectors whose sender domain scopes do not overlap, has no conflict. RestrictDomainsToIPAddresses and RestrictDomainsToCertificate both default to $false.",
+  "ExpectedValue": "Each sender domain is scoped to exactly one Partner inbound connector. No single Partner connector carries both SenderIPAddresses and TlsSenderCertificateName.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Get-InboundConnector | Format-List Name,ConnectorType,SenderDomains,SenderIPAddresses,TlsSenderCertificateName,RestrictDomainsToIPAddresses,RestrictDomainsToCertificate; Set-InboundConnector -Identity \"<ConnectorName>\" -SenderDomains <NonOverlappingDomains>",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center - Connectors",
+      "url": "https://admin.exchange.microsoft.com/#/connectors"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Connector",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/use-connectors-to-configure-mail-flow",
+      "Text": "Configure mail flow using connectors in Exchange Online: connector precedence and the separation of IP and certificate restrictions"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-inboundconnector",
+      "Text": "New-InboundConnector: SenderDomains, SenderIPAddresses, TlsSenderCertificateName, and the restriction parameters"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/connectors-detect-respond-to-compromise",
+      "Text": "Respond to a compromised connector in Microsoft 365"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

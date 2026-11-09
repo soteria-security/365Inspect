@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00401",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Browser-Based AI Service Usage on Managed Endpoints",
+  "Description": "Employees reach generative AI services directly in a browser, outside any tenant control plane, so the usage is invisible to configuration assessment and to Conditional Access. The one Microsoft signal that observes it is endpoint network telemetry from Microsoft Defender for Endpoint, queried through advanced hunting. This inspector queries that telemetry for connections to consumer and enterprise AI service domains and reports which services are in use, on how many devices, and by how many distinct accounts. The result is an observation of usage, not a judgment about it: an organization that has approved a service will see it here alongside everything else. The value is the comparison between what appears here and what the organization believes it has approved, and the identification of services nobody sanctioned. Coverage is limited to devices onboarded to Defender for Endpoint, so this is a floor on usage and never a complete picture.",
+  "Remediation": "Compare each reported service against the approved AI tool list. Block what is not approved through Defender for Endpoint web content filtering or network policy, and for anything approved, confirm users reach it through enterprise tenancy rather than a consumer account so prompts fall under the organization's contract. Where a service shows heavy use and is not approved, treat it as an unmet business need and pair enforcement with a sanctioned alternative, or the usage will move to devices this signal cannot see.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>Significant</span> Blocking a service that people have adopted removes a tool they rely on, and without a sanctioned alternative the usage typically moves to personal devices where nothing observes it. Users should be told what is approved and why before enforcement changes.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review reported services against the approved list and apply web content filtering or network policy to the rest. Note that this report identifies devices and accounts, so its handling is subject to the organization's employee monitoring policy and, in some jurisdictions, to works council or privacy consultation.</span>",
+  "DefaultValue": "Microsoft 365 applies no restriction on browser access to third-party AI services, and no usage reporting exists unless devices are onboarded to Microsoft Defender for Endpoint",
+  "ExpectedValue": "Browser traffic to generative AI services is limited to the organization's approved list, reached through enterprise tenancy rather than consumer accounts, and governed by a published acceptable-use standard",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Start-MgSecurityHuntingQuery -BodyParameter @{ Query = 'DeviceNetworkEvents | where RemoteUrl has_any (\"chatgpt.com\",\"claude.ai\") | summarize Devices=dcount(DeviceId) by RemoteUrl'; Timespan = 'P30D' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Defender portal > Hunting > Advanced hunting",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    },
+    {
+      "name": "Advanced hunting",
+      "url": "https://security.microsoft.com/v2/advanced-hunting"
+    },
+    {
+      "name": "Web content filtering",
+      "url": "https://security.microsoft.com/web-content-filtering-policy"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "AI Service",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/security-security-runhuntingquery",
+      "Text": "security: runHuntingQuery (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/defender/advanced-hunting-devicenetworkevents-table",
+      "Text": "DeviceNetworkEvents table in the advanced hunting schema"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-endpoint/web-content-filtering",
+      "Text": "Web content filtering in Microsoft Defender for Endpoint"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Defender",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

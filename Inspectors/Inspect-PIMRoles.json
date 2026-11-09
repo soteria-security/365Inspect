@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00130",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Entra PIM Role Assignments Could Not Be Evaluated",
+  "Description": "This control was not assessed. The tenant is not licensed for Microsoft Entra ID P2 or Microsoft Entra ID Governance, so the setting was never read, and the description that follows explains the control rather than this tenant's configuration. This is an entitlement fact rather than a misconfiguration, and it is reported so the absence of a result is not mistaken for a clean estate.\n\nUsers with active or PIM-eligible assignments to privileged roles in Microsoft 365 should be reviewed periodically to ensure best practice and validation of the assigned permissions. This inspector enumerates both active role assignments and PIM-eligible assignments. When a security group is assigned to a role (directly or via eligibility), the inspector expands the group's direct membership so that each underlying member is reported alongside the role and group name.",
+  "Remediation": "Evaluate the business case for acquiring Microsoft Entra ID P2 licensing to enable Privileged Identity Management with just-in-time role activation, then re-run this inspector.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct end-user impact; affected administrators use just-in-time activation for privileged roles rather than holding them permanently.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review Privileged Identity Management assignments for appropriateness; moving roles to eligible (just-in-time) requires admins to activate when needed, with optional approval and MFA, reducing standing privilege.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P2 or Microsoft Entra ID Governance",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/active-directory/privileged-identity-management/pim-configure",
+    "Text": "What is Azure AD Privileged Identity Management?"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "ID Governance",
+          "Control": "5.3.1",
+          "ControlName": "(E5 L2) Ensure privileged role assignments are activated and not assigned",
+          "ControlDescription": "Microsoft Entra Privileged Identity Management (PIM) provides just-in-time (JIT) activation workflows for privileged Entra ID and Microsoft 365 roles, enabling time- bound access with approval and justification requirements. Rather than holding permanent role assignments, users are made eligible for a role and must explicitly activate it when needed. PIM supports requiring multi-factor authentication at activation, mandatory justification, approval workflows, and configurable activation durations."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

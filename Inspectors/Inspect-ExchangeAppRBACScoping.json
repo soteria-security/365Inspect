@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00449",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.07.29",
+    "LastModifiedDate": "2026.07.30"
+  },
+  "FindingName": "Exchange RBAC for Applications Conflicts With a Legacy Application Access Policy",
+  "Description": "Role Based Access Control for Applications is the mechanism Microsoft provides for granting an application access to a defined subset of Exchange Online mailboxes, and it is the replacement for Application Access Policies. Its value comes entirely from the resource scope attached to the role assignment. An assignment created without a management scope or an administrative unit scope grants the application role across the whole organization, which is the outcome the feature exists to prevent. A second failure mode arises when both mechanisms govern the same application. Microsoft documents that permissions from Microsoft Entra ID and permissions from Exchange RBAC are additive rather than intersecting, and gives a worked example in which an Application Access Policy permitting one mailbox combined with an RBAC scope permitting everything except that mailbox results in access to everything. Layering the two mechanisms on the same permission can therefore widen access rather than narrow it. This inspector enumerates application role assignments and reports both conditions.",
+  "Remediation": "Choose one mechanism per application and remove the other. Microsoft's guidance is that organization-wide permissions belong in Microsoft Entra ID and resource-scoped permissions belong in RBAC for Applications, and that the two mechanisms are not expected to be used together. The preferred end state is a scoped Exchange RBAC assignment with the Microsoft Entra grant removed and the Application Access Policy deleted. Verify the effective scope after the change with Test-ServicePrincipalAuthorization, noting that this cmdlet evaluates only the Exchange RBAC side and excludes any permissions still granted in Microsoft Entra ID.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact. Scoping an application role assignment changes which mailboxes an application can reach, not user-facing behavior.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators define a management scope or administrative unit for each application, then update the assignment with Set-ManagementRoleAssignment. Allow for the documented permission cache interval of 30 minutes to 2 hours before behavior changes, and use Test-ServicePrincipalAuthorization to confirm the resulting scope. Note that the test cmdlet evaluates only the Exchange RBAC side and excludes permissions granted separately in Microsoft Entra ID.</span>",
+  "DefaultValue": "None. Application role assignments are created explicitly, and an assignment created without a resource scope applies organization-wide.",
+  "ExpectedValue": "Every application role assignment carries a management scope or an administrative unit scope, and no application is governed by both an Application Access Policy and an Exchange RBAC assignment for the same permission",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-ManagementScope -Name '<ScopeName>' -RecipientRestrictionFilter \"MemberOfGroup -eq '<GroupDistinguishedName>'\"; Set-ManagementRoleAssignment -Identity '<AssignmentName>' -CustomResourceScope '<ScopeName>'; Test-ServicePrincipalAuthorization -Identity '<AppIdOrObjectId>' -Resource '<Mailbox>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online PowerShell",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    },
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac",
+      "Text": "Role Based Access Control for Applications in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-managementscope",
+      "Text": "New-ManagementScope"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-managementroleassignment",
+      "Text": "Set-ManagementRoleAssignment"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-access-policies",
+      "Text": "Application Access Policies (legacy)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

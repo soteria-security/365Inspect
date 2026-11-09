@@ -1,25 +1,49 @@
 {
-    "FindingName": "Iframes Not Identified as Spam",
-    "Description": "Cyber adversaries often place HTML iframes in the body of an email as a vector for containing spam templates or other malicious content. the organization does not have Exchange spam/content Filter policies to flag emails containing iframes as spam. It is advisable to create content filter rules to detect iframes in email as spam.",
-    "Remediation": "Navigate to the Exchange Admin Center's 'Protection' menu, then click the 'spam filter' section. Create a spam policy or modify the default spam policy such that it is activated when iframes are found in emails. The Set-HostedContentFilterPolicy commandlet may also be used to configure these settings. These settings may soon be replaced by the Advanced Spam Filter (ASF) settings in Exchange Online Protection. Refer to the references below for additional information.",
-    "DefaultValue": "Off",
-    "ExpectedValue": "On",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://practical365.com/first-steps-configuring-exchange-online-protection/",
-            "Text": "Configuring Exchange Online Protection, First Steps"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/advanced-spam-filtering-asf-options?view=o365-worldwide",
-            "Text": "Advanced Spam Filter (ASF) Settings in Exchange Online Protection"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-hostedcontentfilterpolicy?view=exchange-ps",
-            "Text": "Set-HostedContentFilterPolicy Commandlet Reference"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00074",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Iframes Not Identified as Spam",
+  "Description": "Cyber adversaries often place HTML iframes in the body of an email as a vector for containing spam templates or other malicious content. Exchange spam/content filter policies can be configured to flag emails containing iframes as spam. It is advisable to create content filter rules to detect iframes in email as spam.",
+  "Remediation": "Navigate to the Exchange Admin Center's 'Protection' menu, then click the 'spam filter' section. Create a spam policy or modify the default spam policy such that it is activated when iframes are found in emails. The Set-HostedContentFilterPolicy commandlet may also be used to configure these settings. These settings may soon be replaced by the Advanced Spam Filter (ASF) settings in Exchange Online Protection. Refer to the references below for additional information.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users receive fewer emails containing HTML iframes (a common spam and malware vector), as such messages are filtered to junk or quarantine; a rare legitimate newsletter using iframes could be caught.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators configure the spam content filter to flag messages containing iframes (admin center or Set-HostedContentFilterPolicy); monitor for false positives from legitimate HTML mail after enabling.</span>",
+  "DefaultValue": "Off",
+  "ExpectedValue": "On",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-HostedContentFilterPolicy -Identity '<PolicyName>' -IncreaseScoreWithRedirectToOtherPort 'On'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://practical365.com/first-steps-configuring-exchange-online-protection/",
+      "Text": "Configuring Exchange Online Protection, First Steps"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/advanced-spam-filtering-asf-options?view=o365-worldwide",
+      "Text": "Advanced Spam Filter (ASF) Settings in Exchange Online Protection"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-hostedcontentfilterpolicy?view=exchange-ps",
+      "Text": "Set-HostedContentFilterPolicy Commandlet Reference"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

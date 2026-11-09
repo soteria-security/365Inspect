@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00462",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Voice and Face Enrollment Could Not Be Evaluated In This Cloud",
+  "Description": "Microsoft documents voice and face enrollment as available only up to GCC. It is not available in GCC High or DoD, and Microsoft publishes no equivalent for 21Vianet. [^1]\n\nBecause the capability cannot exist in this cloud, the tenant cannot be in a compliant or non-compliant state with respect to it. The inspector reports the cloud it detected and stops, rather than reporting an absent setting as a misconfiguration or recording a clean pass that would imply the control was evaluated.\n\nThe practical consequence is one of assessment coverage. Where an organization operates tenants in more than one cloud, the biometric enrollment question still applies to its commercial or GCC moderate tenants and should be assessed there. A clean result here says nothing about those.",
+  "Remediation": "No action is available or required in this tenant. Record the control as not applicable for this cloud in the assessment scope rather than as a passing control.\n\nWhere the organization also operates a commercial or GCC moderate tenant, assess the Teams AI policy enrollment settings there, since the default reversal from Disabled to Enabled applies to those tenants.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> None. The feature is not offered in this cloud, so no user can enroll a voice or face profile and nothing changes for anyone.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> None operationally. Administrators should record that this control was out of scope for this tenant rather than assessed and passed, so a later reviewer does not read the absence of a finding as evidence the setting was checked.</span>",
+  "DefaultValue": "Voice and face enrollment is offered only up to GCC. It is not offered in GCC High or DoD.",
+  "ExpectedValue": "Not applicable. The tenant cannot hold the capability in this cloud, so there is no configuration to assess.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Not Applicable",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/rooms/voice-and-face-recognition",
+      "Text": "Overview and configuration of voice and face enrollment - Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsaipolicy",
+      "Text": "Set-CsTeamsAIPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

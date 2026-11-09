@@ -1,21 +1,45 @@
 {
-    "FindingName": "Microsoft Secure Defaults",
-    "Description": "Microsoft Security Defaults are enabled on all tenants by default. Security Defaults configures and enforces a number of common security features. If more fine-grained security options are required, consider enabling Conditional Access policies. If Security Defaults are not enabled, ensure that other configurations are in place to safeguard your tenant and users.",
-    "Remediation": "None. If Secure Defaults are not enabled, ensure that equivalent protections have been enforced.",
-    "DefaultValue": "True",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "AzureAD,Tenant",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/fundamentals/concept-fundamentals-security-defaults",
-            "Text": "What are security defaults?"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
-            "Text": "Common Conditional Access Policies"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00142",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Microsoft Secure Defaults",
+  "Description": "Microsoft Security Defaults are enabled on all tenants by default. Security Defaults configures and enforces a number of common security features. If more fine-grained security options are required, consider enabling Conditional Access policies. If Security Defaults are not enabled, ensure that other configurations are in place to safeguard the Tenant and users.",
+  "Remediation": "Enable Security Defaults, or implement Conditional Access policies if the tenant is licensed for Microsoft Entra ID P1 or P2, so that multifactor authentication is enforced and legacy authentication is blocked.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> If Security Defaults is enabled, users must register for MFA and are challenged on risky or privileged sign-ins, and legacy authentication is blocked, so some previously silent sign-ins now prompt or fail.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators ensure Security Defaults is enabled or equivalent Conditional Access protections are in place; if moving from Security Defaults to Conditional Access, build the replacement policies first so baseline protections are never absent.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyIdentitySecurityDefaultEnforcementPolicy -IsEnabled $true",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/concept-fundamentals-security-defaults",
+      "Text": "What are security defaults?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
 }

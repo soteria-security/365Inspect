@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00280",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.19.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Intune Multi-Admin Approval Not Configured or Incomplete",
+  "Description": "Intune's Multi-Admin Approval (MAA) feature requires a second authorized administrator to review and approve sensitive actions before they are executed. Without this control, any single administrator — or an attacker operating with compromised administrative credentials — can perform destructive or high-impact actions unilaterally and without peer review.\n\nThe real-world consequences of this gap were demonstrated on **March 11, 2026**, when **Stryker Corporation** suffered a destructive cyberattack attributed to **Handala**, an Iranian state-linked hacktivist group. Attackers used compromised administrative accounts to remotely wipe Intune-managed devices across Stryker's global operations, permanently erasing data from corporate workstations and enrolled mobile devices. The attack affected over 5,500 employees at the Cork, Ireland headquarters and caused widespread operational shutdowns across Europe, Asia, and the United States. A properly enforced MAA policy requiring approval for remote wipe and device delete actions would have introduced a critical breakpoint in the attack chain, requiring the adversary to compromise a second independent administrative account before destructive actions could execute.\n\nMAA policies in Intune are scoped to one or more of the following action categories:\n\n- **Remote actions** — includes wipe, retire, and device deletion. Highest destructive potential.\n- **Apps** — controls deployment and removal of managed applications.\n- **Scripts** — governs execution of PowerShell and shell scripts on managed endpoints.\n- **Filters** — controls creation and modification of assignment filters.\n\nThis inspector evaluates whether MAA is configured and whether coverage is sufficient across each category. The finding's risk rating is dynamically adjusted based on which categories are unprotected, with missing coverage for remote actions (wipe/retire/delete) treated as the highest severity gap.",
+  "Remediation": "Remediation requires creating or updating MAA access policies in the Intune portal to ensure all high-risk action categories are protected by a second-administrator approval requirement.\n\n#### 1. Navigate to MAA Configuration\n\nIn the [Microsoft Intune admin center](https://intune.microsoft.com), go to **Tenant administration** > **Multi admin approval**. This section will be empty if no policies have been created.\n\n#### 2. Create a Policy for Remote Actions (Priority)\n\nCreate an access policy with the **Resource type** set to **Remote actions**. This protects wipe, retire, and device delete operations. Assign an **Approver group** containing at least two administrators who are independent of the requestor pool. This is the highest priority gap to remediate.\n\n#### 3. Create Policies for Remaining Categories\n\nRepeat the process for **Apps**, **Scripts**, and **Filters**. Each category should have its own access policy with an appropriate approver group. Approver group members should not overlap significantly with the administrators who will be initiating requests.\n\n#### 4. Validate Approver Group Composition\n\nEnsure approver groups contain a minimum of two members to prevent approval deadlocks. Approvers should be distinct from requestors where possible — an administrator approving their own requests defeats the purpose of the control. Consider using a dedicated break-glass or senior admin group as approvers for remote action policies.\n\n#### 5. Test the Workflow\n\nVerify the approval workflow is functioning by initiating a test action (e.g., a non-destructive remote action on a test device) and confirming that the request is held pending approval, that approvers receive notification, and that the action does not execute without explicit approval.\n\n#### 6. Layer MAA with Complementary Controls\n\nMAA is a compensating control, not a replacement for least-privilege role assignments. Ensure that the principals identified by the *Principals with Intune Device Wipe Permissions Identified* inspector are also addressed. MAA and scoped role assignments together significantly reduce the blast radius of a compromised administrative account.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this governs administrator actions, not user experience.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators configure Multi-Admin Approval so high-risk Intune actions (such as app or script deployment) require a second admin to approve; this adds an approval step to sensitive operations and prevents a single or compromised admin from acting alone, so designate approvers to avoid bottlenecks.</span>",
+  "DefaultValue": "Not Configured",
+  "ExpectedValue": "MAA policies configured for all supported action categories",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/multi-admin-approval",
+      "Text": "Use multi admin approval (MAA) in Intune - Microsoft Learn"
+    },
+    {
+      "Url": "https://cybersecuritynews.com/stryker-cyber-attack/",
+      "Text": "Stryker Cyber Attack - Handala Wiper Malware Erases Data from Intune-Managed Devices (March 2026)"
+    },
+    {
+      "Url": "https://www.stryker.com/us/en/about/news/2026/a-message-to-our-customers-03-2026.html",
+      "Text": "A Message to Our Customers - Stryker Corporation (March 2026)"
+    },
+    {
+      "Url": "https://zeron.one/stryker-cyberattack-2026-handala-wiper-attack/",
+      "Text": "Stryker Cyberattack 2026 - Handala Wiper Attack Analysis"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/role-based-access-control",
+      "Text": "Role-based access control (RBAC) with Microsoft Intune"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

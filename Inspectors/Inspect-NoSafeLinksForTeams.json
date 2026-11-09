@@ -1,25 +1,68 @@
 {
-    "FindingName": "Safe Links for Teams is Not Enabled",
-    "Description": "Safe Links is a feature of O365 that enables real-time detection of malicious links in incoming Exchange emails and other Office 365 applications. The Safe Links feature can also be enabled for links shared via Microsoft Teams. However, this setting is disabled in the 365 instance. Enabling it can decrease the risk of phishing and other attacks that might utilize malicious links sent via Teams, although it is not a panacea for these attacks.",
-    "Remediation": "Perhaps the most convenient way to enable this feature is to use the Set-SafeLinksPolicy command in PowerShell as listed below. Note that some organizations may have chosen to disable Safe Links for Teams if it interferes with day-to-day operations, so key stakeholders should be surveyed before enabling Safe Links for Teams.",
-    "DefaultValue": "True",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,Teams,SecurityandCompliance",
-    "PowerShell": "<pre><code class=\"language-powershell\">Set-SafeLinksPolicy -IsEnabled $true -EnableSafeLinksForTeams $true</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00111",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Safe Links for Teams is Not Enabled",
+  "Description": "Safe Links is a feature of Microsoft 365 that enables real-time detection of malicious links in incoming Exchange emails and other Office 365 applications. The Safe Links feature can also be enabled for links shared via Microsoft Teams. Enabling it can decrease the risk of phishing and other attacks that might utilize malicious links sent via Teams, although it is not a panacea for these attacks. [^1] [^2] [^3]\n\nThis single setting now carries more protection than its name suggests. Microsoft has extended Teams URL protection in Defender for Office 365 to decode and evaluate the destination behind a QR code in an inline image, across one-to-one chats, group chats, meeting chats, and channels, for internal and external senders alike (MC1490905, generally available from early October 2026 and completing early November 2026). That extension rides on the existing Teams URL protection capability, which is what this setting governs, so a tenant that leaves Safe Links for Teams off forgoes the QR coverage along with the link coverage. A QR code in an image is precisely the delivery shape chosen to evade text-based link inspection.\n\nTwo qualifications matter when validating this. The QR analysis is **post-delivery**, so the message is already in the chat when it is evaluated and the user sees a warning rather than the message being withheld; turning detection into blocking for eligible internal messages additionally requires zero-hour auto purge for Teams. Detections are confirmable in Advanced Hunting, where URLs extracted from QR codes appear in the `MessageUrlInfo` table with `UrlLocation` set to `QRCode`.\n\nDo not confuse this with the separate Teams-native malicious QR code detection (MC1526651), which is governed by the Malicious URL protection setting in Teams admin center under Settings and policies > Messaging Safety, is enabled by default, and is not controlled by Safe Links for Teams. [^4]",
+  "Remediation": "Perhaps the most convenient way to enable this feature is to use the Set-SafeLinksPolicy command in PowerShell as such: Set-SafeLinksPolicy -IsEnabled $true -EnableSafeLinksForTeams $true. Note that some organizations may have chosen to disable Safe Links for Teams if it interferes with day-to-day operations, so key stakeholders should be surveyed before enabling Safe Links for Teams.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Links shared in Teams are checked at time-of-click, so users may see a brief redirect and an occasional warning or block page for malicious URLs; legitimate links open normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Safe Links for Teams in the Safe Links policy; this extends URL protection to Teams with minimal user impact, though confirm any prior intentional disablement before re-enabling.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-SafeLinksPolicy -Identity 'Policy Name' -EnableSafeLinksForTeams $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-links?view=o365-worldwide#safe-links-settings-for-microsoft-teams",
+      "Text": "Safe Links in Microsoft Defender for Office 365: Safe Links Settings for Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-safelinkspolicy?view=exchange-ps",
+      "Text": "Set-SafeLinksPolicy Reference"
+    },
+    {
+      "Url": "https://www.microsoft.com/en-us/microsoft-365/roadmap?rtc=2&filters=&searchterms=Safe%2CLinks%2CProtection%2Cfor%2CMicrosoft%2CTeams",
+      "Text": "Feature Roadmap for Safe Links for Microsoft Teams"
+    },
+    {
+      "Url": "https://admin.microsoft.com/adminportal/home#/MessageCenter/:/messages/MC1490905",
+      "Text": "Post-delivery protection for malicious QR codes in Microsoft Teams (Message Center MC1490905)"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-links?view=o365-worldwide#safe-links-settings-for-microsoft-teams",
-            "Text": "Safe Links in Microsoft Defender for Office 365: Safe Links Settings for Microsoft Teams"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-safelinkspolicy?view=exchange-ps",
-            "Text": "Set-SafeLinksPolicy Reference"
-        },
-        {
-            "Url": "https://www.microsoft.com/en-us/microsoft-365/roadmap?rtc=2&filters=&searchterms=Safe%2CLinks%2CProtection%2Cfor%2CMicrosoft%2CTeams",
-            "Text": "Feature Roadmap for Safe Links for Microsoft Teams"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.1",
+          "ControlName": "(E5 L2) Ensure Safe Links for Office Applications is Enabled",
+          "ControlDescription": "Enabling Safe Links policy for Office applications allows URL's that exist inside of Office documents and email applications opened by Office, Office Online and Office mobile to be processed against Defender for Office time-of-click verification and rewritten if required. Note: E5 Licensing includes a number of Built-in Protection policies. When auditing policies note which policy you are viewing, and keep in mind CIS recommendations often extend the Default or Built-in Policies provided by MS. In order to Pass the highest priority policy must match all settings recommended."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,Teams,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

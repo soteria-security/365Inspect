@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00175",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users Allowed to Create Additional Microsoft Entra Directories",
+  "Description": "Microsoft Entra, since its inception, has allowed users (non-admins) to create new tenants. With this configuration, every authenticated user in the tenant can create a new Microsoft Entra tenant using the Azure portal. Microsoft recently introduced a way for administrators to control this ability. The toggle now exists in tenants with a default value of $true.",
+  "Remediation": "Remediation can be achieved by navigating to Microsoft Entra > Users > User settings and toggling the 'Restrict non-admin users from creating tenants' button to 'Yes'. Alternatively, this finding may be remediated using the following PowerShell command: Update-MgPolicyAuthorizationPolicy -AuthorizationPolicyId authorizationPolicy -DefaultUserRolePermissions @{allowedToCreateTenants = $false}",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users can no longer create new Microsoft Entra tenants under their work account; this is invisible to normal work and only removes a rarely-used self-service capability.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set tenant creation to No (user settings or Update-MgPolicyAuthorizationPolicy); this prevents users from spinning up unmanaged tenants that fall outside governance, with no impact on day-to-day use.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{ AllowedToCreateTenants = $false }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://blog.admindroid.com/disable-users-creating-new-azure-ad-tenants-in-microsoft-365/#:~:text=Microsoft%20has%20allowed%20users(non,tenant%20using%20the%20Azure%20portal.",
+      "Text": "Disable Microsoft 365 User Tenant Creation in Azure AD"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/active-directory-access-create-new-tenant",
+      "Text": "Quickstart: Create a new tenant in Azure Active Directory"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "5.1.2.3",
+          "ControlName": "(L1) Ensure 'Restrict non-admin users from creating tenants' is set to 'Yes'",
+          "ControlDescription": "Non-privileged users can create tenants in the Microsoft Entra ID and Microsoft Entra administration portal under \"Manage tenant\". The creation of a tenant is recorded in the Audit log as category \"DirectoryManagement\" and activity \"Create Company\". By default, the user who creates a Microsoft Entra tenant is automatically assigned the Global Administrator role. The newly created tenant doesn't inherit any settings or configurations."
+        }
+      ]
+    }
+  ],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

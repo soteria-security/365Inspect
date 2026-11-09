@@ -1,0 +1,72 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00366",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.29",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Self-Service Joinable Groups With Privilege or Policy Linkage",
+  "Description": "Public Microsoft 365 groups, and distribution or mail-enabled security groups with an open join policy (MemberJoinRestriction set to Open or ApprovalRequired), allow any member of the organization to add themselves without owner approval. When such a self-joinable group is also role-assignable, holds active or PIM-eligible directory role assignments, is referenced in Conditional Access include/exclude conditions, carries application role grants, or is a dynamic group whose membership rule keys on user-editable attributes, self-joining it becomes a privilege-escalation or policy-bypass path. This inspector enumerates self-joinable groups and correlates each to its privilege and policy linkage, assigning a risk tier.",
+  "Remediation": "Set open distribution and mail-enabled security groups to a closed join policy with Set-DistributionGroup -Identity 'GroupName' -MemberJoinRestriction Closed. Set unintended public Microsoft 365 groups to private with Set-UnifiedGroup -Identity 'GroupName' -AccessType Private. Restrict self-service group management in the Microsoft Entra admin center. Never use self-joinable groups for directory role assignment, Conditional Access inclusion or exclusion, application role grants, or as shared login/recovery identities. For dynamic groups, avoid user-editable attributes in membership rules and add a user.userType -ne Guest exclusion.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can no longer self-join the affected groups; anyone who relied on open self-join must request membership, and members of newly-private groups are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set open distribution and mail-enabled security groups to a closed join policy (Set-DistributionGroup -MemberJoinRestriction Closed) and unintended public M365 groups to private; confirm legitimate self-service groups first, as closing join removes self-service access that may be expected.</span>",
+  "DefaultValue": "Microsoft 365 groups default to Public at creation; distribution group join policy varies by group.",
+  "ExpectedValue": "Self-joinable groups carry no privilege, policy, or shared-identity linkage; sensitive groups require owner approval or are closed.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "ExchangeOnlineManagement - Set-DistributionGroup -Identity '<GroupName>' -MemberJoinRestriction Closed\nExchangeOnlineManagement - Set-UnifiedGroup -Identity '<GroupName>' -AccessType Private",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Entra admin center; Exchange admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Group",
+  "References": [
+    {
+      "Url": "https://www.tenable.com/indicators/ioe/entra/DYNAMIC-GROUP-FEATURING-AN-EXPLOITABLE-RULE",
+      "Text": "Tenable: Dynamic Group Featuring an Exploitable Rule"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/users/groups-dynamic-membership",
+      "Text": "Manage rules for dynamic membership groups in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-distribution-groups/manage-distribution-groups",
+      "Text": "Manage distribution groups in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/users/groups-self-service-management",
+      "Text": "Set up self-service group management in Microsoft Entra ID"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Teams & groups",
+          "Control": "1.2.1",
+          "ControlName": "(L2) Ensure that only organizationally managed/approved public groups exist",
+          "ControlDescription": "Microsoft 365 Groups is the foundational membership service that drives all teamwork across Microsoft 365. With Microsoft 365 Groups, you can give a group of people access to a collection of shared resources. When a new group is created in the Administration panel, the default privacy value of the group is \"Public\". (In this case, 'public' means accessible to the identities within the organization without requiring group owner authorization to join.) The recommended state is Microsoft 365 Groups are set to Private in the Administration panel."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

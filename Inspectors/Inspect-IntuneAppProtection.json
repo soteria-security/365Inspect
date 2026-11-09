@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00077",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune App Protection Policies",
+  "Description": "Intune App Protection Policies",
+  "Remediation": "It is strongly recommended to create Application Protection Policies.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> On managed apps, users may be required to use an app PIN, be blocked from copying corporate data into personal apps, or have corporate data wiped from the app at offboarding; personal data is left intact.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create or review Intune app protection policies; communicate the new in-app requirements (PIN, copy and paste and save-as restrictions), as they change the mobile experience for users handling corporate data.</span>",
+  "DefaultValue": "No policies created by default",
+  "ExpectedValue": "Configured policies for targeted applications",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/mem/intune/apps/app-protection-policy",
+    "Text": "App protection policies overview"
+  },
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

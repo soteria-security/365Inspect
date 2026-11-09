@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00442",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Data Residency Availability",
+  "Description": "Microsoft Intune offers a data residency option that lets a customer choose the geography in which certain Intune customer data is stored and processed. Microsoft states in the Microsoft Cloud PKI known issues and limitations that a data residency option is currently not available to customers using Cloud PKI. A tenant that has selected an Intune data residency location therefore does not extend that selection to the data Microsoft Cloud PKI holds, which includes the certification authority metadata, the certificate signing and encryption keys held in the Microsoft-managed key platform, and the issued leaf certificate inventory that records device names, user principal names, and certificate subject names. This is a Microsoft service characteristic and not a tenant misconfiguration, so it is reported as informational. Its significance depends entirely on the obligations the organization is operating under. Where a contract, a regulation, or a national sovereignty requirement constrains where identity and credential metadata may be stored or processed, the absence of a data residency option for Cloud PKI is a matter the organization has to record, accept, or design around.",
+  "Remediation": "Soteria recommends recording the absence of a Microsoft Cloud PKI data residency option in the organization's data mapping, its certificate policy and certification practice statement, and any customer or regulator facing statement of data location, and obtaining a documented acceptance from the legal and compliance owners. Where the obligation cannot be met, the available design alternatives are to keep certificate issuance on infrastructure the organization controls, such as Active Directory Certificate Services reached through the Intune certificate connector, or to anchor an Intune issuing certification authority to an external private root through the bring-your-own certification authority option while accepting that the issuing certification authority and the issued certificate inventory still reside in the Cloud PKI service. Re-confirm the position against the Microsoft Cloud PKI known issues and limitations page before each annual compliance attestation, because Microsoft describes this as a current limitation.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>None</span> There is no end user effect. This is a data location characteristic of the Microsoft Cloud PKI service.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators record the position in the organization's data mapping and compliance documentation and confirm it with legal and compliance owners; no configuration change is available.</span>",
+  "DefaultValue": "Microsoft Cloud PKI does not offer a data residency option, irrespective of the Intune data residency location selected for the tenant",
+  "ExpectedValue": "The absence of a Cloud PKI data residency option is documented and formally accepted by the organization's compliance owners, or the certificate issuance design avoids Cloud PKI where the obligation cannot be met",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/cloudCertificationAuthority?$select=id,displayName,cloudCertificationAuthorityType,geographicRegion'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Cloud PKI",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    },
+    {
+      "name": "Microsoft Service Trust Portal",
+      "url": "https://servicetrust.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Certification Authority",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune (known issues and limitations: a data residency option is currently not available to customers using Cloud PKI)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/privacy-data-store-process",
+      "Text": "Data storage and processing in Microsoft Intune, including the data residency option"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-byoca",
+      "Text": "Bring your own certificate authority with Cloud PKI"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

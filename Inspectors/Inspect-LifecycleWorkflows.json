@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00311",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Entra Lifecycle Workflows Inventory and Posture Review",
+  "Description": "Microsoft Entra Lifecycle Workflows automate joiner / mover / leaver operations — provisioning groups, assigning roles, removing access, etc. — based on user attribute changes. Workflows have privileged blast radius: a misconfigured or compromised workflow can mass-assign roles, mass-remove access, or delay critical leaver operations. The April 2026 update added cancelProcessing, previewTaskFailures, and previewScope properties to support safer authoring. This inspector enumerates all configured Lifecycle Workflows and reports those that are enabled (active in production) so administrators can confirm the inventory is intentional and each workflow has been recently tested via preview.",
+  "Remediation": "For each enabled Lifecycle Workflow, confirm: (1) the workflow has an accountable owner, (2) the trigger conditions and execution scope are intentional and tested via the Preview Scope feature, (3) the task list is the minimum required for the lifecycle event, and (4) any role assignments performed by the workflow are appropriate. Disable workflows that are no longer required. Configure via the Microsoft Entra admin center under ID Governance > Lifecycle Workflows.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users may experience more consistent onboarding and offboarding (access granted or removed automatically on hire, role change, or departure); a misconfigured workflow could grant or remove access unexpectedly, so review matters.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review each lifecycle workflow tasks, triggers, and run history to confirm they reflect current provisioning and deprovisioning policy; correct any workflow that grants or revokes access incorrectly before relying on it.</span>",
+  "DefaultValue": "No Lifecycle Workflows configured (feature opt-in)",
+  "ExpectedValue": "Each enabled workflow has a documented owner, scope-tested execution path, and minimum-privilege task list",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgBetaIdentityGovernanceLifecycleWorkflow -WorkflowId <WorkflowId> -IsEnabled:$false",
+  "PowerShellModule": "Microsoft.Graph.Beta",
+  "AdminCenter": "Microsoft Entra > ID Governance > Lifecycle Workflows",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/id-governance/lifecycle-workflow-history",
+      "Text": "Lifecycle Workflows in Microsoft Entra"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/identitygovernance-workflow",
+      "Text": "Lifecycle workflow resource (Microsoft Graph)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

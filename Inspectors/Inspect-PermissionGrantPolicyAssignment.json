@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00284",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.21",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Permissive User Consent Permission Grant Policy",
+  "Description": "Microsoft Entra ID controls user consent to third-party applications via the permission grant policy assigned to the default user role. The hardened, Microsoft-recommended value is `ManagePermissionGrantsForSelf.microsoft-user-default-low`, which restricts user consent to low-risk delegated permissions from verified publishers. Tenants assigned the legacy policy, a custom policy, or no policy at all expose users to OAuth consent phishing campaigns where attackers register a malicious application and lure a user into granting it broad delegated scopes (e.g., Mail.ReadWrite, Files.ReadWrite.All). Even when `allowUserConsentForRiskyApps` is $false, an overly permissive grant policy still allows consent to non-risky-but-overprivileged apps from any publisher.",
+  "Remediation": "Assign the hardened built-in policy to the default user role via Microsoft Graph PowerShell: `Update-MgPolicyAuthorizationPolicy -PermissionGrantPolicyIdsAssignedToDefaultUserRole @('ManagePermissionGrantsForSelf.microsoft-user-default-low')`. Alternatively, navigate to Microsoft Entra ID > Enterprise applications > Consent and permissions > User consent settings and select 'Allow user consent for apps from verified publishers, for selected permissions'.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When a user tries to consent to a third-party application, only low-risk delegated permissions can be self-approved; anything beyond is routed to an administrator, so some app integrations pause for review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators assign the hardened built-in permission grant policy to the default user role (Update-MgPolicyAuthorizationPolicy); this limits risky user consent while adding consent requests to the admin queue.</span>",
+  "DefaultValue": "ManagePermissionGrantsForSelf.microsoft-user-default-legacy",
+  "ExpectedValue": "ManagePermissionGrantsForSelf.microsoft-user-default-low",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -PermissionGrantPolicyIdsAssignedToDefaultUserRole @(\"ManagePermissionGrantsForSelf.microsoft-user-default-low\")",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Enterprise applications > Consent and permissions > User consent settings",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent",
+      "Text": "Configure how users consent to applications"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies",
+      "Text": "Manage app consent policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.identity.signins/update-mgpolicyauthorizationpolicy",
+      "Text": "Update-MgPolicyAuthorizationPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.1",
+          "ControlName": "(L2) Ensure user consent to apps accessing company data on their behalf is not allowed",
+          "ControlDescription": "Control when end users and group owners are allowed to grant consent to applications, and when they will be required to request administrator review and approval. Allowing users to grant apps access to data helps them acquire useful applications and be productive but can represent a risk in some situations if it's not monitored and controlled carefully."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

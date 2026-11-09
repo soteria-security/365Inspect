@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00064",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Outbound Forwarding Enabled at Tenant",
+  "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack the organization or partners. Outbound spam filter policies can be configured to block forwarding to external parties at the Tenant (global) level.",
+  "Remediation": "Review the configuration and ensure that it is appropriate for the organization.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who auto-forward mail externally may have that forwarding stopped if it is found inappropriate, so mail they expected to reach an external address no longer arrives there.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review external auto-forwarding configuration and disable or restrict it where it violates policy; identify legitimate business forwarding and allow it explicitly to avoid disrupting expected flows.</span>",
+  "DefaultValue": "System Controlled",
+  "ExpectedValue": "System Controlled or Off",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-HostedOutboundSpamFilterPolicy -Identity Default -AutoForwardingMode Off",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/external-email-forwarding?view=o365-worldwide",
+      "Text": "Control automatic external email forwarding in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/configure-the-outbound-spam-policy?view=o365-worldwide",
+      "Text": "Configure outbound spam filtering in EOP"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.1",
+          "ControlName": "(L1) Ensure all forms of mail forwarding are blocked and/or disabled",
+          "ControlDescription": "Exchange Online offers several methods of managing the flow of email messages. These are Remote domain, Transport Rules, and Anti-spam outbound policies. These methods work together to provide comprehensive coverage for potential automatic forwarding channels: Outlook forwarding using inbox rules. Outlook forwarding configured using OOF rule. OWA forwarding setting (ForwardingSmtpAddress). Forwarding set by the admin using EAC (ForwardingAddress). Forwarding using Power Automate / Flow. Ensure a Transport rule and Anti-spam outbound policy are used to block mail forwarding."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

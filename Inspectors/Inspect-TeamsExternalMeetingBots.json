@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00388",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Meeting Policy Allows Undetected External Meeting Bots",
+  "Description": "Microsoft Teams detects external third-party meeting assistant bots (such as transcription and summarization AI services) as they attempt to join meetings, and a meeting policy setting, ExternalBotAccessMode, controls how detected bots are handled (Microsoft message MC1251206). The recommended and default value is RequireApprovalWhenDetected, which routes detected bots to the meeting lobby for organizer approval. A policy set to allow bots (documented as AllowAllBots in the cmdlet reference and AllowBots in the conceptual documentation) does not detect or gate external bots, letting third-party AI bots silently join, record, transcribe, and potentially exfiltrate meeting content outside the organization's compliance boundary. This inspector flags meeting policies where external bot handling is set to allow bots rather than require approval or block. Because Microsoft's documentation uses two different strings for the allow value and the setting may not yet be present on older MicrosoftTeams module versions or pre-rollout tenants, the inspector matches the allow value defensively and surfaces an unreadable or unrecognized value for manual review.",
+  "Remediation": "In the Microsoft Teams admin center under Meetings > Meeting policies, or with Set-CsTeamsMeetingPolicy, set ExternalBotAccessMode to RequireApprovalWhenDetected (recommended) or BlockDetectedBots on each listed policy so detected external bots are gated by organizer approval or blocked.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> With detection enabled, external meeting-assistant bots are routed to the lobby and the organizer approves or denies them; human participants and internally approved bots are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set ExternalBotAccessMode to RequireApprovalWhenDetected (or BlockDetectedBots) on the affected meeting policies; notify teams that rely on third-party transcription or note-taking bots so organizers know to approve them from the lobby.</span>",
+  "DefaultValue": "RequireApprovalWhenDetected (detection enabled; detected bots require organizer approval)",
+  "ExpectedValue": "RequireApprovalWhenDetected or BlockDetectedBots",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity <PolicyName> -ExternalBotAccessMode RequireApprovalWhenDetected",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-bots",
+      "Text": "Manage external bots and their access to meetings - Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy?view=teams-ps",
+      "Text": "Set-CsTeamsMeetingPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

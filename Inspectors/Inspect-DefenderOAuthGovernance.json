@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00291",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.27",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Defender for Cloud Apps OAuth Governance Gaps",
+  "Description": "Microsoft Defender for Cloud Apps (MDA) and the App Governance feature provide behavioral anomaly detection on OAuth applications, automatic revocation of risky grants, and Secure Score recommendations specific to OAuth-app threat protection. Even with consent gating in place, organizations need this layer to detect and respond to OAuth-app abuse that slips past static controls. This inspector evaluates three MDA-adjacent posture signals: (1) whether the tenant is licensed for MDA / E5 Security at all, (2) whether OAuth-relevant Secure Score recommendations are implemented, and (3) whether there are unresolved Defender alerts mentioning OAuth applications, app consent, or app registrations. Each signal is reported as a separate Affected Object so consumers can triage independently.",
+  "Remediation": "For active OAuth-related alerts, triage in the Defender XDR portal at https://security.microsoft.com/alerts and apply automated investigation and response (AIR) playbooks where applicable. For Secure Score gaps, follow each recommendation's link in the Secure Score portal at https://security.microsoft.com/securescore. Re-run this inspector after remediation to confirm gaps close.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; this adds behavioral monitoring and automatic response for risky OAuth apps, which affects users only if a risky app they use is later revoked.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators evaluate licensing for Defender for Cloud Apps and App Governance and act on Secure Score recommendations; once enabled, risky OAuth grants can be auto-revoked and new dashboards appear, with no change to existing app access until policies act.</span>",
+  "DefaultValue": "MDA / E5 Security licensed; OAuth-relevant Secure Score recommendations implemented; no unresolved OAuth-app alerts",
+  "ExpectedValue": "Tenant licensed for Microsoft Defender for Cloud Apps (standalone or via M365 E5 Security); OAuth-app Secure Score recommendations all implemented; no active unresolved OAuth-related Defender alerts",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Defender XDR > Cloud apps / Secure Score / Alerts",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-cloud-apps/app-governance-manage-app-governance",
+      "Text": "Manage app governance in Microsoft Defender for Cloud Apps"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/defender/microsoft-secure-score",
+      "Text": "Microsoft Secure Score"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/security-alert",
+      "Text": "Microsoft Graph security alert resource"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/security-list-securescores",
+      "Text": "List secureScores (Microsoft Graph)"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "System",
+          "Control": "2.4.3",
+          "ControlName": "(E5 L2) Ensure Microsoft Defender for Cloud Apps is enabled and configured",
+          "ControlDescription": "Microsoft Defender for Cloud Apps is a Cloud Access Security Broker (CASB). It provides visibility into suspicious activity in Microsoft 365, enabling investigation into potential security issues and facilitating the implementation of remediation measures if necessary. Some risk detection methods provided by Entra Identity Protection also require Microsoft Defender for Cloud Apps: Suspicious manipulation of inbox rules Suspicious inbox forwarding New country detection Impossible travel detection Activity from anonymous IP addresses Mass access to sensitive files"
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID,SecurityandCompliance",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

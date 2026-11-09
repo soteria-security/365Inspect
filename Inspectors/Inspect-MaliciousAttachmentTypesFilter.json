@@ -1,25 +1,64 @@
 {
-    "FindingName": "Dangerous Attachment Extensions are Not Filtered",
-    "Description": "Email is a primary vector of exploitation. It is common for attackers to send malicious file attachments designed to mimic legitimate business files. A list of historically malicious extensions that should be blocked/filtered from O365 emails is checked against the Tenant's malware filters to determine if these file types are being blocked. The file extensions listed herein are on this list of dangerous file extensions, but no O365 Malware Filter Policy is configured to filter them. Creating filters for these file types may decrease the risk of malware spreading within the organization through phishing or lateral phishing. The common malicious attachments defined in O365 at the time this document was authored are: xll, wll, rtf, reg, ws, wsf, vb, wsc, wsh, msh, msh1, msh2, mshxml, msh1xml, msh2xml, ps1, ps1xml, ps2, ps2xml, psc1, psc2, pif, msi, gadget, application, com, cpl, msc, hta, msp, bat, cmd, js, jse, scf, lnk, inf, dotm, xlsm, xltm, xlam, pptm, potm, ppam, ppsm, sldm.",
-    "Remediation": "This feature is accessible in the Security portal of the O365 Admin Center. Click through to Threat management &rarr; Policy &rarr; Anti-malware, and either edit the Default policy to include the above extensions, or create a custom policy to filter these extensions. Additionally, if other known dangerous attachment types are added to this exceptions list, they may be quickly filtered. However it is recommended to create a new policy to accomplish this as it is a more ideal long-term solution. Before doing this, consider polling key stakeholders in the organization or using available data to determine whether any of these file types are commonly exchanged via email within the organization. The complete list of additional file types may be added using the listed PowerShell commands.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,SecurityandCompliance",
-    "PowerShell": "<pre><code class=\"language-powershell\">$FileTypesAdd = Get-MalwareFilterPolicy -Identity Default | select -Expand FileTypes</code></pre>\n<pre><code class=\"language-powershell\">$FileTypesAdd += \"xll\",\"wll\",\"rtf\",\"reg\",\"ws\",\"wsf\",\"vb\",\"wsc\",\"wsh\",\"msh\",\"msh1\",\"msh2\",\"mshxml\",\"msh1xml\",\"msh2xml\",\"ps1\",\"ps1xml\",\"ps2\",\"ps2xml\",\"psc1\",\"psc2\",\"pif\",\"msi\",\"gadget\",\"application\",\"com\",\"cpl\",\"msc\",\"hta\",\"msp\",\"bat\",\"cmd\",\"js\",\"jse\",\"scf\",\"lnk\",\"inf\",\"dotm\",\"xlsm\",\"xltm\",\"xlam\",\"pptm\",\"potm\",\"ppam\",\"ppsm\",\"sldm\"</code></pre>\n<pre><code class=\"language-powershell\">Set-MalwareFilterPolicy -Identity Default -EnableFileFilter $true -FileTypes $FileTypesAdd</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "2.0",
+    "InspectorID": "00093",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2024.27.09"
+  },
+  "FindingName": "Dangerous Attachment Extensions are Not Filtered",
+  "Description": "Email is a primary vector of exploitation. It is common for attackers to send malicious file attachments designed to mimic legitimate business files. A list of historically malicious extensions that should be blocked/filtered from Microsoft 365 emails is checked against the Tenant's malware filters to determine if these file types are being blocked. Creating filters for these file types may decrease the risk of malware spreading within the organization through phishing or lateral phishing. The common malicious attachments defined in Microsoft 365 at the time this document was authored are: 7z,a3x,ace,ade,adp,ani,app,appinstaller,applescript,application,appref-ms,appx,appxbundle,arj,asd,asx,bas,bat,bat,bgi,bz2,cab,chm,cmd,cmd,com,com,cpl,cpl,crt,cs,csh,daa,dbf,dcr,deb,desktopthemepackfile,dex,diagcab,dif,dir,dll,dmg,doc,docm,dot,dotm,elf,eml,exe,fxp,gadget,gz,hlp,ht,hta,hta,htc,htm,htm,html,html,hwpx,ics,img,inf,inf,ins,iqy,iso,isp,jar,jnlp,job,js,js,jse,jse,kext,ksh,lha,lib,library-ms,lnk,lnk,lzh,macho,mam,mda,mdb,mde,mdt,mdw,mdz,mht,mhtml,mof,msc,msc,msh,msh1,msh1xml,msh2,msh2xml,mshxml,msi,msi,msix,msp,msp,msrcincident,mst,ocx,odt,ops,oxps,pcd,pif,pif,plg,pot,potm,ppa,ppam,ppkg,pps,ppsm,ppt,pptm,prf,prg,ps1,ps11,ps11xml,ps1xml,ps2,ps2xml,psc1,psc2,pub,py,pyc,pyo,pyw,pyz,pyzw,rar,reg,reg,rev,rtf,scf,scpt,scr,sct,searchConnector-ms,service,settingcontent-ms,sh,shb,shs,shtm,shtml,sldm,slk,so,spl,stm,svg,swf,sys,tar,theme,themepack,timer,uif,url,uue,vb,vb,vbe,vbs,vhd,vhdx,vxd,wbk,website,wim,wiz,wll,ws,wsc,wsc,wsf,wsf,wsh,wsh,xla,xlam,xlc,xll,xlm,xls,xlsb,xlsm,xlt,xltm,xlw,xml,xnk,xps,xsl,xz,z.",
+  "Remediation": "This feature is accessible in the Security portal of the Microsoft 365 Admin Center. Click through to Threat management > Policy > Anti-malware, and either edit the Default policy to include the above extensions or create a custom policy to filter these extensions. Additionally, if other known dangerous attachment types are added to this exceptions list, they may be quickly filtered. However, it is recommended to create a new policy to accomplish this as it is a more ideal long-term solution. Before doing this, consider polling key stakeholders in the organization or using available data to determine whether any of these file types are commonly exchanged via email within the organization. The complete list of additional file types may be added using the following PowerShell commands: $FileTypesAdd = Get-MalwareFilterPolicy -Identity Default | select -Expand FileTypes ; $FileTypesAdd += '7z','a3x','ace','ade','adp','ani','app','appinstaller','applescript','application','appref-ms','appx','appxbundle','arj','asd','asx','bas','bat','bat','bgi','bz2','cab','chm','cmd','cmd','com','com','cpl','cpl','crt','cs','csh','daa','dbf','dcr','deb','desktopthemepackfile','dex','diagcab','dif','dir','dll','dmg','doc','docm','dot','dotm','elf','eml','exe','fxp','gadget','gz','hlp','ht','hta','hta','htc','htm','htm','html','html','hwpx','ics','img','inf','inf','ins','iqy','iso','isp','jar','jnlp','job','js','js','jse','jse','kext','ksh','lha','lib','library-ms','lnk','lnk','lzh','macho','mam','mda','mdb','mde','mdt','mdw','mdz','mht','mhtml','mof','msc','msc','msh','msh1','msh1xml','msh2','msh2xml','mshxml','msi','msi','msix','msp','msp','msrcincident','mst','ocx','odt','ops','oxps','pcd','pif','pif','plg','pot','potm','ppa','ppam','ppkg','pps','ppsm','ppt','pptm','prf','prg','ps1','ps11','ps11xml','ps1xml','ps2','ps2xml','psc1','psc2','pub','py','pyc','pyo','pyw','pyz','pyzw','rar','reg','reg','rev','rtf','scf','scpt','scr','sct','searchConnector-ms','service','settingcontent-ms','sh','shb','shs','shtm','shtml','sldm','slk','so','spl','stm','svg','swf','sys','tar','theme','themepack','timer','uif','url','uue','vb','vb','vbe','vbs','vhd','vhdx','vxd','wbk','website','wim','wiz','wll','ws','wsc','wsc','wsf','wsf','wsh','wsh','xla','xlam','xlc','xll','xlm','xls','xlsb','xlsm','xlt','xltm','xlw','xml','xnk','xps','xsl','xz','z' ; Set-MalwareFilterPolicy -Identity Default -EnableFileFilter $true -FileTypes $FileTypesAdd",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users no longer receive email carrying the listed dangerous attachment types; a sender needing to share such a file must use an approved method instead.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators add the malicious extensions to the anti-malware common-attachment filter (default or custom policy); communicate an approved file-delivery alternative and handle occasional release requests for legitimate cases.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "$FileTypesAdd = Get-MalwareFilterPolicy -Identity Default | select -Expand FileTypes ; $FileTypesAdd += '7z','a3x','ace','ade','adp','ani','app','appinstaller','applescript','application','appref-ms','appx','appxbundle','arj','asd','asx','bas','bat','bat','bgi','bz2','cab','chm','cmd','cmd','com','com','cpl','cpl','crt','cs','csh','daa','dbf','dcr','deb','desktopthemepackfile','dex','diagcab','dif','dir','dll','dmg','doc','docm','dot','dotm','elf','eml','exe','fxp','gadget','gz','hlp','ht','hta','hta','htc','htm','htm','html','html','hwpx','ics','img','inf','inf','ins','iqy','iso','isp','jar','jnlp','job','js','js','jse','jse','kext','ksh','lha','lib','library-ms','lnk','lnk','lzh','macho','mam','mda','mdb','mde','mdt','mdw','mdz','mht','mhtml','mof','msc','msc','msh','msh1','msh1xml','msh2','msh2xml','mshxml','msi','msi','msix','msp','msp','msrcincident','mst','ocx','odt','ops','oxps','pcd','pif','pif','plg','pot','potm','ppa','ppam','ppkg','pps','ppsm','ppt','pptm','prf','prg','ps1','ps11','ps11xml','ps1xml','ps2','ps2xml','psc1','psc2','pub','py','pyc','pyo','pyw','pyz','pyzw','rar','reg','reg','rev','rtf','scf','scpt','scr','sct','searchConnector-ms','service','settingcontent-ms','sh','shb','shs','shtm','shtml','sldm','slk','so','spl','stm','svg','swf','sys','tar','theme','themepack','timer','uif','url','uue','vb','vb','vbe','vbs','vhd','vhdx','vxd','wbk','website','wim','wiz','wll','ws','wsc','wsc','wsf','wsf','wsh','wsh','xla','xlam','xlc','xll','xlm','xls','xlsb','xlsm','xlt','xltm','xlw','xml','xnk','xps','xsl','xz','z' ; Set-MalwareFilterPolicy -Identity Default -EnableFileFilter $true -FileTypes $FileTypesAdd",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-malware-protection?view=o365-worldwide#anti-malware-policies",
+      "Text": "Anti-malware Policies"
+    },
+    {
+      "Url": "https://www.howtogeek.com/137270/50-file-extensions-that-are-potentially-dangerous-on-windows/",
+      "Text": "50+ File Extensions That Are Potentially Dangerous on Windows"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-malwarefilterpolicy?view=exchange-ps",
+      "Text": "Set-MalwareFilterPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-malware-protection?view=o365-worldwide#anti-malware-policies",
-            "Text": "Anti-malware Policies"
-        },
-        {
-            "Url": "https://www.howtogeek.com/137270/50-file-extensions-that-are-potentially-dangerous-on-windows/",
-            "Text": "50+ File Extensions That Are Potentially Dangerous on Windows"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-malwarefilterpolicy?view=exchange-ps",
-            "Text": "Set-MalwareFilterPolicy"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.11",
+          "ControlName": "(L2) Ensure comprehensive attachment filtering is applied",
+          "ControlDescription": "The Common Attachment Types Filter lets a user block known and custom malicious file types from being attached to emails. The policy provided by Microsoft covers 53 extensions, and an additional custom list of extensions can be defined. The list of 186 extensions provided in this recommendation is comprehensive but not exhaustive."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

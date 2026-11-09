@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00433",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Certification Authority Key Protection",
+  "Description": "Microsoft Cloud PKI provisions the signing and encryption keys for a certification authority in one of two ways. Licensed certification authorities use keys provisioned in Azure Managed Hardware Security Module, reported by Microsoft Graph as a keyPlatform of hardwareSecurityModule. Certification authorities created during a Microsoft Intune Suite trial or a standalone Cloud PKI trial use software-backed keys generated with System.Security.Cryptography.RSA, reported as a keyPlatform of software. Microsoft states that a trial-created certification authority continues to work after a Cloud PKI license is purchased, but that its keys remain software-backed and cannot be converted to hardware security module backed keys. The signing key of a certification authority is the root of trust for every certificate the authority issues, so the assurance level of that key sets a ceiling on the assurance of every downstream certificate. Software-backed keys do not carry the FIPS 140 validated hardware protection that regulated programs such as CMMC 2.0, FedRAMP, and DOD Cloud SRG expect for a private key that underwrites organizational identity.",
+  "Remediation": "Soteria recommends confirming the key protection of each affected certification authority directly in the Microsoft Intune admin center under Tenant administration and Cloud PKI, and recording the result in the organization's certificate policy and certification practice statement. Where the authority was created during a Microsoft Intune Suite or standalone Cloud PKI trial, treat it as software-backed and plan a replacement, because Microsoft documents that trial keys cannot be converted to hardware security module backed keys.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Replacing a certification authority reissues every device and user certificate that the retired authority produced, so users may see certificate enrollment activity and, where a certificate secures Wi-Fi or VPN, a brief reconnection during cutover.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators must build a replacement hierarchy, republish trusted certificate profiles, repoint every Simple Certificate Enrollment Protocol profile, update relying party trust stores, and sequence the retirement of the old authority within the three certification authority tenant limit.</span>",
+  "DefaultValue": "keyPlatform is hardwareSecurityModule for certification authorities created under a Microsoft Intune Suite or standalone Cloud PKI license, and software for certification authorities created during a trial",
+  "ExpectedValue": "keyPlatform = hardwareSecurityModule on every Microsoft Cloud PKI certification authority",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/cloudCertificationAuthority?$select=id,displayName,keyPlatform,cloudCertificationAuthorityType'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Cloud PKI",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Certification Authority",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune (feature summary, trial key behavior, and known limitations)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-cloudpkigraphservice-cloudcertificationauthority?view=graph-rest-beta",
+      "Text": "cloudCertificationAuthority resource type, Microsoft Graph beta (keyPlatform property)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/key-vault/managed-hsm/overview",
+      "Text": "Azure Managed HSM overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (properties cannot be edited after creation)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

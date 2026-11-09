@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00314",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.21",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Sites With Container Sensitivity Labels and External Sharing Enabled",
+  "Description": "Microsoft Purview sensitivity labels can be applied directly to SharePoint sites and Microsoft 365 Groups (container labeling). When a container label is applied, it signals that the site is intended to hold sensitive content — sensitive enough that the site itself was classified, not just individual documents. If external sharing is also enabled on that same site (`SharingCapability` is anything other than Disabled), labeled content can be shared with anonymous users, new guests, or existing guests depending on the sharing level. This combination indicates a misalignment between the data-classification posture of the container and the sharing controls protecting it, and creates a high-risk path for sensitive material to leave the tenant.",
+  "Remediation": "For each affected site, decide whether the site should permit external sharing at all:\n\n1. If the site holds confidential or restricted data and external collaboration is not required, set `SharingCapability` to Disabled (SharePoint Admin Center > Sites > Active sites > select site > Sharing).\n2. If limited external collaboration is required, reduce `SharingCapability` to the most restrictive level that meets the business need (prefer `ExistingExternalUserSharingOnly` over `ExternalUserSharingOnly`; avoid Anyone links for labeled containers).\n3. Verify that the container sensitivity label policy enforces matching protections (auto-applied DLP, encryption, conditional access, guest-access defaults).\n4. Audit any sharing links already issued from the site and revoke those no longer required.\n\nTo remediate via PowerShell: `Set-PnPSite -Identity ``<SiteUrl>`` -SharingCapability Disabled`",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users on sites carrying a confidential container label may find external sharing disabled or limited, so external collaboration on those sites stops; internal collaboration continues.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set SharingCapability to Disabled (or restrict it) on sites whose container label indicates confidential data and that do not need external sharing; confirm each site collaboration needs first, as disabling sharing affects external partners on that site.</span>",
+  "DefaultValue": "No container sensitivity label applied; SharingCapability defaults to tenant setting",
+  "ExpectedValue": "Sites with container sensitivity labels have SharingCapability set to Disabled or explicitly permitted by the label policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOSite -Identity <SiteUrl> -SharingCapability Disabled\nPnP.PowerShell - Set-PnPTenantSite -Identity <SiteUrl> -SharingCapability Disabled",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell, PnP.PowerShell",
+  "AdminCenter": "SharePoint Admin Center > Sites > Active sites; Microsoft Purview > Information Protection > Labels",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    },
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "SharePoint Site",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/sensitivity-labels-teams-groups-sites",
+      "Text": "Use sensitivity labels to protect content in Microsoft Teams, Microsoft 365 Groups, and SharePoint sites"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Turn external sharing on or off for a site"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/external-sharing-overview",
+      "Text": "External sharing overview"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Information Protection",
+          "Control": "3.3.1",
+          "ControlName": "(L1) Ensure Information Protection sensitivity label policies are published",
+          "ControlDescription": "Sensitivity labels enable organizations to classify and label content across Microsoft 365 based on its sensitivity and business impact. These labels can be applied manually by users or automatically based on the content. When applied, labels can automatically encrypt content, provide \"Confidential\" watermarks, restrict access, and offer various data protection features."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.3",
+          "ControlName": "(L1) Ensure external content sharing is restricted",
+          "ControlDescription": "The external sharing settings govern sharing for the organization overall. Each site has its own sharing setting that can be set independently, though it must be at the same or more restrictive setting as the organization. The new and existing guests option requires people who have received invitations to sign in with their work or school account (if their organization uses Microsoft 365) or a Microsoft account, or to provide a code to verify their identity."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "MEDIUM"
+}

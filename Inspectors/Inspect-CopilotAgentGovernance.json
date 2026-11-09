@@ -1,0 +1,61 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00354",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Copilot Agent Lifecycle Management Policies Not Configured",
+  "Description": "Microsoft 365 Copilot agents can be bulk-installed, shared across the organization, and deployed without IT oversight if agent lifecycle management policies are not configured in the Microsoft 365 admin center (MC1308854). Without governance controls, users may install third-party or custom agents that access organizational data through Microsoft Graph, SharePoint, or Exchange connectors without an approval process. This inspector enumerates the tenant agent catalog through the Microsoft Graph Agent and App Package Management API and reports every agent that is both unblocked and available to all users, because such an agent is installable by any user in the tenant without passing an approval gate. Agents that are blocked, or scoped to specific users or groups, are treated as governed. Power Platform data loss prevention coverage of the default environment is reported as supporting context, because Copilot Studio agents execute on Power Platform; the data loss prevention finding itself belongs to the dedicated Power Platform inspector. Two conditions prevent assessment rather than producing a finding, and both are disclosed explicitly: the API is published for the global service only, so GCC High, DoD, and 21Vianet tenants cannot be enumerated, and the API requires a Microsoft Agent 365 license in addition to the CopilotPackages.Read.All permission and the AI Administrator or Global Administrator role.",
+  "Remediation": "In the Microsoft 365 admin center, navigate to Settings > Copilot > Agents and bring each listed agent under governance: (1) Block any agent that has not been vetted. (2) Scope the agents that are approved for use to specific users or groups rather than leaving them available to all users. (3) Enable agent approval requirements so that agents from external developers require administrator approval before users can install them, giving particular attention to the agents identified as having an external publisher. (4) Establish an agent inventory review cadence, using the Agent and App Package Management API, so that newly published agents are caught before they reach every user.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users may find that installing certain Copilot agents now requires administrator approval, or that some external agents are no longer available to install; previously installed agents keep working unless removed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators configure Copilot agent governance (approval requirements and which users or groups can install agents); this adds an approval step for new agent installs and gives admins oversight of agent sprawl.</span>",
+  "DefaultValue": "Copilot agent deployment governed by configured lifecycle management policies",
+  "ExpectedValue": "No agent in the tenant catalog is both unblocked and available to all users; every published agent is either blocked or scoped to specific users or groups",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft 365 Admin Center, Power Platform Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft 365 admin center",
+      "url": "https://admin.microsoft.com"
+    },
+    {
+      "name": "Power Platform admin center",
+      "url": "https://admin.powerplatform.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Agent",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-overview",
+      "Text": "Microsoft 365 Copilot overview for admins"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots",
+      "Text": "Manage Copilot Studio agents"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/api/admin-settings/package/copilotpackages-list",
+      "Text": "List Copilot packages (Agent and App Package Management API), including permissions and national cloud availability"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-agent-365/admin/graph-api",
+      "Text": "Graph API for agent registry and agent details"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps",
+      "Text": "Manage agents in the Microsoft 365 admin center"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Tenant",
+  "ServiceGroup": "PowerApps",
+  "RemediationEffort": "MEDIUM"
+}

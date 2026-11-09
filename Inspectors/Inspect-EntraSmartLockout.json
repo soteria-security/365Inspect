@@ -1,0 +1,72 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00467",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.10",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Smart Lockout Meets The CIS And DOD Baselines",
+  "Description": "The tenant carries an explicit Password Rule Settings object whose lockout threshold is at or below three and whose lockout duration is at or above 900 seconds. That satisfies CIS Microsoft 365 Foundations v7.0.0 recommendations 5.2.3.8 and 5.2.3.9, and it satisfies DISA Microsoft Entra ID Security Technical Implementation Guide rule ENTR-ID-000140.\n\nThis is recorded as evidence rather than as a defect. The configured values are listed below so they can be cited directly in an assessment response.",
+  "Remediation": "No remediation is required.\n\nA threshold this strict makes the tenant sensitive to any credential that retries automatically. If lockout volume becomes a support burden, look for a stale cached credential in a mail client, a service account with an expired password, or a legacy authentication endpoint retrying in a loop, rather than loosening the threshold.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> A user is locked out after a small number of failed attempts and stays locked for the configured duration. Smart lockout tracks familiar and unfamiliar sign-in locations separately, so a user signing in from a known device is less likely to trip the threshold than an attacker is.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change is required.</span>",
+  "DefaultValue": "Lockout threshold 10, lockout duration 60 seconds",
+  "ExpectedValue": "Lockout threshold of 3 or less and lockout duration of 900 seconds or more",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Protection > Authentication methods > Password protection",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-password-smart-lockout",
+      "Text": "Protect user accounts from attacks with Microsoft Entra smart lockout"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/directorysetting?view=graph-rest-beta",
+      "Text": "directorySetting resource type (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://public.cyber.mil/stigs/downloads/",
+      "Text": "Microsoft Entra ID Security Technical Implementation Guide, V1R1"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.8",
+          "ControlName": "(L1) Ensure that Account 'Lockout threshold' is '10' or less",
+          "ControlDescription": "The account lockout threshold determines how many failed login attempts are permitted prior to placing the account in a locked-out state and initiating a variable lockout duration. The recommended Lockout threshold is 10 or less."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.9",
+          "ControlName": "(L1) Ensure that Account 'Lockout duration in seconds' is at least 60 seconds",
+          "ControlDescription": "The account lockout duration value determines how long an account retains the status of lockout, and therefore how long before a user can continue to attempt to login after passing the lockout threshold. The recommended state is Lockout duration in seconds is at least 60."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

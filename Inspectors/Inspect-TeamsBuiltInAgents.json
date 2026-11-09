@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00370",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Built-in Teams Agents Availability Requires Review",
+  "Description": "Administrators can manage built-in Teams agents across core Teams experiences (chats, channels, and meetings) through a dedicated experience in the Teams admin center, controlling agent availability for users and groups (Roadmap 564766). These agents are enabled by default for licensed users and are managed independently from org-wide Microsoft app settings. At the time this inspector was authored, no MicrosoftTeams PowerShell cmdlet or Microsoft Graph endpoint is documented that exposes per-user/group availability of built-in Teams agents, so this control cannot be detected programmatically and is surfaced here for manual verification. The broader Teams app/agent availability surface is evaluated by Inspect-TeamsTargetedMessagingApps.",
+  "Remediation": "In the Teams admin center under Teams apps > Manage apps (app-centric management), review built-in Teams agent availability and scope it to approved users and groups rather than leaving the default enabled-for-all-licensed-users state where organizational policy requires restriction. Re-evaluate this finding once Microsoft exposes a programmatic surface for built-in agent availability.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If built-in agent availability is scoped, some users may no longer see certain built-in Teams agents; agents that remain in scope continue to work.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators manually review built-in Teams agent availability in the Teams admin center and scope it to approved users and groups; no programmatic configuration surface is currently available.</span>",
+  "DefaultValue": "Built-in Teams agents are enabled by default for licensed users",
+  "ExpectedValue": "Built-in Teams agent availability is reviewed and scoped to approved users and groups per organizational policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Teams admin center > Teams apps > Manage apps",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Review Required",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Agent",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/app-centric-management",
+      "Text": "App-centric management to manage user access to Teams apps and agents"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-apps",
+      "Text": "Manage your apps in the Microsoft Teams admin center"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

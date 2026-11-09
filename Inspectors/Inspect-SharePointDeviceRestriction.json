@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00145",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Access Not Restricted",
+  "Description": "SharePoint Online is widely used for collaboration and storage of files, documents, and data for organizations. Data stored in SharePoint may contain sensitive or protected information and some organizations may wish to restrict access to corporate managed devices. This configuration may be set globally or configured for specific sites.",
+  "Remediation": "Determine if the current configuration is appropriate for the organization. Mitigation of the finding requires the organization to be using a Mobile Device Management platform capable of reporting device compliance to the Microsoft 365 tenant (Microsoft Intune or supported third-party MDM solutions) and can be achieved by navigating to SharePoint Admin Center > Access control > Unmanaged devices > choose a restriction option. Per site configuration options are outlined in the linked references.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Users accessing SharePoint or OneDrive from unmanaged devices may be limited to browser-only access (no download, print, or sync) or blocked entirely, depending on the chosen restriction; managed-device access is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators configure unmanaged-device access restrictions in the SharePoint admin center (requires the supporting Conditional Access setup); pilot the chosen level, since limited or blocked access changes how users on personal devices work with content.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -ConditionalAccessPolicy AllowLimitedAccess\nPnP.PowerShell - Set-PnPTenant -ConditionalAccessPolicy AllowLimitedAccess",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-US/sharepoint/control-access-from-unmanaged-devices?WT.mc_id=365AdminCSH_spo#block-or-limit-access-to-specific-sharepoint-site-collections-or-onedrive-accounts",
+      "Text": "SharePoint and OneDrive unmanaged device access controls for administrators"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/mem/intune/protect/device-compliance-partners#supported-device-compliance-partners",
+      "Text": "Supported device compliance partners"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

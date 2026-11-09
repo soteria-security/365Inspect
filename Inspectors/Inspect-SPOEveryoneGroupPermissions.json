@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00295",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.06",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Sites Where 'Everyone' Group Has Unrestricted Access",
+  "Description": "SharePoint Online includes two built-in open principals: **Everyone** (LoginName: `c:0(.s|true`) which covers all users including anonymous and external guests, and **Everyone except external users** (LoginName contains `spo-grid-all-users`) which covers all licensed tenant members. When either principal is granted permissions at the site level and any document library on that site has not had permission inheritance broken (`HasUniqueRoleAssignments = false`), every person covered by that principal can access the content in those libraries. This creates significant risk of unintended internal data exposure - all users in the tenant, or potentially all users on the internet, may be able to read, edit, or delete documents that were never intended to be broadly accessible.",
+  "Remediation": "For each affected site:\n\n1. Navigate to **Site Settings > Site Permissions**.\n2. Locate and remove the 'Everyone' or 'Everyone except external users' group from all permission groups on the site.\n3. If broad internal access is intentionally required, replace these open principals with a specific security group scoped to the appropriate set of users.\n4. For libraries that should have stricter permissions than the site, break inheritance on those libraries individually and configure permissions explicitly.\n\nTo break inheritance on a library: Library Settings > Permissions for this document library > Stop Inheriting Permissions.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users lose the blanket access that the Everyone or Everyone-except-external-users group provided on affected sites, so access is limited to explicitly permitted people; the Everyone principal also previously included anonymous and guest users.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators remove the Everyone and Everyone-except-external-users principals from site permissions and replace them with scoped security groups where broad access is intentional; the Everyone principal can include anonymous and guest users, so prioritize sites with sensitive content.</span>",
+  "DefaultValue": "Everyone group not present in site permissions",
+  "ExpectedValue": "No open principals ('Everyone' or 'Everyone except external users') with site-level permissions where libraries still inherit those permissions",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-PnPUser -Identity 'Everyone' (per site, after Connect-PnPOnline -Url <SiteUrl>)",
+  "PowerShellModule": "PnP.PowerShell",
+  "AdminCenter": "SharePoint Admin Center > Sites > Active sites",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "SharePoint Site",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/understanding-permission-levels",
+      "Text": "Understanding permission levels in SharePoint"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/default-sharepoint-groups",
+      "Text": "Default SharePoint groups"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/remove-users",
+      "Text": "How to remove users from SharePoint"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.3",
+          "ControlName": "(L1) Ensure external content sharing is restricted",
+          "ControlDescription": "The external sharing settings govern sharing for the organization overall. Each site has its own sharing setting that can be set independently, though it must be at the same or more restrictive setting as the organization. The new and existing guests option requires people who have received invitations to sign in with their work or school account (if their organization uses Microsoft 365) or a Microsoft account, or to provide a code to verify their identity."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "MEDIUM"
+}

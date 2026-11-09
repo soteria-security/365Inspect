@@ -1,17 +1,54 @@
 {
-    "FindingName": "Users with No MFA Configured",
-    "Description": "The users listed above do not have at least one Multi-Factor Authentication method (such as a phone or mobile app) configured.",
-    "Remediation": "Educate users about mandatory MFA and its purpose. Consider using an MFA enrollment option that requires users to configure at least one MFA method upon their next login. Continue to monitor the status of MFA via 365Inspect, direct PowerShell commands, the Office 365 administration portal, or other appropriate tooling to assess whether users configure MFA over time.",
-    "DefaultValue": "All user accounts",
-    "ExpectedValue": "None",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00110",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "User Multi-Factor Authentication Coverage Could Not Be Evaluated",
+  "Description": "This control was not assessed. The tenant is not licensed for Microsoft Entra ID P1, so the setting was never read, and the description that follows explains the control rather than this tenant's configuration. This is an entitlement fact rather than a misconfiguration, and it is reported so the absence of a result is not mistaken for a clean estate.\n\nMulti-factor authentication is an essential security setting that can prevent an adversary from compromising a user account even if the adversary has their password. Multi-factor authentication is an additional obstacle to adversaries who have obtained user credentials through phishing or other means. Note that this module relies on reading settings configured within Microsoft Online/Microsoft Entra and may not account for Conditional Access Policies or the use of third-party MFA solutions.",
+  "Remediation": "Enable Security Defaults, or license the tenant for the capabilities required to enforce and report Multi-Factor Authentication, then re-run this check to determine which user accounts lack MFA. Follow the detailed Microsoft 365 MFA guide described below.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Affected users are prompted to register a second authentication factor at their next sign-in and are then challenged for MFA on subsequent logins, with more frequent prompts from unfamiliar locations or devices.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators roll out MFA via Conditional Access, Security Defaults, or per-user MFA; plan a registration campaign, prepare for a temporary rise in help-desk enrollment questions, and provide break-glass exclusions and an onboarding path such as a Temporary Access Pass.</span>",
+  "DefaultValue": "All user accounts",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/set-up-multi-factor-authentication?view=Microsoft 365-worldwide",
+    "Text": "Set Up Multi-Factor Authentication"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/set-up-multi-factor-authentication?view=o365-worldwide",
-            "Text": "Set Up Multi-Factor Authentication"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.2",
+          "ControlName": "(L1) Ensure multifactor authentication is enabled for all users",
+          "ControlDescription": "Enable multifactor authentication for all users in the Microsoft 365 tenant. Users will be prompted to authenticate with a second factor upon logging in to Microsoft 365 services. The second factor is most commonly a text message to a registered mobile phone number where they type in an authorization code, or with a mobile application like Microsoft Authenticator. Note: Since 2024, Microsoft has been rolling out mandatory multifactor authentication."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

@@ -1,21 +1,60 @@
 {
-    "FindingName": "DLP Policies Not Enabled and Enforced",
-    "Description": "Policies were found in a state other than 'Enable'. The state of the policy determines what, if any, actions are taken when the policy is triggered. Reasons that a policy may be in a state other than 'Enable' include testing, policy deprecation, and auditing as well as potentially nefarious reasons. Policy state definitions are: - Enable: The policy is enabled for actions and notifications. This is the default value. - Disable: The policy is disabled. - TestWithNotifications: No actions are taken, but notifications are sent. - TestWithoutNotifications: An audit mode where no actions are taken, and no notifications are sent.",
-    "Remediation": "Validate that the current state of the policies returned are expected and remediate as necessary.",
-    "DefaultValue": "Enable",
-    "ExpectedValue": "Enable",
-    "Impact": "Low",
-    "AffectedObjects": "",
-    "Service": "Exchange,SharePoint,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00042",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "DLP Policies Not in Enabled State",
+  "Description": "The state of a Data Loss Prevention policy determines what, if any, actions are taken when the policy is triggered. Reasons that a policy may be in a state other than 'Enable' include testing, policy deprecation, and auditing as well as potentially nefarious reasons. Policy state definitions are: - Enable: The policy is enabled for actions and notifications. This is the default value. - Disable: The policy is disabled. - TestWithNotifications: No actions are taken, but notifications are sent. - TestWithoutNotifications: An audit mode where no actions are taken, and no notifications are sent.",
+  "Remediation": "Validate that the current state of the policies returned are expected and remediate as necessary.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> When a policy is moved into the enabled (enforcing) state, users begin to encounter Data Loss Prevention actions on matching content - policy tips, justification prompts, or blocked send and share attempts - where a test or disabled state previously showed only notifications or nothing at all.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Compliance administrators confirm each policy state is intentional and enable the ones that should enforce; switching from audit or notify to active enforcement warrants validating detection accuracy in a test mode first to limit false-positive blocks and the related rise in user overrides and help-desk queries.</span>",
+  "DefaultValue": "Enable",
+  "ExpectedValue": "Enable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-DlpCompliancePolicy -Identity '<PolicyName>' -Mode Enable",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/dlp-learn-about-dlp?view=o365-worldwide",
+      "Text": "Learn about data loss prevention"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/create-test-tune-dlp-policy?view=o365-worldwide",
+      "Text": "Create, test, and tune a DLP policy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/dlp-learn-about-dlp?view=o365-worldwide",
-            "Text": "Learn about data loss prevention"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/create-test-tune-dlp-policy?view=o365-worldwide",
-            "Text": "Create, test, and tune a DLP policy"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Data Loss Protection",
+          "Control": "3.2.1",
+          "ControlName": "(L1) Ensure DLP policies are enabled",
+          "ControlDescription": "Data Loss Prevention (DLP) policies allow Exchange Online and SharePoint Online content to be scanned for specific types of data like social security numbers, credit card numbers, or passwords."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,SharePoint,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

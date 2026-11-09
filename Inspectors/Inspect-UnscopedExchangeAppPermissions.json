@@ -1,0 +1,61 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00447",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.07.29",
+    "LastModifiedDate": "2026.07.30"
+  },
+  "FindingName": "Exchange Application Scoping Is Defeated by a Surviving Tenant-Wide Entra Grant",
+  "Description": "Application (app-only) permissions to Exchange Online data are tenant-wide by default. An application granted Mail.Send in Microsoft Entra ID can send mail as any mailbox in the organization, and an application granted Mail.Read can read every mailbox, with no signed-in user and no per-mailbox consent. Microsoft documents this default explicitly: apps granted application permissions to Calendars, Contacts, Mail, or mailbox settings can access all mailboxes in the organization. Two mechanisms constrain that access. Role Based Access Control (RBAC) for Applications is the current mechanism and binds an application role to a resource scope in Exchange Online. Application Access Policies are the legacy mechanism that Microsoft has replaced but which remain the only way to constrain a permission granted in Microsoft Entra ID. This inspector correlates Microsoft Entra application grants against both mechanisms and reports every service principal whose Exchange data access is effectively tenant-wide. It differs from the inspector that reports which service principals hold high-risk Graph permissions: this one reports whether that access is constrained.",
+  "Remediation": "Remove the Microsoft Entra app role assignment for each permission that is already covered by a scoped Exchange RBAC assignment. This is the corrective action; adding an Application Access Policy is not, because Microsoft has replaced that feature and layering the two mechanisms can widen access rather than narrow it. Confirm the application still functions against its intended mailbox scope after the Entra grant is removed, allowing for the documented Exchange permission cache interval of 30 minutes to 2 hours.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact. Scoping an application to a subset of mailboxes does not change any user-facing behavior unless the application legitimately needed access to mailboxes outside the new scope.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators identify the mailboxes each application actually requires, build a management scope or administrative unit, reassign the permission through Exchange RBAC, and remove the corresponding Microsoft Entra grant. The Entra grant removal is the step most often missed and is the step that makes the scoping effective. Validate against a non-production application first, because removing a grant an application depends on breaks the integration.</span>",
+  "DefaultValue": "Tenant-wide. Applications granted Mail, Calendars, Contacts, or mailbox settings application permissions can access all mailboxes in the organization.",
+  "ExpectedValue": "Every application holding Exchange data permissions is constrained to a defined set of mailboxes through RBAC for Applications with the corresponding Microsoft Entra grant removed, or through an Application Access Policy with AccessRight RestrictAccess",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-ManagementScope -Name '<ScopeName>' -RecipientRestrictionFilter \"MemberOfGroup -eq '<GroupDistinguishedName>'\"; New-ServicePrincipal -AppId '<AppId>' -ObjectId '<ServicePrincipalObjectId>' -DisplayName '<Name>'; New-ManagementRoleAssignment -App '<ServicePrincipalObjectId>' -Role 'Application Mail.Send' -CustomResourceScope '<ScopeName>'; Remove-MgServicePrincipalAppRoleAssignment -ServicePrincipalId '<ServicePrincipalObjectId>' -AppRoleAssignmentId '<AppRoleAssignmentId>'",
+  "PowerShellModule": "ExchangeOnlineManagement, Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Applications > Enterprise applications > Permissions, and Exchange Online PowerShell",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Service Principal",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac",
+      "Text": "Role Based Access Control for Applications in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-access-policies",
+      "Text": "Application Access Policies (legacy)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "Text": "Microsoft Graph permissions reference"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-managementroleassignment",
+      "Text": "New-ManagementRoleAssignment"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/detect-and-remediate-illicit-consent-grants",
+      "Text": "Detect and remediate illicit consent grants in Microsoft 365"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange,EntraID",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

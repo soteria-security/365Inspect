@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00219",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive External Sharing Enabled (User Level)",
+  "Description": "OneDrive acts as a Microsoft tenant users personal file share in the cloud. On the back end, OneDrive is built upon SharePoint, and can permit users to share content with anonymous outsiders or members of other organizations (commonly referred to as 'external users'). Sharing with external users and guests is currently enabled in this tenant. This setting may increase the probability of sensitive information being shared outside of the organization, either accidentally or as a means of data exfiltration by a cyber adversary with access to the organizational environment. Consider modifying this setting for the sake of preventing such occurrences if there is no intention of sharing information outside of the organization as part of the organization's mission. However, note that some degree of external sharing is vital for many organizations. Furthermore, disabling external sharing is not necessarily a panacea for problems related to confidential information, as users may still mistakenly or maliciously share confidential information through a number of channels. Continue to apply good sense in data loss prevention and other forms of monitoring even if external sharing is disabled.",
+  "Remediation": "First, look at the 'Affected Objects' section of the report for this finding; it should indicate which sharing permissions are currently enabled on user's OneDrive sites. If this is too permissive for the organization's use cases, consider taking action. There are multiple ways to change this setting through a browser or using PowerShell. At a tenant-wide level, mitigation steps involve Navigating to the SharePoint Administration Center > Sharing and configuring the list of global sharing capabilities, where 'Share with Anyone' is the default; change this to a more restrictive setting. Alternatively, administrators can configure this setting per user via a browser or PowerShell as outlined in the 'Change the external sharing setting for a user's OneDrive' article linked below. Before taking this action, it is advised to engage with other stakeholders in the organization to determine if SharePoint external sharing is used for an organizational function. An appropriate workaround or alternative course of action may need to be determined.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Depending on the tighter sharing level, users may lose the ability to share their OneDrive content anonymously or with external people, so existing open or external links may stop working.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators reduce the external sharing capability on user OneDrive sites; communicate the change and review existing external shares, because lowering the level revokes anonymous and external access already in use.</span>",
+  "DefaultValue": "ExternalUserAndGuestSharing (Anyone)",
+  "ExpectedValue": "ExternalUserSharingOnly (New and Existing Guests)",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOSite -Identity <OneDriveUrl> -SharingCapability Disabled\nPnP.PowerShell - Set-PnPTenantSite -Identity <OneDriveUrl> -SharingCapability Disabled",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "OneDrive Site",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Manage sharing settings"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/user-external-sharing-settings",
+      "Text": "Change the external sharing setting for a user's OneDrive"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.4",
+          "ControlName": "(L2) Ensure OneDrive content sharing is restricted",
+          "ControlDescription": "This setting governs the global permissiveness of OneDrive content sharing in the organization. OneDrive content sharing can be restricted independent of SharePoint but can never be more permissive than the level established with SharePoint. The recommended state is Only people in your organization."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00392",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.13.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Defender for Office 365 Prompt Injection Protection Posture",
+  "Description": "Microsoft Defender for Office 365 provides prompt injection protection for email (MC1422060). Public preview opened in early July 2026. General availability was initially set for early September 2026 and was revised on September 2, 2026 to early October 2026, which has now passed, so the capability is live. It is on by default for eligible tenants and needs no configuration. The capability detects malicious content embedded in email that attempts to manipulate AI assistants and agents, including attacks designed to exfiltrate information, discover tools, or expose system prompts. Detections are classified as High Confidence Phish with the detection technology value Prompt Injection Protection, and high-confidence threats are automatically quarantined. The protection is available to tenants with Microsoft Defender for Office 365 Plan 2 (including Microsoft 365 E5, Office 365 E5, and Microsoft 365 E5 Security) and is enabled by default as part of mail-flow inspection, with no admin-configurable policy setting or API read surface. As Copilot adoption grows, email becomes an injection path into AI assistants, so assessments should confirm the protection is present and operating rather than assume it: eligible tenants should verify detection activity, and tenants without eligible licensing lack this protection entirely.",
+  "Remediation": "Soteria recommends verifying the protection is operating: in Threat Explorer or Advanced Hunting, filter on the Prompt Injection Protection detection technology and confirm detections are classified as High Confidence Phish with automatic quarantine intact. Review submission and quarantine workflows for false positives, use the Tenant Allow/Block List for exceptions, and inform security and helpdesk teams about the new detection category.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user action; messages identified as prompt injection are quarantined as High Confidence Phish under existing quarantine policies, so users may occasionally see legitimate mail quarantined and can use the existing release request workflow.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators verify detections appear under the Prompt Injection Protection detection technology, review submission and quarantine workflows for false positives, and use the Tenant Allow/Block List for exceptions; unlicensed tenants weigh the gap against their AI adoption plans.</span>",
+  "DefaultValue": "Enabled by default for tenants with Microsoft Defender for Office 365 Plan 2 or Microsoft 365 E5; not available on other licensing.",
+  "ExpectedValue": "Eligible licensing present, detections operating, and high-confidence auto-quarantine handling intact.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Defender portal",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/step-by-step-guides/prompt-injection-protection-defender-for-office-365",
+      "Text": "Prompt injection protection in Defender for Office 365"
+    },
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1422060",
+      "Text": "MC1422060: Prompt injection protection for email"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/users/licensing-service-plan-reference",
+      "Text": "Product names and service plan identifiers for licensing"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

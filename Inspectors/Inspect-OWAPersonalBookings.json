@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00394",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.13.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Personal Bookings Governance After EWS Control Retirement",
+  "Description": "Personal Bookings (Bookings with me) lets users publish personal scheduling pages that outside parties can use to book time with them. On August 5, 2026, Microsoft retires the Exchange Web Services based controls previously used to restrict Personal Bookings, including EWS settings on Set-OrganizationConfig and EWS parameters on Set-CASMailbox (MC1418559). After that date, access is governed exclusively by the PersonalBookingsDisabled setting on the OWA Mailbox Policy assigned to each user, and any existing EWS-based Personal Bookings configuration is ignored. Tenants that restricted Personal Bookings through EWS configuration silently lose that restriction unless the control is migrated to OWA Mailbox Policy before the deadline. This inspector enumerates OWA mailbox policies where Personal Bookings remains available and reports whether the organization carries EWS access restrictions that stop being honored for Personal Bookings on the retirement date.",
+  "Remediation": "Soteria recommends migrating the Personal Bookings restriction to OWA Mailbox Policy. The August 5, 2026 retirement of the EWS-based control has passed, so any restriction still expressed that way is no longer in force. Set PersonalBookingsDisabled to True on the default policy to disable organization-wide, or create scoped policies assigned through Set-CASMailbox for selective access. After migration, validate assigned policies and remove EWS allow or block list entries related to Personal Bookings.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users covered by a policy that disables Personal Bookings can no longer publish or share a Bookings with me page; existing pages stop being reachable. There is no change to the Personal Bookings user experience for users whose policy allows it.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set PersonalBookingsDisabled on the appropriate OWA mailbox policies and assign them with Set-CASMailbox; any EWS-based Personal Bookings restriction stopped being honoured on August 5, 2026 and is now silently ignored, so the OWA Mailbox Policy setting is the only control that applies.</span>",
+  "DefaultValue": "Personal Bookings is available unless PersonalBookingsDisabled is set to True on the user's assigned OWA mailbox policy.",
+  "ExpectedValue": "PersonalBookingsDisabled reflects the organization's intended Personal Bookings exposure on every OWA mailbox policy; no reliance on retired EWS-based controls.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OwaMailboxPolicy -Identity 'OwaMailboxPolicy-Default' -PersonalBookingsDisabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1418559",
+      "Text": "MC1418559: Retirement of EWS-based Personal Bookings controls (Microsoft Bookings)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-owamailboxpolicy",
+      "Text": "Set-OwaMailboxPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

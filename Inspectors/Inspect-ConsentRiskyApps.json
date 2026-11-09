@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00023",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users Allowed to Consent to Risky Applications",
+  "Description": "By default, all users are able to grant any application permissions requests to their own accounts. This can lead to data loss, account compromise, or other malicious activity. This finding indicates that users are able to grant consent to applications designated as \"Risky\". Risky applications may be defined by the permissions requested, age and reputation of the application or publisher, or via third-party threat intelligence. To mitigate these risks, Microsoft created the Administrator Consent Workflow, Soteria recommends configuring this workflow to limit potential abuse of user consent.",
+  "Remediation": "Mitigation and configuration steps may be found by following the link below. Alternatively, administrators may remediate by connecting to Microsoft Graph PowerShell with the permissions scope Policy.ReadWrite.Authorization and issuing the following commands: Connect-MgGraph -Scopes \"Policy.Read.All\",\"Policy.ReadWrite.Authorization\" ; Update-MgPolicyAuthorizationPolicy -AdditionalProperties @{AllowUserConsentForRiskyApps = $false} -AuthorizationPolicyId (Get-MgPolicyAuthorizationPolicy).Id",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can no longer grant applications access to organizational data on their own; when an app requests permissions, users are blocked or routed to request administrator approval, so some app sign-ins that previously worked will pause for review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators restrict user consent (via the authorization policy or Graph PowerShell) so only admins or pre-approved apps are consented; reviewers handle the resulting consent requests, reducing illicit-consent risk at the cost of a small approval workload.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -AuthorizationPolicyId (Get-MgPolicyAuthorizationPolicy).Id -AdditionalProperties @{ AllowUserConsentForRiskyApps = $false }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/manage-apps/configure-risk-based-step-up-consent",
+      "Text": "Configure risk-based step-up consent using PowerShell"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/manage-apps/configure-admin-consent-workflow",
+      "Text": "Configure the admin consent workflow"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.1",
+          "ControlName": "(L2) Ensure user consent to apps accessing company data on their behalf is not allowed",
+          "ControlDescription": "Control when end users and group owners are allowed to grant consent to applications, and when they will be required to request administrator review and approval. Allowing users to grant apps access to data helps them acquire useful applications and be productive but can represent a risk in some situations if it's not monitored and controlled carefully."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

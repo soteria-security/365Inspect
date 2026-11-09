@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00226",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Risky User Notification Policy Configuration",
+  "Description": "By default, alerts are sent to defined recipients for any user risk rated as high. All members of the Global Administrator, Security Administrator, and Security Reader roles are automatically added to the recipients list (as indicated by the 'Default Recipient' value). If users are assigned these roles through Privileged Identity Management (PIM), they will only receive notifications while they are elevated to that role. This may create gaps in security programs and alerts may be missed. Additional recipients can be added to this policy to ensure alerts are received in a timely manner. Additionally, individual recipients may be toggled to 'off' and notifications are not sent to those users. It is recommended to review the list and state of recipients regularly to ensure all alerts are received.",
+  "Remediation": "This policy may be reviewed by navigating to Microsoft Entra > Protection > Identity Protection > Users at risk detected alerts. The configuration should be reviewed to ensure alerts are configured to be sent at or above the organization's preferred risk level. All recipients should be reviewed regularly to ensure notifications are received by appropriate parties in a timely manner. It is recommended to add additional recipients to the recipients list when leveraging the PIM platform. Additionally, additional recipients may be leveraged to include Microsoft Teams channels, distribution groups, or any other valid email address.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this concerns who is alerted when a user is flagged as high risk.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the users-at-risk alert recipients and threshold so notifications reach the right security staff at the organization chosen risk level; this changes alerting only, not enforcement.</span>",
+  "DefaultValue": "High",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/id-protection/howto-identity-protection-configure-notifications",
+      "Text": "Microsoft Entra ID Protection notifications"
+    },
+    {
+      "Url": "https://www.thirdtier.net/2022/08/31/get-notified-when-a-user-is-flagged-as-risky/",
+      "Text": "Get notified when a user is flagged as Risky"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.6",
+          "ControlName": "(E5 L1) Enable Identity Protection user risk policies",
+          "ControlDescription": "Microsoft Entra ID Protection user risk policies detect the probability that a user account has been compromised. Note: While Identity Protection also provides two risk policies with limited conditions, Microsoft highly recommends setting up risk-based policies in Conditional Access as opposed to the \"legacy method\" for the following benefits: Enhanced diagnostic data Report-only mode integration Graph API support Use more Conditional Access attributes like sign-in frequency in the policy"
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

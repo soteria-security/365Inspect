@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00061",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users with Exchange Online PowerShell Access Found",
+  "Description": "The user accounts listed above have access rights and permissions to authenticate to and execute Exchange Online PowerShell module. By default, all accounts created in Microsoft 365 are allowed to use Exchange Online PowerShell. This may lead to data leakage or compromise. Note that access to Exchange Online PowerShell does not give users extra administrative powers in the organization. A user's capabilities in Exchange Online PowerShell are still defined by role-based access control (RBAC) and the roles that are assigned to them.",
+  "Remediation": "This finding refers to individual accounts that have Exchange Online PowerShell permissions. For these accounts, verify that the access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command: Set-User -Identity $user -RemotePowerShellEnabled $false. A list of affected accounts is included in this report.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Most users notice nothing; an individual loses the ability to connect to Exchange Online PowerShell only if their access is removed, which rarely affects everyday mail use.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable Exchange Online PowerShell for accounts that do not need it; confirm administrative and automation accounts that legitimately require it remain enabled before broadly restricting.</span>",
+  "DefaultValue": "All users enabled by default",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-User -Identity <UserId> -RemotePowerShellEnabled $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/exchange/disable-access-to-exchange-online-powershell?view=exchange-ps",
+    "Text": "Enable or disable access to Exchange Online PowerShell"
+  },
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

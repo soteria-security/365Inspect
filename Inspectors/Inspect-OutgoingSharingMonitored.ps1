@@ -1,25 +1,37 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
-function Inspect-OutgoingSharingMonitored {
+Function Inspect-OutgoingSharingMonitored {
     Try {
         $tenant = Get-PnPTenant
-	
+
         If ($tenant.SharingCapability -ne "Disabled") {
             If ((-NOT $tenant.BccExternalSharingInvitations) -OR (-NOT $tenant.BccExternalSharingInvitationsList)) {
-                return "No configured recipients."
+                $finding.AffectedObjects = "No configured recipients."
             }
             Else {
-		
+                $result = [PSCustomObject]@{
+                    Name  = 'Configured Recipients'
+                    Prop  = [PSCustomObject]@{
+                        Name = $tenant.BccExternalSharingInvitationsList
+                    }
+                    State = ''
+                }
+
+                $finding.AffectedObjects = $result
             }
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -31,6 +43,7 @@ function Inspect-OutgoingSharingMonitored {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

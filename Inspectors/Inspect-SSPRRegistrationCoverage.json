@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00386",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users Missing Registered SSPR Authentication Methods",
+  "Description": "Microsoft Entra ID Self-Service Password Reset (SSPR) has historically allowed users to verify their identity during a reset using contact information stored in directory attributes (mobilePhone, businessPhone, otherMails) even when those values were never explicitly registered as authentication methods. Starting September 7, 2026, Entra ID SSPR will stop accepting these directory-sourced attributes and will require explicitly registered authentication methods for reset verification (Microsoft message MC1325414, part of the Secure Future Initiative). Users who are enabled for SSPR by policy but who have not registered qualifying methods will be unable to complete a password reset after enforcement. This inspector flags users where the user registration details report shows the account is SSPR-enabled by policy (isSsprEnabled) but has not registered the required methods (isSsprRegistered is false), which is the population that loses the directory-attribute fallback. Note: the report has up to 36 hours of latency and does not return disabled or soft-deleted users, and Microsoft does not document whether a directory-prepopulated phone counts as registered, so validate borderline results against the tenant before relying on them.",
+  "Remediation": "Prioritize the flagged administrative accounts: drive them to register SSPR-capable authentication methods via My Security Info now, and confirm each privileged account is covered before the September 7, 2026 enforcement date. Enable the Entra ID authentication methods registration campaign to prompt the remaining users, monitor coverage under Authentication methods > User registration details, and establish a helpdesk-assisted registration path.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Flagged users are prompted to register a supported authentication method (such as the Microsoft Authenticator app, a phone, or email) via My Security Info; users who have not registered cannot complete a self-service password reset and must contact the helpdesk; enforcement took effect September 7, 2026.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable the registration campaign, monitor registration coverage, and prioritize privileged accounts; run a registration push before the September 7, 2026 enforcement date to avoid a spike in reset failures and helpdesk load.</span>",
+  "DefaultValue": "SSPR previously accepted directory-sourced contact attributes; after 2026-09-07 only registered methods are accepted",
+  "ExpectedValue": "All SSPR-enabled users (especially administrators) have registered the required SSPR-capable authentication methods",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Get-MgReportAuthenticationMethodUserRegistrationDetail -Filter \"isSsprEnabled eq true and isSsprRegistered eq false\" | Select-Object UserPrincipalName, IsAdmin, MethodsRegistered",
+  "PowerShellModule": "Microsoft.Graph.Reports",
+  "AdminCenter": "Microsoft Entra admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/userregistrationdetails?view=graph-rest-1.0",
+      "Text": "userRegistrationDetails resource type - Microsoft Graph"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/authenticationmethodsroot-list-userregistrationdetails?view=graph-rest-1.0",
+      "Text": "List userRegistrationDetails - Microsoft Graph"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-methods-activity",
+      "Text": "Authentication Methods Activity - Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-sspr-authenticationdata",
+      "Text": "Prepopulate Contact Information for Self-Service Password Reset"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Password reset",
+          "Control": "5.2.4.3",
+          "ControlName": "(L1) Ensure SSPR registration and authentication re-confirmation are required",
+          "ControlDescription": "The Require users to register when signing in? setting controls whether users are prompted to register their self-service password reset (SSPR) authentication methods at their next sign-in. When set to Yes, users who have not yet registered are prompted to do so upon signing in. The Number of days before users are asked to re-confirm their authentication information setting designates the period of time before registered users are prompted to re-confirm their existing authentication information is still valid, up to a maximum of 730 days."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

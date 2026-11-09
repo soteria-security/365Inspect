@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00256",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.10.09",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Cross-Tenant Access Policies - External Identity Policy",
+  "Description": "The tenant-wide externalIdentitiesPolicy object in Microsoft Entra ID governs whether external users, such as guest accounts, can leave a tenant using self-service controls. If enabled without proper restrictions, this policy may allow unauthorized or compromised external users to autonomously remove themselves from the tenant, potentially erasing audit trails or covering tracks of malicious activity, such as data exfiltration or persistence. Misconfigurations that permit unrestricted self-service departure could enable attackers to evade detection, undermining tenant security and accountability.\nThe allowDeletedIdentitiesDataRemoval setting within the externalIdentitiesPolicy object in Microsoft Entra ID controls whether data associated with deleted external identities, such as guest users, is automatically removed from the tenant. If enabled, this setting permits the automatic deletion of external user data upon account removal, which could lead to the loss of critical audit trails or evidence of malicious activity, such as data exfiltration or unauthorized access. Misconfigurations allowing unrestricted data removal may enable attackers to erase traces of their actions, compromising tenant security and hindering incident investigations.",
+  "Remediation": "To mitigate risks associated with the allowDeletedIdentitiesDataRemoval setting, disable automatic data removal to preserve audit logs and user data for forensic analysis. In the Microsoft Entra admin center, navigate to Identity > External Identities > External collaboration settings, and ensure Allow deleted identities data removal is set to No to retain data for deleted external users. Alternatively, use Microsoft Graph PowerShell: Update-MgPolicyExternalIdentityPolicy -AllowDeletedIdentitiesDataRemoval $false to disable this setting. Regularly review audit logs for deleted user activities via Identity > Monitoring & health > Audit logs or Get-MgAuditLogDirectoryAudit -Filter \"activityDisplayName eq 'Delete user'\" to monitor and investigate external identity deletions, ensuring traceability and protection against unauthorized data removal.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> External guest users may lose the ability to leave the tenant on their own; this is invisible to internal users and only changes the guest self-service experience.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable or tightly control the external-identities self-service-departure setting; this prevents guests from silently removing themselves and keeps administrators in control of guest lifecycle.</span>",
+  "DefaultValue": "allowExternalIdentitiesToLeave: True allowDeletedIdentitiesDataRemoval: False",
+  "ExpectedValue": "allowExternalIdentitiesToLeave: True allowDeletedIdentitiesDataRemoval: False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgBetaPolicyExternalIdentityPolicy -AllowExternalIdentitiesToLeave $false",
+  "PowerShellModule": "Microsoft.Graph.Beta",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/tenant-restrictions-v2",
+      "Text": "Set up tenant restrictions v2"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/tenant-restrictions-migration",
+      "Text": "Plan a tenant restrictions v1 migration to tenant restrictions v2"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/microsoft-entra-blog/upgrade-your-tenant-restrictions-to-v2/ba-p/4081855",
+      "Text": "Upgrade your tenant restrictions to v2"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

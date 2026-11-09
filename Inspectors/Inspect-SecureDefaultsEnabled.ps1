@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
-
 
 <#
 .Synopsis
@@ -20,30 +20,45 @@ $errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1
     Gather Environment Information and Determine if Azure Secure Defaults are Enabled.
 #>
 
-
-function Inspect-SecureDefaults {
+Function Inspect-SecureDefaults {
     Try {
-        $conditionalAccess = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies" -ErrorAction Stop).Value
+        $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies" -ErrorAction Stop).Value
 
         If (($conditionalAccess | Measure-Object).Count -eq 0) {
             $SDCreationDate = "October 22, 2019"
-            $tenantCreationDate = (Invoke-GraphRequest -Method Get -Uri "https://$(@($global:graphURI))/beta/organization?select=createdDateTime").Value.CreatedDateTime
-            $secureDefault = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy" -ErrorAction Stop).IsEnabled
+
+            $tenantCreationDate = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization?`$select=createdDateTime").Value.CreatedDateTime
+
+            $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy" -ErrorAction Stop).IsEnabled
+
             $disabled = "Secure Defaults Not Enabled on this Tenant."
-            $olderThan = "Tenant creation predates Secure Defaults, and as a result Secure Defaults is not enabled"
+
+            $olderThan = "Tenant creation predates Secure Defaults, and as a result Secure Defaults is not enabled by default"
+
+            $result = [PSCustomObject]@{
+                Name  = $tenantDisplayName
+                Prop  = [PSCustomObject]@{
+                    SecureDefaultEnabled = ''
+                }
+                State = ''
+            }
+
             If (([datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) -and ($secureDefault.IsEnabled -eq $false)) {
-                Return "$($secureDefault.IsEnabled): $olderThan"
+                $result.Prop.SecureDefaultEnabled = $olderThan
             }
-            elseif ($secureDefault.IsEnabled -eq $false) {
-                return $null
+            elseif ((-NOT [datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) -and $secureDefault.IsEnabled -eq $false) {
+                $result.Prop.SecureDefaultEnabled = $disabled
             }
+
+            $finding.AffectedObjects = $result
         }
-        Else {
-        
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -55,6 +70,7 @@ function Inspect-SecureDefaults {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

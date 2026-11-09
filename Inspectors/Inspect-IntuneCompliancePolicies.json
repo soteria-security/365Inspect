@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00213",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune Device Compliance Policies",
+  "Description": "Intune Device Compliance Policies.",
+  "Remediation": "Soteria recommends creating device and operating-system specific Compliance Policies so that managed devices are evaluated against defined requirements and restrictions in line with company policies.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Users on devices that do not meet the defined compliance requirements (encryption, OS version, PIN) may be blocked from corporate resources until the device is brought into compliance.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create or review platform-specific compliance policies; pair the rollout with Conditional Access and communicate requirements, since newly enforced compliance can block non-conforming devices.</span>",
+  "DefaultValue": "No policies created by default",
+  "ExpectedValue": "Configured policies for targeted applications",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgDeviceManagementDeviceCompliancePolicy -BodyParameter @{ '@odata.type' = '#microsoft.graph.windows10CompliancePolicy'; displayName = '<PolicyName>' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/mem/intune/protect/device-compliance-get-started",
+      "Text": "Use compliance policies to set rules for devices you manage with Intune"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/mem/intune/protect/create-compliance-policy",
+      "Text": "Create a compliance policy in Microsoft Intune"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

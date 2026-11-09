@@ -1,0 +1,72 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00282",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.03.25",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Guests with Copilot Access",
+  "Description": "Guest users in Microsoft 365 are typically granted limited, resource-specific access through Azure AD B2B collaboration - allowing them to access specific SharePoint sites, Teams channels, or shared files without consuming a full license. However, when a guest user is assigned a Microsoft 365 license (such as E3, E5, Business Premium, or other SKUs that include Copilot), they transition from limited external collaborators to fully licensed users with the same capabilities as internal employees. This includes unrestricted access to Microsoft Copilot, which can query, summarize, and cross-reference any data the guest can access across all Microsoft 365 services. Unlike standard guest access where permissions are explicitly scoped to specific resources, a licensed guest with Copilot can leverage AI-powered semantic search across their entire data footprint - including emails in shared mailboxes, Teams conversations, OneDrive files, and SharePoint documents. This creates a significantly elevated data exposure risk, as the guest effectively has the same AI-augmented data discovery capabilities as internal staff, but with external party status. Organizations often assign these licenses inadvertently during bulk provisioning, temporary project work, or through automated license assignment policies, creating an ongoing compliance and data governance liability that persists beyond the original business need.",
+  "Remediation": "Addressing licensed guest users with Copilot access requires a three-phase approach: immediate audit, license remediation, and preventive governance.\n\nPhase 1: Discovery and Risk Assessment - Immediately audit all guest users in your Microsoft 365 tenant to identify those who have been assigned licenses containing Copilot functionality. Use the Microsoft Graph API or PowerShell to query userType='Guest' combined with assignedLicenses analysis. For each licensed guest, document: (a) the business justification for the license assignment, (b) the original requester and approval chain, (c) the guest's current access scope across SharePoint, Teams, Exchange, and OneDrive, (d) the duration of their engagement, and (e) whether the license assignment is still required. Prioritize guests with E5 licenses or Copilot-specific SKUs, as these represent the highest data exposure risk.\nPhase 2: License Remediation and Access Right-Sizing - For each licensed guest identified, determine if the license is genuinely necessary. In most cases, guest users require only Azure AD B2B collaboration (free, unlicensed guest access) to access shared resources - they do NOT need a full Microsoft 365 license. Remove licenses from guests who only need access to specific SharePoint sites, Teams channels, or shared files, as unlicensed guest access provides sufficient functionality for typical external collaboration scenarios. If a guest legitimately requires licensed features (such as creating Teams meetings, using desktop Office applications, or accessing enterprise-only features), consider alternative solutions: (a) create a dedicated, time-bound internal account for temporary employees or contractors, (b) use Azure AD B2B direct federation or SAML/WS-Fed integration to leverage their home organization's licensing, or (c) implement Conditional Access policies that restrict licensed guest accounts to specific applications and data classifications. Document all decisions and maintain an exception registry for any guests who retain licenses.\nPhase 3: Preventive Governance and Continuous Monitoring - Implement technical and policy controls to prevent future unauthorized guest licensing. In the Microsoft 365 admin center, configure license assignment policies to explicitly exclude guest users from automatic group-based licensing. Create a formal approval workflow requiring executive or data owner sign-off before any guest receives a Microsoft 365 license, with mandatory business justification and time-bound access periods (30, 60, or 90 days maximum). Deploy Azure AD Access Reviews to automatically audit licensed guests on a monthly or quarterly basis, requiring managers to recertify business need or automatically remove the license. Use Microsoft Purview Information Protection sensitivity labels on high-value documents and configure Copilot content exclusion rules to prevent AI indexing of sensitive data that guests might access. Implement privileged access management (PAM) for the 'License Administrator' role to ensure license assignments are logged and auditable. Finally, establish a quarterly reporting process that surfaces all licensed guests to the CISO, compliance officer, and data governance committee, with metrics tracking guest license counts, average tenure, and any policy violations. This comprehensive approach ensures that licensed guest users with Copilot access are identified, remediated, and prevented in the future, significantly reducing the risk of data exposure through AI-powered insights.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Guest users who were assigned Copilot lose Copilot when the license is removed; their underlying resource access (specific sites, channels, files) is unchanged, so normal collaboration continues without the AI assistant.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators audit guests, remove inappropriate Copilot licenses, and add governance to prevent recurrence; coordinate with the sponsor of any guest who legitimately needs Copilot, and expect to tighten guest licensing processes.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-MgUserLicense -UserId <GuestUserId> -AddLicenses @() -RemoveLicenses @('<CopilotSkuId>')",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Not Applicable",
+  "AdminUri": [],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://www.youtube.com/watch?v=kdv-aiswlmE",
+      "Text": "How SharePoint Permissions work (Best Practices)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-overview",
+      "Text": "Microsoft 365 Copilot overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-overview",
+      "Text": "SharePoint and Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-overview",
+      "Text": "Microsoft Teams and Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-overview",
+      "Text": "Exchange and Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-architecture-data-protection-auditing",
+      "Text": "Governance and compliance for Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-architecture-data-protection-auditing",
+      "Text": "Data access for Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-privacy",
+      "Text": "Privacy and security for Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/copilot/microsoft-365/microsoft-365-copilot-setup",
+      "Text": "Best practices for Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/security/zero-trust/zero-trust-overview",
+      "Text": "What is Zero Trust?"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID,SharePoint,Microsoft Teams,Exchange Online,OneDrive",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

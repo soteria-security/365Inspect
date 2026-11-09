@@ -1,56 +1,69 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
 $path = @($out_path)
+
 
 Function Inspect-AADRoles {
     Try {
-        $path = New-Item -ItemType Directory -Force -Path "$($path)\AzureAD-Roles"
-        $roleAssignments = @()
-            
-        $definitions = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleDefinitions").Value
-            
+        $path = New-Item -ItemType Directory -Force -Path (Join-Path $path 'AzureAD-Roles')
+        $roleAssignments = [System.Collections.Generic.List[Object]]::new()
+
+        $definitions = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleDefinitions").Value
+
         Foreach ($definition in $definitions) {
-            $assignments = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleAssignments").Value | Where-Object { $_.roleDefinitionId -eq $definition.id }
-            
+            $assignments = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleAssignments").Value | Where-Object { $_.roleDefinitionId -eq $definition.id }
+
             foreach ($assignment in $assignments) {
-                $objects = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/directoryObjects/$($assignment.principalId)")
-            
-                $results = @()
+                $objects = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$($assignment.principalId)")
+
+                $results = [System.Collections.Generic.List[Object]]::new()
                 Foreach ($object in $objects) {
                     $result = [PSCustomObject]@{
                         'Directory Role' = $definition.displayName
                         'Member Type'    = (($object.'@odata.type') -split ('graph.'))[1]
                         'Member Names'   = $object.displayName
-                        'Member ID'      = $object.userPrincipalName
+                        'Member ID'      = If ($object.userPrincipalName) { $object.userPrincipalName }Else { $object.id }
                     }
-                    $results += $result
+                    $results.Add($result)
                 }
-            
-                $roleAssignments += $results
+
+                if ($results.Count -gt 0) { $roleAssignments.AddRange($results) }
             }
         }
-            
-        $messages = @()
+
+        $messages = [System.Collections.Generic.List[Object]]::new()
 
         $roleAssignments = $roleAssignments | Group-Object 'Member Names' | Select-Object Name, @{n = 'Member ID'; e = { If ($null -ne ($_.Group.'Member ID')) { $_.Group.'Member ID' | Select-Object -Unique } } }, @{n = 'Member Type'; e = { If ($null -ne ($_.Group.'Member Type')) { $_.Group.'Member Type' | Select-Object -Unique } } }, @{n = 'Roles'; e = { ($_.Group.'Directory Role') -join ',' } }
 
-        $roleAssignments | Export-Csv "$path\AADRoleAssignments.csv" -NoTypeInformation -Delimiter ";"
+        $roleAssignments | Export-Csv (Join-Path $path 'AADRoleAssignments.csv') -NoTypeInformation
 
         foreach ($term in $roleAssignments) {
-            $message = Write-Output "User: $($term.Name); UserPrincipalName: $($term.'Member ID'); Member Type: $($term.'Member Type'); Roles: $($term.Roles)"
-            $messages += $message
+            $message = [PSCustomObject]@{
+                Name  = $term.Name
+                Prop  = [PSCustomObject]@{
+                    UserPrincipalName = $term.'Member ID'
+                    MemberType        = $term.'Member Type'
+                    Roles             = $term.Roles
+                }
+                State = ''
+            }
+            $messages.Add($message)
         }
 
-        Return $messages
+        $finding.AffectedObjects = $messages
 
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -62,6 +75,7 @@ Function Inspect-AADRoles {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

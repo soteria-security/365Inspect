@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00474",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.11.02",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Published Authentication Contexts Are Not Enforced By Any Conditional Access Policy",
+  "Description": "An authentication context is a label that a resource can attach to a sensitive operation so that Conditional Access applies extra requirements before the operation proceeds. SharePoint sites and sensitivity labels, Privileged Identity Management role activation, individual applications, and Defender for Cloud Apps session policies can all be bound to one. The binding is only half of the control. The other half is a Conditional Access policy that names the same context value and states what must be satisfied.\n\nWhen that second half is missing, the control inverts. Microsoft documents that if no Conditional Access policy is assigned to an authentication context value, the claim can still be issued, because all policy requirements are satisfied when there are none. [^1] A published but unreferenced context therefore grants exactly the assurance it appears to withhold: the resource owner believes access is gated, the user presents an ordinary token, and nothing is gated.\n\n`isAvailable` is the published flag, and it defaults to false. [^2] This finding evaluates only contexts where it is true, because an unpublished context cannot be selected by a consuming resource and is inventory rather than a defect. Unpublished contexts are listed in the affected objects so the two states are distinguishable in the assessment record.\n\nA context referenced only by a disabled policy, or only by a policy in report-only state, is counted as unenforced. A disabled policy is inert, and a report-only policy evaluates a sign-in and records the result without applying its grant controls, so neither makes the context enforce anything.\n\n**What this finding did not evaluate.** The authentication context resource exposes no relationship naming the resources that consume it, so the consuming applications, sites, labels, and role settings were not enumerated. The severity stays low on that basis. Where a privileged consumer is known to depend on one of the listed contexts, and Privileged Identity Management role activation is the case worth checking first, treat the finding as materially more serious than its rating and record that judgement in the assessment.\n\n**Why this is hard to notice.** Nothing is blocked, so there is no failure to investigate. Sign-in logs show a successful authentication with no interrupt, and no alert fires. The absence of evidence is the symptom.",
+  "Remediation": "For each listed context, decide whether it is still wanted.\n\nWhere it is wanted, create or amend a Conditional Access policy that names the context under the target resources and applies the grant control the context was meant to represent. In the Microsoft Entra admin center, go to Protection > Conditional Access > Policies, create a policy, and under Target resources select Authentication context, then select the context value. Set the grant control, and set the policy state to On. A policy left in Report-only does not enforce the control and leaves this finding standing. [^3]\n\nWhere it is no longer wanted, unpublish the context by setting `isAvailable` to false rather than leaving it published and unreferenced. An unpublished context cannot be selected by a resource owner, which removes the false assurance at its source. Confirm no resource currently references the context before unpublishing, because a resource bound to an unavailable context loses the binding rather than failing closed.\n\nWhere the context is newly created and the policy is still being built, record it as in progress. The gap is a transitional state rather than a defect, but it should be closed rather than left, since a resource owner can select the context as soon as it is published.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> None from the current state, because no additional requirement is being applied today. Once a Conditional Access policy is created for the context, users reaching the resources bound to it meet whatever that policy requires, which is typically a multifactor or phishing-resistant authentication prompt.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators either create a Conditional Access policy for each published context or unpublish the contexts that are no longer in use. Before creating the policy, confirm which resources consume the context, because the policy takes effect for every consumer at once and an untested grant control can lock out the population that depends on it.</span>",
+  "DefaultValue": "An authentication context is created unpublished; isAvailable defaults to false",
+  "ExpectedValue": "Every published authentication context is referenced by at least one enabled Conditional Access policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'Policy.Read.ConditionalAccess','AuthenticationContext.Read.All'\n\nInvoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/authenticationContextClassReferences'\n\nInvoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies' |\n    Select-Object -ExpandProperty value |\n    Where-Object { $_.conditions.applications.includeAuthenticationContextClassReferences } |\n    Select-Object displayName, state, @{ n = 'Contexts'; e = { $_.conditions.applications.includeAuthenticationContextClassReferences -join ', ' } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Protection > Conditional Access > Authentication context",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps",
+      "Text": "Conditional Access: Cloud apps, actions, and authentication context"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/authenticationcontextclassreference?view=graph-rest-1.0",
+      "Text": "authenticationContextClassReference resource type (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-insights-reporting",
+      "Text": "Configure a Conditional Access policy in report-only mode"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

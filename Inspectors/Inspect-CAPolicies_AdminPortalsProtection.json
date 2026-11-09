@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00357",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.27",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Conditional Access Coverage of Admin Portals Could Not Be Evaluated",
+  "Description": "This control was not assessed. The tenant is not licensed for Microsoft Entra ID P1, so the setting was never read, and the description that follows explains the control rather than this tenant's configuration. This is an entitlement fact rather than a misconfiguration, and it is reported so the absence of a result is not mistaken for a clean estate.\n\nMicrosoft administrative portals (the Microsoft 365 admin center, Entra admin center, Intune admin center, etc.) are reachable as a single Conditional Access target group named MicrosoftAdminPortals. Because they expose tenant-wide configuration and identity controls, any Conditional Access policy that targets this app group should enforce a meaningful grant control: MFA, a compliant device, a domain-joined device, or an authentication strength. This finding is independent of whether other policies cover admin identity through different conditions; this inspector validates the specific app-targeted policies.",
+  "Remediation": "Evaluate the business case for acquiring Microsoft Entra ID P1 licensing to enable Conditional Access protection of Microsoft administrative portals, then re-run this inspector.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact for standard users; administrators signing in to Microsoft admin portals must satisfy stronger controls such as MFA, a compliant device, or phishing-resistant authentication.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators add grant controls (MFA, compliant or hybrid-joined device, or an authentication strength) to policies targeting Microsoft admin portals; admins are prompted accordingly when accessing the portals, so validate that break-glass accounts can meet the chosen control.</span>",
+  "DefaultValue": "All Conditional Access policies targeting MicrosoftAdminPortals enforce at least one strong grant control",
+  "ExpectedValue": "Each enabled Conditional Access policy that includes MicrosoftAdminPortals in its application scope enforces MFA, compliant device, domain-joined device, or an authentication strength",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center - Protection > Conditional Access",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps#microsoft-admin-portals",
+      "Text": "Conditional Access cloud apps - Microsoft Admin Portals"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant",
+      "Text": "Conditional Access - Grant controls"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths",
+      "Text": "Conditional Access authentication strengths"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

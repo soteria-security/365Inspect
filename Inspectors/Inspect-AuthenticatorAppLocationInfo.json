@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00013",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Authenticator App Location Information Left Unconfigured",
+  "Description": "Location information is a configurable security upgrade to traditional second factor notifications in the Authenticator app that displays the approximate geographic origin of the authentication request.\n\nThis setting carries three possible states rather than two: `enabled`, `disabled`, and `default`. Microsoft defines `default` as the value used \"when the configuration hasn't been explicitly set\", and states plainly that for this setting \"the default value is `disabled`.\" A tenant reporting `default` therefore gets no location context in Authenticator prompts, exactly as though the feature had been switched off deliberately.\n\nThe distinction matters for remediation rather than for risk. An explicit `disabled` is a decision somebody made and may have documented. A `default` means the control was never considered. The protective outcome is identical in both cases.",
+  "Remediation": "Soteria recommends enabling additional context in the Microsoft Authenticator authentication method policy so the state moves from `default` to `enabled` and the behaviour stops depending on a Microsoft-managed default that can change.\n\nNavigate to Microsoft Entra admin center > Protection > Authentication methods > Policies > Microsoft Authenticator, open the Configure tab, and set **Show geographic location in push and passwordless notifications** to Enabled for the appropriate target group.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users approving an Authenticator prompt do not see where the sign-in originated, removing a signal that would let them reject a prompt coming from an unexpected country. Enabling the feature adds that context and does not change the approval step.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No action has been taken on this control. Location context is transparent to roll out. Note that the location is inferred from the sign-in IP address rather than from the device, so a user on a VPN or a corporate egress will see the location of that egress point, which limits but does not remove the value of the signal.</span>",
+  "DefaultValue": "Microsoft managed (disabled)",
+  "ExpectedValue": "Enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'MicrosoftAuthenticator' -BodyParameter @{ featureSettings = @{ displayLocationInformationRequiredState = @{ state = 'enabled'; includeTarget = @{ targetType = 'group'; id = 'all_users' } } } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-mfa-additional-context",
+      "Text": "Use additional context in Authenticator notifications"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/authenticationmethodfeatureconfiguration?view=graph-rest-beta",
+      "Text": "authenticationMethodFeatureConfiguration resource type"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.1",
+          "ControlName": "(L1) Ensure Microsoft Authenticator is configured to protect against MFA fatigue",
+          "ControlDescription": "Microsoft provides supporting settings to enhance the configuration of the Microsoft Authenticator application. These settings provide users with additional information and context when they receive MFA passwordless and push requests, including the geographic location of the request, the requesting application, and a requirement for number matching."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

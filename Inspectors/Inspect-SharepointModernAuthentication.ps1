@@ -1,19 +1,23 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
-function Inspect-SharepointModernAuthentication {
+Function Inspect-SharepointModernAuthentication {
     Try {
         $sharepoint_modern_auth_disabled = $(Get-PnPTenant).OfficeClientADALDisabled
         If ($sharepoint_modern_auth_disabled) {
-            Return [string](Get-PnPTenant).OfficeClientADALDisabled
+            $finding.AffectedObjects = [string](Get-PnPTenant).OfficeClientADALDisabled
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -25,6 +29,7 @@ function Inspect-SharepointModernAuthentication {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Return $null
     }
 }
 

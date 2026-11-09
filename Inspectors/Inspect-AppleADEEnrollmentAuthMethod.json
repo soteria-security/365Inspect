@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00395",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.23.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Apple ADE Enrollment Profiles Pending Setup Assistant (Legacy) Authentication Retirement",
+  "Description": "Microsoft is retiring the Setup Assistant (legacy) authentication method for Apple Automated Device Enrollment (ADE) on iOS/iPadOS and macOS. Microsoft announced this change in Microsoft 365 Message Center notice MC1435779: with the Intune 2610 (October 2026) service release, ADE enrollment will require Setup Assistant with modern authentication (or Company Portal). Setup Assistant (legacy) authenticates the device with an Apple token and does not register the device in Microsoft Entra ID, so it cannot participate in Conditional Access or modern, phishing-resistant sign-in. Microsoft Graph does not expose the ADE authentication method as a discrete, queryable property; only the underlying `requiresUserAuthentication`, `enableAuthenticationViaCompanyPortal`, and `requireCompanyPortalOnSetupAssistantEnrolledDevices` Boolean settings are available, and Microsoft does not publish a definitive mapping from those Booleans to the portal's authentication-method choice. This inspector therefore inventories every Apple ADE enrollment profile in the tenant and reports its authentication-relevant settings. A profile with `requiresUserAuthentication` set to false is consistent with Setup Assistant (legacy), but can also indicate enrollment without user affinity (shared-device scenarios), so the authentication method must be confirmed in the Intune admin center rather than assumed from the API.",
+  "Remediation": "Soteria recommends confirming the authentication method for every Apple ADE enrollment profile before the October 2026 retirement of Setup Assistant (legacy). In the Microsoft Intune admin center, go to Devices > Enrollment > Apple > Enrollment program tokens, select each token, open Profiles, and review each profile's authentication method. Migrate any profile set to Setup Assistant (legacy) to Setup Assistant with modern authentication. Profiles that enroll devices without user affinity (shared-device scenarios) do not require user authentication and are expected; confirm these are intentional. Because Microsoft Graph does not expose the method directly, use the Intune admin center (not the API) as the source of truth.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Once a profile uses Setup Assistant with modern authentication, users sign in with their Microsoft Entra credentials (and any Conditional Access) during Apple Setup Assistant; the enrollment experience changes slightly but already-enrolled devices do not need to re-enroll.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Medium</span> Administrators review each Apple ADE enrollment profile and migrate any using Setup Assistant (legacy); the change is per profile and reversible, but should be validated on a test device group, and older iOS/iPadOS versions can fall back to legacy authentication.</span>",
+  "DefaultValue": "Apple ADE enrollment profiles use Setup Assistant with modern authentication or Company Portal",
+  "ExpectedValue": "No Apple ADE enrollment profile uses Setup Assistant (legacy) authentication",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-enrollment/apple/ref-automated-authentication-methods",
+      "Text": "Automated Device Enrollment authentication methods (Microsoft Intune)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-enrollment-depenrollmentprofile?view=graph-rest-beta",
+      "Text": "depEnrollmentProfile resource type (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/intune-enrollment-deponboardingsetting-list?view=graph-rest-beta",
+      "Text": "List depOnboardingSettings (Microsoft Graph beta)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

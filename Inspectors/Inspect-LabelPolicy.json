@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00081",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Data Sensitivity Label Policies Found",
+  "Description": "By default, tenant's do not have any labels and they must be created. Data sensitivity labels can be applied to email, files, groups and sites, and other data assets. Labels are used to tag information with varying levels of sensitivity based on organizational definitions and can aid in reducing or preventing the risk of data exfiltration.",
+  "Remediation": "Mitigation of the finding can be achieved by following organizational policy and aided by Microsoft guidance in the linked reference articles.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Once labels are published, users see sensitivity label options in Office apps, email, and sites and may be required or recommended to label content; default or mandatory labeling can add a step when saving or sending.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create and publish sensitivity labels and label policies; roll out gradually (start with optional labeling) and communicate guidance, since mandatory labeling and default labels change the authoring experience for all users.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured data sensitivity label policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-Label -Name 'Confidential' -DisplayName 'Confidential' -Tooltip 'Sensitive business data'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/create-sensitivity-labels?view=o365-worldwide",
+      "Text": "Create and configure sensitivity labels and their policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/new-labelpolicy?view=exchange-ps",
+      "Text": "New-LabelPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Information Protection",
+          "Control": "3.3.1",
+          "ControlName": "(L1) Ensure Information Protection sensitivity label policies are published",
+          "ControlDescription": "Sensitivity labels enable organizations to classify and label content across Microsoft 365 based on its sensitivity and business impact. These labels can be applied manually by users or automatically based on the content. When applied, labels can automatically encrypt content, provide \"Confidential\" watermarks, restrict access, and offer various data protection features."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange,SharePoint,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,21 +1,60 @@
 {
-    "FindingName": "Mailbox Auditing Should be Enabled at Tenant Level",
-    "Description": "Mailbox Auditing is an Exchange mailbox feature that, when activated, generates audit logs for events related to a user's use of email. This is one of the most oft-recommended security improvements to Exchange because mailbox audit logs can contain information critical in a detection or response scenario such as triaging a business email compromise. Mailbox auditing can be globally enabled at the Tenant level, which supersedes all per-mailbox settings, but it is not currently enabled.",
-    "Remediation": "Mailbox auditing can be globally enabled within the Tenant using the Set-OrganizationConfig commandlet as follows: Set-OrganizationConfig -AuditDisabled $false.",
-    "DefaultValue": "False",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00085",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Mailbox Auditing Should be Enabled at Tenant Level",
+  "Description": "Mailbox Auditing is an Exchange mailbox feature that, when activated, generates audit logs for events related to a user's use of email. This is one of the most oft-recommended security improvements to Exchange because mailbox audit logs can contain information critical in a detection or response scenario such as triaging a business email compromise. Mailbox auditing can be globally enabled at the Tenant level, which supersedes all per-mailbox settings.",
+  "Remediation": "Mailbox auditing can be globally enabled within the Tenant using the Set-OrganizationConfig commandlet as follows: Set-OrganizationConfig -AuditDisabled $false.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; mailbox actions begin to be logged tenant-wide, supporting investigations.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable mailbox auditing at the tenant level (Set-OrganizationConfig -AuditDisabled $false); logging begins going forward with no user impact, restoring a key forensic data source for incident response.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -AuditDisabled $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/enable-mailbox-auditing?view=o365-worldwide",
+      "Text": "Manage mailbox auditing"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
+      "Text": "Set-OrganizationConfig Commandlet Reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/enable-mailbox-auditing?view=o365-worldwide",
-            "Text": "Manage mailbox auditing"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
-            "Text": "Set-OrganizationConfig Commandlet Reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Audit",
+          "Control": "6.1.1",
+          "ControlName": "(L1) Ensure 'AuditDisabled' organizationally is set to 'False'",
+          "ControlDescription": "The value False indicates that mailbox auditing on by default is turned on for the organization. Mailbox auditing on by default in the organization overrides the mailbox auditing settings on individual mailboxes. For example, if mailbox auditing is turned off for a mailbox (the AuditEnabled property on the mailbox is False), the default mailbox actions are still audited for the mailbox, because mailbox auditing on by default is turned on for the organization. Turning off mailbox auditing on by default ($true) has the following results: Mailbox auditing is turned off for your organization."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

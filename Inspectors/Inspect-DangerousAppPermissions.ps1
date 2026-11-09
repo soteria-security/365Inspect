@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
@@ -18,71 +19,62 @@ Function Inspect-DangerousAppPermissions {
             '06b708a9-e830-4db3-a914-8e69da51d44f' = 'AppRoleAssignment.ReadWrite.All';
             '9e3f62cf-ca93-4989-b6ce-bf83c28f9fe8' = 'RoleManagement.ReadWrite.Directory';
         }
-    
-        $registeredApps = @()
+
+        $registeredApps = [System.Collections.Generic.List[Object]]::new()
         Try {
-            $query = (Invoke-GraphRequest -Method Get -Uri "https://graph.microsoft.com/beta/applications")
+            $query = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/applications")
         }
         Catch {
             If ($_.Exception.Message -match "(429)") {
-                $query = (Invoke-GraphRequest -Method Get -Uri "https://graph.microsoft.com/beta/applications")
+                $query = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/applications")
             }
             Else {
                 Return $_.Exception.Message
             }
         }
-        $registeredApps += ($query).Value
-        if ($query.'@odata.nextlink') {
-            Try {
-                $request = (Invoke-GraphRequest -Method Get -Uri "$($query.'@odata.nextlink')")
-                $registeredApps += $request.Value
-                while ($null -ne $request.'@odata.nextlink') {
-                    $request = (Invoke-GraphRequest -Method Get -Uri "$($request.'@odata.nextlink')")
-                    $registeredApps += $request.Value
-                }
-            }
-            Catch {
-                If ($_.Exception.Message -match "(429)") {
-                    $request = (Invoke-GraphRequest -Method Get -Uri "$($query.'@odata.nextlink')")
-                    $registeredApps += $request.Value
-                    while ($null -ne $request.'@odata.nextlink') {
-                        $request = (Invoke-GraphRequest -Method Get -Uri "$($request.'@odata.nextlink')")
-                        $registeredApps += $request.Value
-                    }
-                }
-                Else {
-                    Return $_.Exception.Message
-                }
+        if ($null -ne $query.Value) { $registeredApps.AddRange($query.Value) }
+        Try {
+            while ($null -ne $query.'@odata.nextlink') {
+                $query = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')")
+                if ($null -ne $query.Value) { $registeredApps.AddRange($query.Value) }
             }
         }
-    
-        $orgTenant = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/organization").value.id
-    
-        $consents = @()
-        
-        $servicePrincipals = @()
-    
-        $query = (Invoke-GraphRequest -Method Get -Uri "https://graph.microsoft.com/beta/servicePrincipals?filter=servicePrincipalType eq 'Application'&count=true")
-        
-        $servicePrincipals += ($query).Value
-        
-        if ($query.'@odata.nextlink') {
-            $request = (Invoke-GraphRequest -Method Get -Uri "$($query.'@odata.nextlink')")
-            $servicePrincipals += $request.Value
-            while ($null -ne $request.'@odata.nextlink') {
-                $request = (Invoke-GraphRequest -Method Get -Uri "$($request.'@odata.nextlink')")
-                $servicePrincipals += $request.Value
+        Catch {
+            If ($_.Exception.Message -match "(429)") {
+                while ($null -ne $query.'@odata.nextlink') {
+                    $query = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')")
+                    if ($null -ne $query.Value) { $registeredApps.AddRange($query.Value) }
+                }
+            }
+            Else {
+                Return $_.Exception.Message
             }
         }
-    
+
+        $orgTenant = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization").value.id
+
+        $consents = [System.Collections.Generic.List[Object]]::new()
+
+        $servicePrincipals = [System.Collections.Generic.List[Object]]::new()
+
+        $query = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals?`$filter=servicePrincipalType eq 'Application'&`$count=true")
+
+        if ($null -ne $query.Value) { $servicePrincipals.AddRange($query.Value) }
+        while ($null -ne $query.'@odata.nextlink') {
+            $query = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')")
+            if ($null -ne $query.Value) { $servicePrincipals.AddRange($query.Value) }
+        }
+
         # Add Service Principals (Primarily external apps/Enterprise Applications)
-        $consents += ($servicePrincipals | Where-Object { (($_.publishedPermissionScopes.value -like "*AppRoleAssignment.ReadWrite.All*") -or ($_.publishedPermissionScopes.value -like "*RoleManagement.ReadWrite.Directory*")) }) 
-    
+        $filtered = @($servicePrincipals | Where-Object { (($_.publishedPermissionScopes.value -like "*AppRoleAssignment.ReadWrite.All*") -or ($_.publishedPermissionScopes.value -like "*RoleManagement.ReadWrite.Directory*")) })
+        if ($filtered.Count -gt 0) { $consents.AddRange($filtered) }
+
         # Add Service Principals (Internal apps/Registered Applications)
-        $consents += ($registeredApps | Where-Object { ($_.requiredResourceAccess.resourceAccess.type -eq 'Role') -and (($_.requiredResourceAccess.resourceAccess.id -eq '06b708a9-e830-4db3-a914-8e69da51d44f') -or ($_.requiredResourceAccess.resourceAccess.id -eq '9e3f62cf-ca93-4989-b6ce-bf83c28f9fe8')) }) 
-    
-        $results = @()
-    
+        $filtered = @($registeredApps | Where-Object { ($_.requiredResourceAccess.resourceAccess.type -eq 'Role') -and (($_.requiredResourceAccess.resourceAccess.id -eq '06b708a9-e830-4db3-a914-8e69da51d44f') -or ($_.requiredResourceAccess.resourceAccess.id -eq '9e3f62cf-ca93-4989-b6ce-bf83c28f9fe8')) })
+        if ($filtered.Count -gt 0) { $consents.AddRange($filtered) }
+
+        $results = [System.Collections.Generic.List[Object]]::new()
+
         foreach ($consent in $consents) {
             $result = [PSCustomObject]@{
                 Name                       = $consent.displayName
@@ -93,29 +85,29 @@ Function Inspect-DangerousAppPermissions {
                 'Application Owner Tenant' = ''
                 'API Permissions'          = ''
             }
-    
+
             If ($consent.requiredResourceAccess) {
                 $result.'Application Source' = 'Internal'
-    
+
                 $permissions = $consent.requiredResourceAccess
-                $appPermissions = @()
-    
-                $sp = (Invoke-GraphRequest -Method Get -Uri "https://graph.microsoft.com/beta/servicePrincipals?filter=appId eq '$($consent.appId)'").value
-    
+                $appPermissions = [System.Collections.Generic.List[Object]]::new()
+
+                $sp = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals?`$filter=appId eq '$($consent.appId)'").value
+
                 foreach ($permission in $permissions) {
                     If ($permission.resourceAccess.type -eq 'Role') {
                         foreach ($id in (($permission.resourceAccess | Where-Object { $_.type -eq 'Role' }).id)) {
                             if ($permissionList.Get_Item($id)) {
-                                $appPermissions += $permissionList.Get_Item($id)
+                                $appPermissions.Add($permissionList.Get_Item($id))
                             }
                         }
                     }
                 }
-    
+
                 $result.Publisher = $sp.publisherName
                 $result.'Application Owner Tenant' = $sp.appOwnerOrganizationId
                 $result.'API Permissions' = $appPermissions
-    
+
                 If ($sp.AppRoleAssignmentRequired -eq $true) {
                     $result.Assignment = $true
                 }
@@ -126,19 +118,19 @@ Function Inspect-DangerousAppPermissions {
             ElseIf ($consent.publishedPermissionScopes) {
                 $result.'Application Source' = 'External'
                 $result.'Application Owner Tenant' = $consent.appOwnerOrganizationId
-    
+
                 $permissions = $consent.publishedPermissionScopes | Where-Object { $_.type -eq 'Admin' }
-                $appPermissions = @()
-    
+                $appPermissions = [System.Collections.Generic.List[Object]]::new()
+
                 foreach ($permission in $permissions) {
                     if ($permissionList.Get_Item($permission.id)) {
-                        $appPermissions += $permissionList.Get_Item($permission.id)
+                        $appPermissions.Add($permissionList.Get_Item($permission.id))
                     }
                 }
-    
+
                 $result.Publisher = $consent.publisherName
                 $result.'API Permissions' = $appPermissions
-    
+
                 If ($consent.AppRoleAssignmentRequired -eq $true) {
                     $result.Assignment = $true
                 }
@@ -150,14 +142,31 @@ Function Inspect-DangerousAppPermissions {
                 $result.Publisher = 'None'
             }
             If ((-NOT [string]::IsNullOrWhiteSpace($result.'API Permissions'))) {
-                $results += "Application Name: $($result.Name); Publisher: $($result.Publisher); Application Source: $($result.'Application Source'); Assignment Required: $($result.Assignment); Application Owner Tenant: $($result.'Application Owner Tenant'); Tenant-wide Permissions: $($result.'API Permissions')"
+                $dangerousApp = [PSCustomObject]@{
+                    Name  = $($result.Name)
+                    Prop  = [PSCustomObject]@{
+                        Publisher                  = $($result.Publisher)
+                        'Application Source'       = $($result.'Application Source')
+                        'Assignment Required'      = $($result.Assignment)
+                        'Application Owner Tenant' = $($result.'Application Owner Tenant')
+                        'Tenant-wide Permissions'  = $($result.'API Permissions')
+                    }
+                    State = ''
+                }
+                $results.Add($dangerousApp)
             }
         }
-    
-        Return $results
+
+        If ($results.Count -ne 0) {
+            $finding.AffectedObjects = $results | Sort-Object
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -169,6 +178,7 @@ Function Inspect-DangerousAppPermissions {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

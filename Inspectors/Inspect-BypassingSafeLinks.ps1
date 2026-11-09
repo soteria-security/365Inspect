@@ -1,39 +1,55 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
+Function Inspect-BypassingSafeLinks {
+    Try {
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-function Inspect-BypassingSafeLinks {
-Try {
+        $safe_links_bypass_rules = @(Get-TransportRule | Where-Object { ($_.State -eq "Enabled") -and ($_.SetHeaderName -eq "X-MS-Exchange-Organization-SkipSafeLinksProcessing") })
 
-	$safe_links_bypass_rules = (Get-TransportRule | Where-Object {($_.State -eq "Enabled") -and ($_.SetHeaderName -eq "X-MS-Exchange-Organization-SkipSafeLinksProcessing")}).Identity
-	
-	If ($safe_links_bypass_rules.Count -ne 0) {
-		return $safe_links_bypass_rules
-	}
-	
-	return $null
+        If ($safe_links_bypass_rules.Count -ne 0) {
+            Foreach ($rule in $safe_links_bypass_rules) {
+                $result = [PSCustomObject]@{
+                    Name  = $rule.Name
+                    Prop  = [PSCustomObject]@{
+                        State       = $rule.State
+                        Description = $rule.Description
+                    }
+                    State = ''
+                }
+                $results.Add($result)
+            }
+        }
 
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
+        $finding.AffectedObjects = $results
+
+        If ($results.Count -gt 0) {
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-Verbose "Errors written to log"
+Return $null
+    }
 
 }
 
 return Inspect-BypassingSafeLinks
-
-

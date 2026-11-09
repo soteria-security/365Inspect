@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00383",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.19",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Meeting Transcript Access via Graph API Requires Review",
+  "Description": "Microsoft is introducing new Teams administrative controls that govern whether applications and agents can access meeting transcripts, including transcripts with speaker attribution, through the Microsoft Graph API (MC1393806). The settings roll out worldwide in late June 2026 and enforcement begins approximately 30 days later (about July 29, 2026); after enforcement, applications that previously had access through Microsoft Entra application permissions receive access errors unless an administrator explicitly enables transcript access. Unrestricted application access to meeting transcripts is a data-exposure and compliance concern. At the time this inspector was authored, Microsoft does not document the specific cmdlet or Graph setting for the new tenant-level control, so that control is surfaced for manual verification. The related, currently inspectable surface is the application access policy: apps in an application access policy can access online-meeting artifacts (including transcripts via the OnlineMeetingTranscript.Read.All permission) through Microsoft Graph on behalf of granted users, so this inspector also enumerates the configured application access policies for review.",
+  "Remediation": "Within 30 days of the late-June 2026 availability, review the new transcript access control in the Teams admin center under Settings & policies > Meetings and explicitly allow only approved applications and agents to read transcripts via Graph. Review the listed application access policies and remove app IDs that should not retain access to online-meeting artifacts. Re-evaluate once Microsoft documents the cmdlet or Graph surface for the new control.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No change to the meeting experience; this control affects application and agent access to transcript data, not user access.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators must configure the new transcript access control within 30 days of availability to avoid breaking applications that legitimately rely on transcript access, and should review existing application access policies that grant apps access to meeting transcripts via Graph.</span>",
+  "DefaultValue": "Applications with Entra application permissions could access meeting transcripts via Graph before the control existed; the new tenant control is configurable by the administrator",
+  "ExpectedValue": "Only approved applications and agents are explicitly allowed to access meeting transcripts via the Microsoft Graph API",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Teams admin center > Settings & policies > Meetings",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Review Required",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://deltapulse.app/item/MC1393806",
+      "Text": "MC1393806: Microsoft Teams Graph API transcript access controls for administrators"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/cloud-communication-online-meeting-application-access-policy",
+      "Text": "Configure an application access policy (governs app access to online meetings, including OnlineMeetingTranscript.Read.All)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "MEDIUM"
+}

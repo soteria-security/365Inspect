@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00373",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.13",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams External Meeting Participants Can Request Control of Shared Screen",
+  "Description": "One or more Microsoft Teams meeting policies allow external (federated or anonymous) meeting participants to give or request control of a shared desktop or window. When this is enabled, an external participant can take interactive control of a presenter's screen, which can be abused to interact with applications, exfiltrate data, or take destructive actions on the presenter's session. Restricting screen control to internal participants reduces the risk of an external party manipulating an organization endpoint during a meeting.",
+  "Remediation": "In the Microsoft Teams admin center, edit each affected meeting policy under Meetings > Meeting policies and set 'External participants can give or request control' to Off. This can also be set with PowerShell.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> External meeting participants can no longer be granted control of a shared screen; internal presenters and attendees are unaffected and screen sharing itself continues to work.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable external give/request control on the affected meeting policies; communicate the change to teams that rely on external co-presenting so they can plan an internal alternative.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity Global -AllowExternalParticipantGiveRequestControl $false",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/meeting-policies-content-sharing",
+      "Text": "Manage content sharing in Teams meeting policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy",
+      "Text": "Set-CsTeamsMeetingPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Meetings",
+          "Control": "8.5.7",
+          "ControlName": "(L1) Ensure external participants can't give or request control",
+          "ControlDescription": "This policy setting allows control of who can present in meetings and who can request control of the presentation while a meeting is underway."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

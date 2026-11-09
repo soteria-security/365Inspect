@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00439",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Leaf Certificate Revocation Hygiene",
+  "Description": "Microsoft Cloud PKI records the state of every certificate it has issued in the cloudCertificationAuthorityLeafCertificate resource, where certificateStatus reports active for a certificate inside its validity period that has not been revoked, revoked for one that has been revoked, and expired for one whose validity period has lapsed. Each certificate also records the device it was issued for in deviceId and deviceName, and the user it was issued for in userId and userPrincipalName, both of which Microsoft documents as null for userless devices. Revocation is the only mechanism that invalidates a certificate before its expiry date, and Microsoft hosts the certificate revocation list distribution point for each certification authority with a seven-day validity period, republishing every 3.5 days and on every revocation. When a device is retired from Intune or a user account is disabled or deleted, the certificates issued to that principal do not revoke themselves. An active certificate whose subject no longer exists as a managed device or an enabled directory account is a credential with no owner and no lifecycle process attached to it, and where the issuing certification authority is trusted for Microsoft Entra certificate-based authentication, that credential still resolves to a user account through the tenant username binding.",
+  "Remediation": "Soteria recommends no revocation action for expired certificates. Use the count as a renewal health signal instead: review the Renewal threshold percentage on the Simple Certificate Enrollment Protocol certificate profiles that produced them, and investigate any device that repeatedly lets a certificate expire rather than renewing, because Microsoft documents that on iOS, iPadOS, and macOS a certificate can only renew during the renewal threshold phase, that Intune does not retry after a missed renewal, and that an affected device must be excluded from the profile temporarily to clear the expired certificate and request a new one.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Revoking a certificate for a retired device or a deprovisioned account affects no active user; a revocation applied to the wrong certificate removes that device's access to the Wi-Fi, virtual private network, or sign-in path the certificate secures.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators must confirm each certificate before revoking it, and then wire revocation into device retirement and account deprovisioning so the backlog does not rebuild.</span>",
+  "DefaultValue": "Microsoft Cloud PKI does not automatically revoke a leaf certificate when the associated managed device is retired or the associated user account is disabled or deleted",
+  "ExpectedValue": "No active Cloud PKI leaf certificate is bound to a device absent from Microsoft Intune or to a user account that is disabled or absent from Microsoft Entra ID",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/cloudCertificationAuthority/<caId>/cloudCertificationAuthorityLeafCertificate'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Cloud PKI",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Certificate",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-cloudpkigraphservice-cloudcertificationauthorityleafcertificate?view=graph-rest-beta",
+      "Text": "cloudCertificationAuthorityLeafCertificate resource type, Microsoft Graph beta (certificateStatus, deviceId, userId, userPrincipalName, revocationDateTime)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune (certificate lifecycle management; CRL validity seven days, refresh every 3.5 days)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/microsoft-cloud-pki-delete",
+      "Text": "Delete issued PKI certificates with Microsoft Intune"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-certificate-based-authentication",
+      "Text": "Set up Microsoft Entra CBA (if the trusted CA has no CRL configured, revocation of user certificates does not work and authentication is not blocked)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

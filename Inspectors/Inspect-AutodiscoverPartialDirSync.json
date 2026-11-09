@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00014",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Autodiscover Partial DirSync Enabled",
+  "Description": "The AutodiscoverPartialDirSync parameter is for scenarios where tenants have Directory Synced some of their Active Directory users into the cloud, but still have on-premises Exchange users that are not Directory Synced. Setting this parameter to $true will cause unknown users to be redirected to the on-premises endpoint and will allow on-premises users to discover their mailbox automatically. Online email addresses will be susceptible to enumeration.",
+  "Remediation": "It is recommended to enable a full Directory Sync for all Active Directory users and leave this parameter with the default $false value.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Minimal day-to-day impact; mail routing and address resolution become more consistent once all accounts synchronize, and a small number of previously unsynced users may see corrected directory and free/busy behavior.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators move to a full directory synchronization and return the partial-sync parameter to its default; plan the change carefully, because expanding which on-premises objects synchronize can create or alter cloud accounts and requires validation.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -AutodiscoverPartialDirSync $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
+    "Text": "Set-OrganizationConfig"
+  },
+  "Frameworks": [],
+  "Service": "Tenant",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

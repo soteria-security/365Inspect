@@ -1,17 +1,54 @@
 {
-    "FindingName": "Common Malicious Attachment Extensions are Not Filtered",
-    "Description": "O365 includes a list of common malicious file attachment extensions that should be blocked/filtered from O365 emails. The file extensions listed herein are on this list of common malicious file extensions, but no O365 Malware Filter Policy is configured to filter them. Enabling common malicious attachment filtering may decrease the risk of malware spreading within the organization through phishing or lateral phishing. The common malicious attachments defined in O365 at the time this document was authored are: ace, ani, app, docm, exe, jar, reg, scr, vbe, vbs.",
-    "Remediation": "This feature is accessible in the Security portal of the O365 Admin Center. Click through to Threat management &rarr; Policy &rarr; Anti-malware and toggle the Common Attachment Types Filter to 'On'. Additionally, other known dangerous attachment types may be quickly filtered by adding them to this policy's list, although creating a new policy to do this would be a more ideal long-term solution. Before doing this, consider polling key stakeholders in the organization or using available data to determine whether any of these file types are commonly exchanged via email within the organization.",
-    "DefaultValue": "ace, ani, app, docm, exe, jar, reg, scr, vbe, vbs",
-    "ExpectedValue": "None",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00096",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Common Malicious Attachment Extensions are Not Filtered",
+  "Description": "Microsoft 365 includes a list of common malicious file attachment extensions that should be blocked/filtered from Microsoft 365 emails. The file extensions listed herein are on this list of common malicious file extensions, but no Microsoft 365 Malware Filter Policy is configured to filter them. Enabling common malicious attachment filtering may decrease the risk of malware spreading within the organization through phishing or lateral phishing. The common malicious attachments defined in Microsoft 365 at the time this document was authored are: ace, ani, app, docm, exe, jar, reg, scr, vbe, vbs.",
+  "Remediation": "This feature is accessible in the Security portal of the Microsoft 365 Admin Center. Click through to Threat management > Policy > Anti-malware and toggle the Common Attachment Types Filter to 'On'. Additionally, other known dangerous attachment types may be quickly filtered by adding them to this policy's list, although creating a new policy to do this would be a more ideal long-term solution. Before doing this, consider polling key stakeholders in the organization or using available data to determine whether any of these file types are commonly exchanged via email within the organization.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users no longer receive email with common dangerous attachment types such as executables and scripts; a legitimate sender of such files must use an approved alternative.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable the common attachment types filter in the anti-malware policy; communicate an approved file-delivery method and handle release requests for legitimate business cases.</span>",
+  "DefaultValue": "ace, ani, app, docm, exe, jar, reg, scr, vbe, vbs",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-MalwareFilterPolicy -Identity 'Default' -EnableFileFilter $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-malware-protection?view=o365-worldwide#anti-malware-policies",
+    "Text": "Anti-malware Policies"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-malware-protection?view=o365-worldwide#anti-malware-policies",
-            "Text": "Anti-malware Policies"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.2",
+          "ControlName": "(L1) Ensure the Common Attachment Types Filter is enabled",
+          "ControlDescription": "The Common Attachment Types Filter is a setting within Exchange Online Protection's anti-malware policy that blocks inbound and outbound email messages containing attachments of specified file types. When enabled, messages with attachments matching the blocked extensions are quarantined before delivery. Microsoft maintains a default set of file types considered high risk; organizations may also add custom extensions to the list. The recommended state is Enable the common attachments filter set to On, on the default anti-malware policy, with the default list of blocked file types."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

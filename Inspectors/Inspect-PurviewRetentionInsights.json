@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00297",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Purview Retention Policy Coverage Gaps — Workloads Without Active Retention Policies",
+  "Description": "Microsoft Purview retention policies enforce data lifecycle management by specifying how long content must be retained and when it must be deleted. Organizations with workloads uncovered by any active retention policy (Exchange, SharePoint, OneDrive, Teams, Viva Engage) may be unable to meet regulatory retention obligations and may be at increased risk of premature data deletion or indefinite retention (Roadmap 562051, 562345). This inspector enumerates all active retention policies and surfaces workloads with no coverage, plus policies that have never had a simulated run to validate their rule logic.",
+  "Remediation": "For each workload identified as uncovered: (1) Create a new retention policy in Microsoft Purview compliance portal under Data lifecycle management > Retention policies. Scope the policy to the relevant workload (Exchange, SharePoint, Teams, etc.). (2) Define a retention period consistent with applicable regulatory requirements (e.g., HIPAA, GDPR, SOX). (3) Before enabling, run a simulation to validate which content would be affected. (4) Ensure the policy covers all relevant sub-locations (e.g., for Teams: channels, chats, and private channels).",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users may find more of their content (across additional workloads such as Teams, OneDrive, or SharePoint) subject to retention and deletion schedules, so items are kept or removed per policy where they previously were not.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators expand retention policy scope to cover all relevant workloads or add policies for the gaps; communicate retention behavior, since broadening coverage changes how long content is kept and when it is deleted.</span>",
+  "DefaultValue": "All major workloads covered by at least one active retention policy",
+  "ExpectedValue": "Exchange, SharePoint, OneDrive, Teams channels, and Teams chats each covered by an active enabled retention policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-RetentionCompliancePolicy -Identity 'Policy Name' -AddExchangeLocation All -AddSharePointLocation All -AddOneDriveLocation All",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Purview",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/retention",
+      "Text": "Retention policies and labels overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/get-retentioncompliancepolicy",
+      "Text": "Get-RetentionCompliancePolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

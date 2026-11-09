@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00251",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.10.09",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Cross-Tenant Access Policies",
+  "Description": "The Cross-Tenant Access Policies in Microsoft Entra ID governs how external identities, such as users from other Entra ID tenants or Microsoft accounts, access resources within your tenant. Misconfigured policies may permit unauthorized external users to access sensitive applications or data by allowing overly permissive trust settings or insufficient authentication requirements. Such configurations can enable attackers to leverage compromised external accounts to gain unauthorized access, exfiltrate data, or maintain persistence within the tenant, undermining security controls and exposing the organization to significant risks.",
+  "Remediation": "To mitigate risks associated with Cross-Tenant Access Policies, restrict access to only trusted external tenants and enforce stringent authentication requirements. In the Microsoft Entra admin center, navigate to Identity > External Identities > Cross-tenant access settings, select Inbound access settings, and configure External users and groups to allow access only for specific, verified tenants while disabling access for untrusted ones. Alternatively, use Microsoft Graph PowerShell: Update-MgPolicyCrossTenantAccessPolicyPartner -PartnerTenantId '`<ExternalTenantId>`' -B2BCollaboration @{ InboundAccess = @{ IsAllowed = $false } } to block untrusted tenants. Enforce Conditional Access policies requiring Multi-Factor Authentication (MFA) and compliant devices for external users (Identity > Protection > Conditional Access or New-MgIdentityConditionalAccessPolicy with BuiltInControls = @('mfa', 'compliantDevice')), and monitor sign-in logs (Get-MgAuditLogSignIn -Filter \"userType eq 'Guest'\") to detect and block suspicious external access attempts.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> External users from tenants that are no longer trusted lose access to organizational resources, while users from explicitly trusted partners are unaffected; internal users see no change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators restrict inbound cross-tenant access to trusted tenants and enforce stronger authentication; inventory current external collaborators first, because broadly restricting inbound access can cut off legitimate partners not yet allow-listed.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyCrossTenantAccessPolicyPartner -CrossTenantAccessPolicyConfigurationPartnerTenantId '<ExternalTenantId>' -B2BCollaborationInbound @{ UsersAndGroups = @{ AccessType = 'blocked'; Targets = @(@{ Target = 'AllUsers'; TargetType = 'user' }) } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/tenant-restrictions-v2",
+      "Text": "Set up tenant restrictions v2"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/tenant-restrictions-migration",
+      "Text": "Plan a tenant restrictions v1 migration to tenant restrictions v2"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/microsoft-entra-blog/upgrade-your-tenant-restrictions-to-v2/ba-p/4081855",
+      "Text": "Upgrade your tenant restrictions to v2"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

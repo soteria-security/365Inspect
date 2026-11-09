@@ -1,21 +1,45 @@
 {
-    "FindingName": "Exchange Mailboxes with SendOnBehalfOf Delegates Found",
-    "Description": "The Exchange Online mailboxes listed above have delegated SendOnBehalfOf permissions to another account.",
-    "Remediation": "This finding refers to individual mailboxes that have SendOnBehalfOf delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the listed PowerShell command. A list of affected email addresses is included in this report.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "<pre><code class=\"language-powershell\">Set-Mailbox '[Identity]' -GrantSendOnBehalfTo @{remove='[User]'}</code></pre>",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-mailbox?view=exchange-ps",
-            "Text": "Set-Mailbox Commandlet Reference"
-        },
-        {
-            "Url": "https://morgantechspace.com/2015/08/powershell-remove-send-on-behalf-permissions.html",
-            "Text": "Remove Send on Behalf permissions using Powershell"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00063",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Mailboxes with SendOnBehalfOf Delegates Found",
+  "Description": "Exchange Online mailboxes can delegate SendOnBehalfOf permissions to another account.",
+  "Remediation": "This finding refers to individual mailboxes that have SendOnBehalfOf delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Set-Mailbox \"[Identity]\" -GrantSendOnBehalfTo @{remove=\"[User]\"}. A list of affected email addresses is included in this report.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A delegate loses the ability to send on behalf of another mailbox if the permission is removed, so recipients no longer see on-behalf-of messages from that delegate unless the access is retained.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review SendOnBehalfOf delegations and remove unexpected ones; confirm assistant and shared-mailbox workflows before removing to avoid disrupting legitimate delegated sending.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-Mailbox -Identity <Mailbox> -GrantSendOnBehalfTo @{remove='<Delegate>'}",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-mailbox?view=exchange-ps",
+      "Text": "Set-Mailbox Commandlet Reference"
+    },
+    {
+      "Url": "https://morgantechspace.com/2015/08/powershell-remove-send-on-behalf-permissions.html",
+      "Text": "Remove Send on Behalf permissions using Powershell"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

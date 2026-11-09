@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00303",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Application or Service Principal Created by Another Application (App-Creates-App Chain)",
+  "Description": "Microsoft Graph added the createdByAppId property to applications and service principals in April 2026. The property records the appId of the parent application that provisioned each app/SP. App-creates-app chains (one application programmatically registering further applications) are common for legitimate automation — Terraform, scripted onboarding, IaC pipelines — but they are also a known persistence and lateral-movement technique: an attacker with Application.ReadWrite.All can register downstream apps that survive even if the parent is detected and disabled. This inspector inventories every app/SP that was provisioned by another application and reports the parent-child relationship for review.",
+  "Remediation": "For each provenance entry reported, confirm the creating application is an authorized provisioner (e.g., your IaC tool, a sanctioned automation pipeline, or a Microsoft first-party app). If the creator is unknown or unsanctioned, treat the downstream app as suspicious: review its credentials, owners, and granted permissions; revoke if compromise is suspected. Establish a positive allow-list of approved provisioner appIds and re-run periodically — anything outside the allow-list is a candidate for investigation.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; an application or integration may be affected if a creating application is restricted or removed during review of app-creates-app persistence chains.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review each creating application, confirm it is still required and appropriately permissioned, and remediate suspicious provisioning chains; reducing a creating application permissions or removing it can break downstream automation, so validate ownership first.</span>",
+  "DefaultValue": "createdByAppId is null for human-created apps, populated for app-provisioned apps",
+  "ExpectedValue": "Every populated createdByAppId maps to a known, sanctioned provisioner application",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra > App registrations / Enterprise applications",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/application",
+      "Text": "application resource (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/serviceprincipal",
+      "Text": "servicePrincipal resource"
+    },
+    {
+      "Url": "https://posts.specterops.io/azure-privilege-escalation-via-azure-api-permissions-abuse-74aee1006f48",
+      "Text": "Azure Privilege Escalation via Azure API Permissions Abuse"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

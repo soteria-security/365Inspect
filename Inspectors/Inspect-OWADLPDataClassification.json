@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00349",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OWA DLP Policies Lack Sensitivity Label Enforcement for Outbound Email",
+  "Description": "Outlook on the Web DLP policies that detect sensitive data types in outbound email but do not enforce sensitivity label requirements or apply a label action leave a classification gap (MC1315220, Roadmap). When DCS-based evaluation is enabled via DlpViaDcsEnabled, OWA DLP should ideally combine content detection with sensitivity label enforcement to ensure outbound email containing regulated data is appropriately classified. This inspector identifies Exchange-scoped DLP rules that detect sensitive information types but have no corresponding sensitivity label condition or label enforcement action.",
+  "Remediation": "For each flagged DLP rule: (1) Open the DLP policy in the Microsoft Purview compliance portal under Data loss prevention > Policies. (2) Add a sensitivity label condition or action to the rule — either require a specific sensitivity label on emails containing the detected sensitive information type, or configure an action to apply a label automatically. (3) Test the updated rule in simulate mode before enabling. (4) Coordinate with the information protection team to ensure label taxonomy aligns with DLP policy intent.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users sending email with sensitive content may see additional policy tips or be required to apply a sensitivity label, and messages may be labeled or restricted based on the new rule.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators add a sensitivity-label condition or action to the flagged OWA DLP rules; pilot to confirm the label logic matches intent before enforcing, to limit unexpected prompts or restrictions for senders.</span>",
+  "DefaultValue": "DLP rules detecting sensitive content enforce appropriate sensitivity label classification",
+  "ExpectedValue": "All Exchange-scoped DLP rules detecting sensitive information types include a sensitivity label condition or apply a label action",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-DlpComplianceRule -Identity 'Rule Name' -ContentContainsSensitiveInformation @(@{name='Sensitivity Label'})",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Purview",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/sensitivity-labels",
+      "Text": "Sensitivity labels overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/dlp-policy-reference",
+      "Text": "DLP policy reference"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

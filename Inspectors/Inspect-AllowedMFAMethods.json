@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00006",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "MFA Authentication Methods Allowed",
+  "Description": "The identified MFA authentication methods are currently configured on the Tenant via Authentication Policies. [^1]\n\nThis outcome records an inventory rather than a defect. The methods enabled on this tenant do not include the phone-based methods, SMS and voice call, nor the Temporary Access Pass, so neither the credential-strength concern attached to telephony nor the Microsoft-provided telephony retirement reaches this tenant's authentication methods policy. [^2]\n\nReview the listed methods against the intended authentication strategy anyway. An enabled method is available to whatever population it targets, and a method that nobody uses is still a credential path an attacker can register against. Where a stronger method is enabled but not enforced, the Conditional Access assessment rather than this inventory is where that gap is visible.",
+  "Remediation": "Confirm that every listed method is appropriate and expected, and that any method enabled but not intended for use is disabled. Before disabling a method, identify the users who have registered it and confirm they hold another, since removing a user's only registered credential locks that user out.\n\nWhere the strategy is to move to phishing-resistant authentication, this inventory is the starting point rather than the measure: a method being enabled says nothing about how many users have registered it or which method a given user presents at sign-in. Pair it with the authentication methods registration report and with the Conditional Access assessment.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> None from this finding, which records the current configuration. If a listed method is later disabled, users who registered only that method must enroll another before they can complete MFA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators confirm the listed methods match the intended authentication strategy, and that any method present but unwanted is disabled deliberately rather than left enabled by default.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured MFA method",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods",
+      "Text": "What authentication and verification methods are available in Microsoft Entra ID?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement",
+      "Text": "Passkeys by default and retirement of Microsoft-provided SMS and voice authentication"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.1",
+          "ControlName": "(L1) Ensure Microsoft Authenticator is configured to protect against MFA fatigue",
+          "ControlDescription": "Microsoft provides supporting settings to enhance the configuration of the Microsoft Authenticator application. These settings provide users with additional information and context when they receive MFA passwordless and push requests, including the geographic location of the request, the requesting application, and a requirement for number matching."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.5",
+          "ControlName": "(L1) Ensure weak authentication methods are disabled",
+          "ControlDescription": "Authentication methods support a wide variety of scenarios for signing in to Microsoft 365 resources. Some of these methods are inherently more secure than others but require more investment in time to get users enrolled and operational. SMS and Voice Call rely on telephony carrier communication methods to deliver the authenticating factor. The recommended state is to Disable these methods: SMS Voice Call"
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

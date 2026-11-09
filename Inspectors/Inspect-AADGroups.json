@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00179",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Entra Group Metrics",
+  "Description": "Microsoft Entra Groups can be used to manage access, license assignments, role assignments, departments, and more. Over time, without proper maintenance, Microsoft Entra groups can lead to permissions sprawl, improper access controls, and added costs for the organization. It is recommended to regularly audit Microsoft Entra groups, memberships, license assignments, and role assignments to ensure proper controls are in place.",
+  "Remediation": "Review the list of groups, members, and roles, determine if these assignments are appropriate for the Tenant and remove any unexpected assignments.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No change results from the review itself; a user is affected only if a group membership they depended on for application access, a license, or a role is removed during cleanup, which can withdraw a feature or permission they previously had.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Identity administrators review group membership and role assignments and remove unexpected ones; because group membership can drive access, licensing, and role assignment, each removal should be confirmed against access reviews before acting to avoid cutting off legitimate access.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Approved, designated assignments",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Group",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/concept-learn-about-groups",
+      "Text": "Learn about groups and access rights in Azure Active Directory"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/community/all-about-groups",
+      "Text": "Groups in Microsoft 365 and Azure, and Which is Right for You"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/develop/secure-group-access-control",
+      "Text": "Secure access control using groups in Azure AD"
+    },
+    {
+      "Url": "https://hoop.dev/blog/a-straightforward-guide-to-azure-ad-security-groups-for-tech-managers/",
+      "Text": "A Straightforward Guide to Azure AD Security Groups for Tech Managers"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

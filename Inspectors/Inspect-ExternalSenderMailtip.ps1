@@ -1,28 +1,26 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
-function Inspect-ExternalSenderMailtip {
+Function Inspect-ExternalSenderMailtip {
     Try {
         $rules = Get-TransportRule | Where-Object { ($_.FromScope -eq 'NotInOrganization') -and (($_.ApplyHtmlDisclaimerLocation -eq 'Append') -or ($_.ApplyHtmlDisclaimerLocation -eq 'Prepend')) }
 
         If (!$rules) {
             If ((Get-ExternalInOutlook).Enabled -eq $false) {
-                return [string](Get-ExternalInOutlook).Enabled
+                $finding.AffectedObjects = (Get-ExternalInOutlook).Enabled
             }
-
-        
-        }
-        Else {
-        
         }
 
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -34,6 +32,7 @@ function Inspect-ExternalSenderMailtip {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Return $null
     }
 
 }

@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00294",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.03.04",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Conditional Access What-If Gap Analysis: High-Risk Scenarios Not Controlled",
+  "Description": "",
+  "Remediation": "Review the identified scenario gaps and create or modify Conditional Access Policies to enforce strong controls (MFA, block, compliant device, or authentication strength) for each unmitigated scenario. Navigate to Microsoft Entra > Conditional Access > + New Policy and configure policies that cover the affected authentication flows, risk levels, and client app types identified below. Priority should be given to blocking legacy authentication protocols (Exchange ActiveSync and other legacy clients) as these flows cannot be protected with MFA after authentication occurs.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> As gaps are closed, users in the affected scenarios begin to be challenged for MFA, required to use a compliant device, or blocked where the scenario was previously uncontrolled, so some sign-in paths that worked silently will now prompt or be denied.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators create or adjust Conditional Access policies to cover each identified high-risk scenario; test changes in report-only mode and roll out incrementally, because closing multiple gaps at once can broadly increase authentication prompts.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "All high-risk scenarios blocked or enforced with MFA, compliant device, or authentication strength via enabled Conditional Access policies",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra ID > Protection > Conditional Access",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/what-if-tool",
+      "Text": "Troubleshoot using the What If tool in Conditional Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/conditionalaccessroot-evaluate",
+      "Text": "conditionalAccessRoot: evaluate (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant",
+      "Text": "Conditional Access: Grant controls"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-legacy-authentication",
+      "Text": "Block legacy authentication with Conditional Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-conditions",
+      "Text": "Conditional Access: Conditions"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

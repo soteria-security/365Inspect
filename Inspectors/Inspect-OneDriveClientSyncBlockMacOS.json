@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00115",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive Allowed to Sync to Mac OS",
+  "Description": "By default, OneDrive allows synchronization to Mac OS client applications. Organizations should determine if this is appropriate for their business.",
+  "Remediation": "Verify that the current configuration is appropriate and meets all applicable organizational policies and regulatory requirements. Administrators may configure this option via PowerShell. Example: Set-PnPTenantSyncClientRestriction -BlockMacSync",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> If macOS sync is blocked, users on Mac computers can no longer use the OneDrive sync client and must use the web interface; Windows users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the OneDrive macOS sync restriction via PowerShell; confirm the organization Mac population and their workflows before blocking, as it removes desktop sync for those users.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenantSyncClientRestriction -BlockMacSync $true\nPnP.PowerShell - Set-PnPTenantSyncClientRestriction -BlockMacSync $true",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "SharePoint Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenantsyncclientrestriction?view=sharepoint-ps",
+    "Text": "Set-SPOTenantSyncClientRestriction"
+  },
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

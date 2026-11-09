@@ -1,0 +1,72 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00454",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SMS Is Usable For First-Factor Sign-In",
+  "Description": "SMS sign-in is a passwordless primary credential, not a second factor. A user in scope signs in with a phone number and an SMS one-time passcode, with no username and no password. Microsoft states plainly that this feature does not enforce multifactor authentication. [^3]\n\nThat makes it categorically different from having SMS enabled as an MFA method, and the difference is not visible at the configuration level. `isUsableForSignIn` is a property of each **include target** on the SMS authentication method configuration, not a property of the configuration itself, so a check looking for a policy-level flag finds nothing and passes every tenant silently. [^1] [^2]\n\nThe security position is that the entire authentication strength of an account in scope reduces to control of a phone number. SMS one-time passcodes are susceptible to SIM swap, number porting, interception, and social engineering of the mobile carrier, and none of those require compromising a password. Where the same tenant enforces MFA elsewhere through Conditional Access, this path can undercut it for the targeted population.\n\nThis inspector reports the assignment store for the SMS method only. It does not evaluate whether Conditional Access separately constrains those users, so a tenant with compensating policy should record that alongside this finding rather than treating the finding as disproved.\n\n## The retirement reaches this feature\n\nMicrosoft is retiring Microsoft-provided telephony delivery for SMS and voice, and the SMS sign-in documentation states plainly that the retirement **includes SMS first-factor sign-in**. The same notice names two paths that avoid sign-in disruption: move users to passkeys, or configure a customer-managed telecom provider. [^3]\n\nThe dates are not uniform. Microsoft-provided SMS and voice retires on 2027-02-01 for all users except Global Administrators and external users, who follow on 2027-07-01; internal guest users remain on the February date. The timeline applies to public cloud environments only, with other clouds to follow on a later schedule. [^4]\n\nTwo cautions apply when advising on the continuation path. First, Microsoft's dedicated telephony-provider documentation describes what the provider carries in terms of SMS and voice authentication delivery generally, and does not separately confirm or exclude first-factor sign-in, so whether a given provider offer covers primary sign-in should be confirmed with the provider before it is relied on. [^5] Second, SMS-based sign-in has its own documented limits regardless of delivery: Microsoft states it is not currently compatible with Microsoft Entra multifactor authentication, is not supported for B2B accounts, is incompatible with native Office applications other than Teams, and is not supported by cross-tenant synchronization. [^3]\n\nMicrosoft also documents an automatic contraction of this feature: to reduce phishing and fraud risk, it disables SMS first-factor sign-in for tenants with no SMS first-factor sign-in traffic in the previous 30 days, and an administrator may re-enable it at any time with the **Enable first factor sign-in** checkbox. [^3] A method disappearing from a tenant through that process is not the same as the organization having decided about it, so record the decision explicitly either way.",
+  "Remediation": "In the Microsoft Entra admin center, go to Protection > Authentication methods > Policies > SMS, and for each affected include target clear the option that allows SMS to be used for sign-in. SMS remains enabled as a multifactor and self-service password reset method.\n\nBefore making the change, confirm that the users in the affected targets have an alternative authentication method registered. Microsoft requires alternative methods to be registered first, and removing the primary credential from a user with nothing else registered locks that user out.\n\nPrefer phishing-resistant methods as the replacement where the population allows it. Where a phone-based method must remain, the Microsoft Authenticator app with number matching is a materially stronger option than SMS.\n\n**Plan to a date, not just to a setting.** This feature is being withdrawn with the rest of Microsoft-provided telephony, on 2027-02-01 for most users and 2027-07-01 for Global Administrators and external users. After the applicable date, a user whose only available MFA method is SMS or voice meets a blocking passkey registration prompt, and Microsoft states there is no opt out from that enforcement. [^4] Where the affected population is a frontline workforce, Microsoft's named alternative for shared-device scenarios is QR code authentication, which is worth evaluating alongside passkeys because it is designed for the same population this feature was. [^3]\n\nWhere the organization intends to continue with SMS through a customer-managed telecom provider, confirm with the provider that its offer covers primary sign-in and not only verification, because Microsoft's provider documentation does not state that distinction either way. [^5]\n\n**B2B note.** Confirm the impact on any guest or external identity populations that rely on phone-based sign-in before making the change, since their registration state is managed differently from member accounts. Microsoft states SMS-based sign-in is not supported for B2B accounts, and that external users follow the later 2027-07-01 retirement date while internal guest users follow the February date. [^3] [^4]",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Disabling SMS first-factor sign-in means affected users can no longer sign in with a phone number and a code alone. They will need a username and password, or another registered credential. Microsoft requires alternative methods to be registered before the change, so confirm registration coverage for the affected population first or users will be locked out.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Turning `isUsableForSignIn` off for a target is a single policy change and is reversible. SMS remains available for multifactor authentication and for self-service password reset; this setting governs only its use as a primary credential.</span>",
+  "DefaultValue": "SMS is not usable for first-factor sign-in; isUsableForSignIn is false on the SMS authentication method include targets",
+  "ExpectedValue": "SMS is enabled only for multifactor authentication and self-service password reset, with isUsableForSignIn false on every include target",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'Policy.ReadWrite.AuthenticationMethod'\n\nInvoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/Sms'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Protection > Authentication methods > Policies > SMS",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Authentication Method Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/smsauthenticationmethodtarget?view=graph-rest-1.0",
+      "Text": "smsAuthenticationMethodTarget resource type (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/smsauthenticationmethodconfiguration?view=graph-rest-1.0",
+      "Text": "smsAuthenticationMethodConfiguration resource type (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-sms-signin",
+      "Text": "SMS-based user sign-in for Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement",
+      "Text": "Passkeys by default and retirement of Microsoft-provided SMS and voice authentication"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-phone-providers",
+      "Text": "Choose your own telephony provider for SMS and voice authentication"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.5",
+          "ControlName": "(L1) Ensure weak authentication methods are disabled",
+          "ControlDescription": "Authentication methods support a wide variety of scenarios for signing in to Microsoft 365 resources. Some of these methods are inherently more secure than others but require more investment in time to get users enrolled and operational. SMS and Voice Call rely on telephony carrier communication methods to deliver the authenticating factor. The recommended state is to Disable these methods: SMS Voice Call"
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

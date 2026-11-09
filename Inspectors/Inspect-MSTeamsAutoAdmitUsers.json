@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00103",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Policies Auto-Admit Users",
+  "Description": "Microsoft Teams by default enables and allows all internal users/tenant members to bypass the waiting lobby. Meeting policies can be configured to allow multiple combinations of internal, external, and guest users. Valid configuration options are: 'Everyone' (Everyone), 'People in my organization and guests' (EveryoneInCompany), 'People in my organization, trusted organizations, and guests' (EveryoneInSameAndFederatedCompany), 'People in my organization' (EveryoneInCompanyExcludingGuests), 'Organizer only' (OrganizerOnly), 'Invited users only'(InvitedUsers). These settings control who can join a meeting directly and who has to wait in the lobby until they are admitted by an authenticated user. This setting does not apply to dial-in users. It is recommended that the configuration be restricted to 'People in my organization' (EveryoneInCompanyExcludingGuests) unless there is a business need for less restrictive policy configurations.",
+  "Remediation": "This can be mitigated by navigating to the Teams admin center and selecting the desired level of access under 'Automatically admit people' under Meeting settings. Alternatively, specific users and groups can be targeted to allow various settings by creating a new Meeting Policy and issuing this command in PowerShell: Set-CsTeamsMeetingPolicy -Identity 'Policy Name' -AutoAdmittedUsers $option",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Depending on the new setting, more participants (for example external or all attendees) wait in the lobby until admitted instead of joining automatically, adding a brief admit step to meetings.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the automatic-admit level (global or via policy) to a tighter value; communicate the change, since organizers will need to admit more participants from the lobby, especially for externally-attended meetings.</span>",
+  "DefaultValue": "EveryoneInCompany for default policies: Global, Tag:AllOn, Tag:RestrictedAnonymousAccess, Tag:AllOff, Tag:RestrictedAnonymousNoRecording, Tag:Default, Tag:Kiosk",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity '<PolicyName>' -AutoAdmittedUsers 'EveryoneInCompany'",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-access",
+    "Text": "Manage external access (federation) - Microsoft Teams"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Meetings",
+          "Control": "8.5.3",
+          "ControlName": "(L1) Ensure only people in my org can bypass the lobby",
+          "ControlDescription": "This policy setting controls who can join a meeting directly and who must wait in the lobby until they're admitted by an organizer, co-organizer, or presenter of the meeting. The recommended state is People who were invited, People in my org or Only organizers and co-organizers."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

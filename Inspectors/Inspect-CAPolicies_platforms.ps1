@@ -1,64 +1,97 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-$path = "$($env:USERPROFILE)\Documents\Reports\365Inspect_Report_$(Get-Date -Format yyyy-MM-dd)"
-
-function Inspect-CAPolicies_platforms {
+Function Inspect-CAPolicies_platforms {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-    
+        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+
+        $disabledPolicies = 0
+        $reportOnlyPolicies = 0
+        $incompletePolicies = 0
+
         If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
-        
-            $secureDefault = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy").Value)
-        
-            $conditionalAccess = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value
+            $results = [System.Collections.Generic.List[Object]]::new()
+
+            $secureDefault = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy").Value)
+
+            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value
 
             If ($secureDefault.IsEnabled -eq $true) {
-            
+                $secDef = [PSCustomObject]@{
+                    Name = "Secure Defaults Enabled. Conditonal Access Not Supported."
+                    Prop = [PSCustomObject]@{
+                        'Secure Defaults Enabled' = $secureDefault.IsEnabled
+                    }
+                }
+
+                $results.Add($secDef)
             }
-            ElseIf (($secureDefault.IsEnabled -eq $false) -and ($conditionalAccess.count -eq 0)) {
-                return $false
+            ElseIf (($secureDefault.IsEnabled -eq $false) -and (($conditionalAccess | Measure-Object).count -eq 0)) {
+                $secDef = [PSCustomObject]@{
+                    Name = "No Conditional Access Policies Exist"
+                    Prop = [PSCustomObject]@{
+                        'Secure Defaults Enabled'           = $secureDefault.IsEnabled
+                        'Conditional Access Policies Count' = ($conditionalAccess | Measure-Object).count
+                    }
+                }
+
+                $results.Add($secDef)
             }
             else {
-                $results = @()
-
                 Foreach ($policy in $conditionalAccess) {
 
                     $platforms = @("android", "iOS", "windows", "windowsPhone", "macOS", "linux")
 
                     If (($null -ne $policy.conditions.platforms) -and ((($policy.conditions.platforms.includePlatforms).Count -ge 1) -or (($policy.conditions.platforms.excludePlatforms).count -ge 1))) {
                         $result = [PSCustomObject]@{
-                            Name              = $policy.DisplayName
-                            State             = $policy.State
-                            IncludedPlatforms = $policy.conditions.platforms.includeplatforms
-                            ExcludedPlatforms = $policy.conditions.platforms.excludeplatforms
-                            GrantConditions   = $policy.grantcontrols.builtincontrols
+                            Name  = $policy.displayName
+                            Prop  = @{
+                                State             = $policy.State
+                                IncludedPlatforms = $policy.conditions.platforms.includeplatforms
+                                ExcludedPlatforms = $policy.conditions.platforms.excludeplatforms
+                                GrantConditions   = $policy.grantcontrols.builtincontrols
+                                Finding           = ''
+                            }
+                            State = ''
                         }
-                        
-                        If (($result.IncludedPlatforms -ne 'all') -and (($result.IncludedPlatforms | Measure-Object).Count -ne ($platforms).Count)) {
+
+                        If ((($result.Prop.IncludedPlatforms -ne 'all') -and ((($result.Prop.IncludedPlatforms).count + ($result.Prop.ExcludedPlatforms).count) -lt ($platforms).Count)) -and ($result.Prop.State -eq 'enabled')) {
                             foreach ($platform in $platforms) {
-                                If ($result.IncludedPlatforms -notcontains $platform) {
-                                    $results += "Policy $($result.Name) does not target $platform devices."
+                                If ($result.Prop.IncludedPlatforms -notcontains $platform) {
+                                    $result.Prop.Finding += "$platform devices not included in this policy. "
                                 }
-                                If ($result.ExcludedPlatforms -contains $platform) {
-                                    $results += "Policy $($result.Name) explicitly excludes $platform devices."
+                                If ($result.Prop.ExcludedPlatforms -contains $platform) {
+                                    $result.Prop.Finding += "$platform devices are explicitly excluded from this policy. "
                                 }
                             }
+
+                            $incompletePolicies += 1
                         }
+                        ElseIf ((($result.Prop.IncludedPlatforms -eq 'all') -or ((($result.Prop.IncludedPlatforms).count + ($result.Prop.ExcludedPlatforms).count) -eq ($platforms).Count)) -and ($result.Prop.State -eq 'enabledForReportingButNotEnforced')) {
+                            $reportOnlyPolicies += 1
+                        }
+                        ElseIf ((($result.Prop.IncludedPlatforms -eq 'all') -or ((($result.Prop.IncludedPlatforms).count + ($result.Prop.ExcludedPlatforms).count) -eq ($platforms).Count)) -and ($result.Prop.State -eq 'disabled')) {
+                            $disabledPolicies += 1
+                        }
+
+                        $results.Add($result)
                     }
                 }
-                Return $results
+
+                $finding.AffectedObjects = $results
             }
         }
-        Else {
-            Return $null
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -70,6 +103,7 @@ function Inspect-CAPolicies_platforms {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

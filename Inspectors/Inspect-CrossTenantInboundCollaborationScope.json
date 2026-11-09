@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00299",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Cross-Tenant App Service Connect or M365 Collaboration Inbound Permits Broad Access",
+  "Description": "Microsoft Entra cross-tenant access policy gained two new sub-resources in April 2026: crossTenantAccessPolicyAppServiceConnectSetting and crossTenantAccessPolicyM365CollaborationInboundSetting. These let administrators scope which external applications and which Microsoft 365 collaboration scenarios are allowed to flow inbound from external Entra tenants. Without explicit scoping, the inbound surface is broad — any Entra tenant configured for B2B or cross-tenant access can reach all M365 collaboration features (Teams chat / shared channels / shared calendars) and connect arbitrary apps via App Service Connect. Default and partner-level policies were found that either lack these new settings or have them in allowed = all state.",
+  "Remediation": "Review the App Service Connect and M365 Collaboration Inbound settings on the default cross-tenant policy and on each partner-specific policy. Where the inbound flow is not required, set the configuration to blocked, or scope it to a defined application or scenario list. For App Service Connect, restrict to specific applications via Graph PATCH appServiceConnectSetting.applications, or set accessType to blocked. For M365 Collaboration Inbound, define an explicit allow-list under m365CollaborationInboundSetting.applications, or set accessType to blocked. Configure via Microsoft Entra admin center > External identities > Cross-tenant access settings, or via Microsoft Graph PATCH to /policies/crossTenantAccessPolicy/default and the corresponding /partners/{tenantId}. Soteria recommends tightening the default first, then relaxing for trusted partners as required.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Depending on the chosen settings, users from certain external tenants may gain or lose the ability to collaborate inbound; end users notice only if a partner interaction they relied on is blocked.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the inbound app-service-connect and M365 collaboration settings explicitly per partner and in the default; intentionally blocking unconfigured tenants tightens inbound trust but may interrupt undocumented partner integrations, so review partners first.</span>",
+  "DefaultValue": "Inbound app-service-connect / M365-collaboration scope = all (broad)",
+  "ExpectedValue": "Default policy denies inbound app-service-connect and M365 collaboration unless explicitly required; partner policies enable only the specific apps and scenarios required for the partnership",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Graph - Update-MgPolicyCrossTenantAccessPolicyDefault -BodyParameter @{ InboundTrust = @{} }\nMicrosoft.Graph - Update-MgPolicyCrossTenantAccessPolicyPartner -CrossTenantAccessPolicyConfigurationPartnerTenantId '<ExternalTenantId>' -BodyParameter @{}",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra > External identities > Cross-tenant access settings",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview",
+      "Text": "Cross-tenant access overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/crosstenantaccesspolicyappserviceconnectsetting",
+      "Text": "crossTenantAccessPolicyAppServiceConnectSetting resource"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/crosstenantaccesspolicym365collaborationinboundsetting",
+      "Text": "crossTenantAccessPolicyM365CollaborationInboundSetting resource"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

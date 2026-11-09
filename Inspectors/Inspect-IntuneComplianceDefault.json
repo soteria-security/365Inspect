@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00265",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.01.10",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune Secure by Default",
+  "Description": "Microsoft Intune's Secure by Default feature automatically marks devices as non-compliant when no compliance policies apply to them, ensuring that only explicitly approved devices can access organizational resources. When this feature is disabled, devices without assigned compliance policies are treated as compliant by default, creating a significant security gap. This allows unmanaged or improperly configured devices to access corporate data and resources without meeting any security requirements, potentially exposing the organization to data breaches, malware infections, and unauthorized access. Attackers may exploit unmanaged devices to gain initial access to the environment, move laterally across the network, or exfiltrate sensitive data without triggering compliance-based conditional access controls.",
+  "Remediation": "Enable Secure by Default in Microsoft Intune by navigating to the Microsoft Intune admin center > Devices > Compliance > Compliance settings > set 'Mark devices with no compliance policy assigned as' to 'Not compliant'. Organizations should ensure comprehensive compliance policies are assigned to all device platforms in use, and verify that Conditional Access policies leverage device compliance status to enforce access controls. Regular audits of device compliance status and policy assignments should be conducted to identify and remediate gaps in coverage.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Devices with no compliance policy assigned are marked non-compliant, so users on such devices may be blocked from resources by Conditional Access until their device is covered by a compliance policy and meets it.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable Secure by Default (mark devices with no compliance policy as non-compliant); ensure comprehensive compliance policies exist first, otherwise devices fall to non-compliant and users relying on compliance-gated access are blocked.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgDeviceManagement -BodyParameter @{ settings = @{ secureByDefault = $true } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/device-compliance-get-started",
+    "Text": "Use compliance policies to set rules for devices you manage with Intune"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Microsoft Intune admin center",
+          "Control": "4.1",
+          "ControlName": "(L1) Ensure devices without a compliance policy are marked 'not compliant'",
+          "ControlDescription": "Compliance policies are sets of rules and conditions that are used to evaluate the configuration of managed devices. These policies can help secure organizational data and resources from devices that don't meet those configuration requirements. Managed devices must satisfy the conditions you set in your policies to be considered compliant by Intune. When combined with conditional access, this allows more control over how non-compliant devices are treated. The recommended state is Mark devices with no compliance policy assigned as as Not compliant"
+        }
+      ]
+    }
+  ],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

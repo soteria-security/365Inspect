@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00018",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Azure RMS Not Licensed or Enabled",
+  "Description": "Azure Rights Management Service (RMS) is the protection component of Microsoft Purview Information Protection that encrypts files, emails, and attachments with identity-bound usage rights. This inspector evaluates whether the tenant is licensed for RMS and whether RMS licensing is enabled at the Information Rights Management (IRM) configuration level. A finding is reported when either RMS licensing is disabled despite the tenant carrying RMS-eligible subscribed SKUs, or the tenant lacks an RMS-eligible license entirely; the specific scenario detected at runtime is identified in the affected objects.",
+  "Remediation": "Determine if the organization's license allows for RMS functionality and weigh the benefits of enabling or licensing the functionality. It is recommended to keep these services enabled if the organization is licensed.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Once Rights Management is enabled, users can apply and open protected (encrypted) emails and documents; recipients of protected content may need to authenticate to view it, and the protection travels with the file.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators confirm licensing and enable Azure Rights Management, turning on encryption and protection for mail and files so sensitivity labels and protection policies can be applied; disruption is minimal when enabled tenant-wide.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-IRMConfiguration -InternalLicensingEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/information-protection/what-is-azure-rms",
+    "Text": "What is Azure Rights Management?"
+  },
+  "Frameworks": [],
+  "Service": "Tenant",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

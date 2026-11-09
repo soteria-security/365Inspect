@@ -29,16 +29,17 @@ Function Write-ErrorLog {
         [string]$stacktrace
     )
     BEGIN {
-        $logfolder = "$path\log"
-        $errorlog = "$logfolder\ErrorLog_$(Get-Date -f yyyy-MM-dd_hh-mm-ss).log"
+        $logRoot = if ($out_path) { @($out_path) } else { $path }
+        $logfolder = Join-Path $logRoot 'log'
+        $errorlog = Join-Path $logfolder 'ErrorLog.log'
         
         if  ( !( Test-Path -Path $logfolder -PathType "Container" ) ) {
             Write-Verbose "Creating log folder in: $path"
-            New-Item -Path $logfolder -ItemType "Container" -ErrorAction Stop
-            
+            New-Item -Path $logfolder -ItemType "Container" -ErrorAction Stop | Out-Null
+
             if ( !( Test-Path -Path $errorlog -PathType "Leaf" ) ) {
                 Write-Verbose "Creating log file in $logfolder"
-                New-Item -Path $errorlog -ItemType "File" -ErrorAction Stop
+                New-Item -Path $errorlog -ItemType "File" -ErrorAction Stop | Out-Null
             }
         }
     }

@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00117",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive Shared With Everyone Folder Provisioning Enabled",
+  "Description": "OneDrive, by default, provisions a folder in each user's OneDrive with Everyone permissions. This configuration, while designed for ease of collaboration, may lead to malicious or unintentional sharing of sensitive data.",
+  "Remediation": "Determine if the current configuration is appropriate for the organization. Mitigation of the finding can be achieved by running the following PowerShell command: Set-SPOTenant -ProvisionSharedWithEveryoneFolder $false It should be noted that once this setting is disabled, it cannot be reverted. Attempts to do so will be met with the following error message: Set-SPOTenant : Provisioning of the SharedWithEveryone Folder within OneDrive for Business is no longer supported.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> New OneDrive accounts no longer get the automatically-provisioned Shared with Everyone folder, so content is not inadvertently exposed organization-wide; existing folders are unaffected by the setting change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable provisioning of the Shared-with-Everyone folder (Set-SPOTenant -ProvisionSharedWithEveryoneFolder $false); note existing folders remain and may need separate cleanup, and communicate that new accounts will not have the open-share folder.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -ProvisionSharedWithEveryoneFolder $false\nPnP.PowerShell - Set-PnPTenant -ProvisionSharedWithEveryoneFolder $false",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/Set-SPOTenant?redirectedfrom=MSDN&view=sharepoint-ps",
+    "Text": "Set-SPOTenant"
+  },
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

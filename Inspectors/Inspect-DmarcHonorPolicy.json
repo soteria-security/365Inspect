@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00358",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.27",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Anti-Phishing Policy Does Not Honor DMARC Enforcement",
+  "Description": "DMARC (Domain-based Message Authentication, Reporting & Conformance) lets a domain owner publish a policy in DNS that tells receiving mail servers what to do when an inbound message fails authentication: monitor (p=none), quarantine (p=quarantine), or reject (p=reject). For an Exchange Online tenant to act on those external-domain policies, the anti-phishing policy must have HonorDmarcPolicy set to $true. The two related settings, DmarcQuarantineAction and DmarcRejectAction, control what Exchange Online actually does when an inbound message fails DMARC and the sending domain has published p=quarantine or p=reject respectively.",
+  "Remediation": "For each affected anti-phishing policy, run Set-AntiPhishPolicy -Identity '<policy name>' -HonorDmarcPolicy $true -DmarcQuarantineAction Quarantine -DmarcRejectAction Reject. The Microsoft-recommended actions are Quarantine for DmarcQuarantineAction (sending the message to the hosted quarantine, where admins can review) and Reject for DmarcRejectAction (NDR back to the sender). Avoid weakening these to MoveToJmf (junk folder, user-visible) or Quarantine for the reject action, as both reduce the protection a published p=reject policy is supposed to deliver. Validate via the Microsoft 365 Defender portal under Email & collaboration > Policies & rules > Threat policies > Anti-phishing.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Inbound messages that fail the sender published DMARC policy are quarantined or rejected, so users receive fewer spoofed messages; a misconfigured legitimate sender could be caught until corrected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the anti-phishing policy to honor DMARC with quarantine and reject actions; monitor for legitimate senders failing DMARC due to misconfiguration and remediate (or temporarily allow) before tightening fully.</span>",
+  "DefaultValue": "HonorDmarcPolicy=True; DmarcQuarantineAction=Quarantine; DmarcRejectAction=Reject",
+  "ExpectedValue": "HonorDmarcPolicy=True; DmarcQuarantineAction=Quarantine; DmarcRejectAction=Reject",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-AntiPhishPolicy -Identity '<policy>' -HonorDmarcPolicy $true -DmarcQuarantineAction Quarantine -DmarcRejectAction Reject",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft 365 Defender / Exchange Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    },
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Domain",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/email-authentication-dmarc-configure",
+      "Text": "Use DMARC to validate email in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-antiphishpolicy",
+      "Text": "Set-AntiPhishPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/anti-phishing-policies-about",
+      "Text": "Anti-phishing policies in Microsoft Defender for Office 365"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.7",
+          "ControlName": "(E5 L2) Ensure that an anti-phishing policy has been created",
+          "ControlDescription": "By default, Office 365 includes built-in features that help protect users from phishing attacks. Set up anti-phishing polices to increase this protection, for example by refining settings to better detect and prevent impersonation and spoofing attacks. The default policy applies to all users within the organization and is a single view to fine-tune anti- phishing protection. Custom policies can be created and configured for specific users, groups or domains within the organization and will take precedence over the default policy for the scoped users."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.10",
+          "ControlName": "(L1) Ensure DMARC records for all Exchange Online domains are published",
+          "ControlDescription": "DMARC, or Domain-based Message Authentication, Reporting, and Conformance, assists recipient mail systems in determining the appropriate action to take when messages from a domain fail to meet SPF or DKIM authentication criteria."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

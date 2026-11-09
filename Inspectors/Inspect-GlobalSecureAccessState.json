@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00470",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Global Secure Access Service State Is Not Readable in This National Cloud",
+  "Description": "Global Secure Access is available in the global service and in GCC. Microsoft documents that it is not yet supported in GCC High, in the Department of Defense cloud, or in other government or sovereign cloud environments. [^1] The Microsoft Graph endpoint that reports Conditional Access signaling status, `GET /networkAccess/settings/conditionalAccess`, is itself published for US Government L4 and L5 and is not published for China operated by 21Vianet, [^2] so endpoint reachability alone does not indicate the capability is offered.\n\nThe service, not the API, is the controlling fact for a tenant in one of these clouds: the capability cannot be held, so there is no service state to read. This is a cloud availability fact rather than a misconfiguration, so it carries no scoring weight and no remediation inside the tenant.\n\nNote that GCC tenants are unaffected. A GCC tenant transacts against the global Microsoft Graph endpoint and holds the capability, so this outcome does not fire for GCC.",
+  "Remediation": "No remediation is available in this national cloud. Soteria recommends meeting the same objective with the controls that are available.\n\nConditional Access token protection binds a sign-in session token to the device cryptographically, which addresses stolen token replay more directly than a network condition does. [^3] Device compliance as a grant control, named locations backed by the organization's own egress addresses, and continuous access evaluation remain available.\n\nWhere a Security Service Edge capability is required by a control framework obligation, record the cloud availability limitation as the reason the Microsoft-operated service is not in use, and document the third-party or network-layer control meeting the requirement instead.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change. This outcome records cloud availability.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No action is available inside the tenant.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "A tenant in the global service or GCC, where Global Secure Access is offered",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center > Global Secure Access > Settings > Session management > Adaptive access",
+  "AdminUri": [
+    {
+      "name": "Global Secure Access",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/global-secure-access/reference-current-known-limitations",
+      "Text": "Known limitations for Global Secure Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/networkaccess-conditionalaccesssettings-get?view=graph-rest-beta",
+      "Text": "Get conditionalAccessSettings"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection",
+      "Text": "Conditional Access: Token protection"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

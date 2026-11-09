@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00192",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Allowed MIME Types in OWA",
+  "Description": "List of all Multipurpose Internet Mail Extensions (MIME) types allowed in OWA.",
+  "Remediation": "It is recommended to review these values for any unexpected items, and periodically review the allowed MIME types to ensure technical and company policies are enforced.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct change from the review; users are affected only if the allowed MIME-type list is later tightened, which could change how certain content types are handled in OWA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators review the OWA allowed MIME-type list for unexpected entries and adjust via Set-OwaMailboxPolicy; changes affect how those content types are handled, so validate before modifying.</span>",
+  "DefaultValue": "image/jpeg, image/png, image/gif, image/bmp",
+  "ExpectedValue": "image/jpeg, image/png, image/gif, image/bmp",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -AllowedMimeTypes @{Remove='application/octet-stream'}",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://support.microsoft.com/en-us/office/blocked-attachments-in-outlook-434752e1-02d3-4e90-9124-8b81e49a8519",
+      "Text": "Blocked attachments in Outlook"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-owamailboxpolicy?view=exchange-ps",
+      "Text": "Set-OwaMailboxPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

@@ -1,25 +1,68 @@
 {
-    "FindingName": "Exchange Mailboxes with IMAP Enabled",
-    "Description": "The Exchange Online mailboxes listed above have IMAP Authentication enabled. IMAP Authentication is a method of authenticating to an Exchange Online mailbox. Cyber adversaries have used IMAP authentication as a workaround for subtly conducting password spraying attacks or other credential-related attacks, because IMAP authentication is a form of legacy authentication generally not subject to the restraints of Multi-Factor Authentication and other modern authentication safeguards. For these reasons it is recommended that IMAP Authentication be disabled where possible.",
-    "Remediation": "This finding refers to individual mailboxes that have IMAP enabled. For these mailboxes, IMAP can be disabled using the Set-CASMailbox commandlet as follows: Set-CASMailbox -Identity [MailboxName] -IMAPEnabled $false where the -Identity flag is the user's email address. A list of affected email addresses is included in this report. Key stakeholders should be polled prior to making this change, as there is a chance IMAP is used within the organization for legacy applications or service accounts.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00087",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Exchange Mailboxes with IMAP Enabled",
+  "Description": "IMAP Authentication is a method of authenticating to an Exchange Online mailbox. Cyber adversaries have used IMAP authentication as a workaround for subtly conducting password spraying attacks or other credential-related attacks, because IMAP authentication is a form of legacy authentication generally not subject to the restraints of Multi-Factor Authentication and other modern authentication safeguards. For these reasons it is recommended that IMAP Authentication be disabled where possible. In addition, Exchange Online retires TLS 1.0 and 1.1 for POP3 and IMAP4 connections in a rollout from August 1, 2026 through December 31, 2026 (MC1293480); IMAP clients pinned to TLS 1.0 or 1.1 stop connecting as the rollout proceeds, so mailboxes with IMAP enabled now carry an availability risk in addition to the legacy-protocol security risk.",
+  "Remediation": "This finding refers to individual mailboxes that have IMAP enabled. For these mailboxes, IMAP can be disabled using the Set-CASMailbox commandlet as follows: Set-CASMailbox -Identity [MailboxName] -IMAPEnabled $false where the -Identity flag is the user's email address. A list of affected email addresses is included in this report. Key stakeholders should be polled prior to making this change, as there is a chance IMAP is used within the organization for legacy applications or service accounts. Inventory IMAP consumers such as multifunction printers, scanners, line-of-business mailers, and embedded systems before the August 1, 2026 start of TLS 1.0 and 1.1 retirement, and confirm any IMAP client that must remain supports TLS 1.2 or later.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users accessing mail via IMAP clients on the affected mailboxes can no longer connect that way and must use a modern, supported client; most users on Outlook or mobile apps are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable IMAP on the affected mailboxes (Set-CASMailbox -ImapEnabled $false); identify any legitimate IMAP client or integration first, since IMAP is a common legacy-auth and exfiltration vector but may be in genuine use.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CASMailbox -Identity <UserId> -ImapEnabled $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/clients/pop3-and-imap4/configure-mailbox-access",
+      "Text": "Configure mailbox access (POP3 and IMAP)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-casmailbox?view=exchange-ps",
+      "Text": "Set-CASMailbox Commandlet Reference"
+    },
+    {
+      "Url": "https://www.ic3.gov/PSA/2020/PSA200406",
+      "Text": "Federal Bureau of Investigation Business Email Compromise Mitigation Recommendations"
+    },
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1293480",
+      "Text": "MC1293480: Retirement of legacy TLS versions for POP and IMAP connections"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/exchange/clients/pop3-and-imap4/configure-mailbox-access",
-            "Text": "Configure mailbox access (POP3 and IMAP)"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-casmailbox?view=exchange-ps",
-            "Text": "Set-CASMailbox Commandlet Reference"
-        },
-        {
-            "Url": "https://www.ic3.gov/Media/Y2020/PSA200406",
-            "Text": "Federal Bureau of Investigation Business Email Compromise Mitigation Recommendations"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.3",
+          "ControlName": "(L1) Enable Conditional Access policies to block legacy authentication",
+          "ControlDescription": "Entra ID supports the most widely used authentication and authorization protocols including legacy authentication. This authentication pattern includes basic authentication, a widely used industry-standard method for collecting username and password information. The following messaging protocols support legacy authentication: Authenticated SMTP - Used to send authenticated email messages. Autodiscover - Used by Outlook and EAS clients to find and connect to mailboxes in Exchange Online. Exchange ActiveSync (EAS) - Used to connect to mailboxes in Exchange Online."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

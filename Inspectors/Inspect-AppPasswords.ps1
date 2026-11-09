@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
@@ -8,29 +9,48 @@ $path = @($out_path)
 
 Function Inspect-AppPasswords {
     Try {
-        $results = @()
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-        $apps = (Invoke-GraphRequest -Method Get -Uri "https://$(@($global:graphURI))/beta/applications").value | Where-Object { $null -ne $_.passwordCredentials.KeyId }
-        
+        $apps = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/applications").value | Where-Object { $null -ne $_.passwordCredentials.KeyId }
+
         ForEach ($app in $apps) {
             $result = [PSCustomObject]@{
-                Name       = $app.displayName
-                Credential = @()
+                Name  = $app.displayName
+                Prop  = [PSCustomObject]@{
+                    CredentialName = $null
+                    KeyID          = $null
+                    ValidFrom      = $null
+                    ValidTo        = $null
+                    ExpiringIn     = $null
+                    Hint           = $null
+                }
+                State = ''
             }
 
             $credentials = $app.passwordCredentials
+
             Foreach ($credential in $credentials) {
-                $result.Credential += "CredentialName: $($credential.displayName) ValidFrom: $($credential.startDateTime) ValidTo: $($credential.endDateTime)"
+                $result.Prop.CredentialName = $credential.displayName
+                $result.Prop.KeyID = $credential.keyId
+                $result.Prop.ValidFrom = $credential.startDateTime
+                $result.Prop.ValidTo = $credential.endDateTime
+                $result.Prop.ExpiringIn = "$(($credential.endDateTime - (Get-Date)).Days) days"
+                $result.Prop.Hint = $credential.hint
             }
 
-            $result.Credential = $result.Credential -join ', '
-            $results += "$($result.Name) - $($result.Credential)"
+            $results.Add($result)
         }
 
-        Return $results
+        If ($results) {
+            $finding.AffectedObjects = $results
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -42,6 +62,7 @@ Function Inspect-AppPasswords {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

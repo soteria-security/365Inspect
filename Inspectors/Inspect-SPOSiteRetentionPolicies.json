@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00283",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.31.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Sites Without Retention Policies",
+  "Description": "Microsoft Purview retention policies define how long content must be kept and what happens to it afterward. SharePoint sites not covered by any retention policy may allow data to be permanently deleted before legally or regulatory required retention periods are met, or may result in data being held indefinitely without a defensible policy.",
+  "Remediation": "Review each affected site listed in the Affected Objects section and determine the appropriate retention requirements for the data it contains. In the Microsoft Purview compliance portal, navigate to Data Lifecycle Management > Policies > Retention policies and either create a new policy scoped to the affected sites or expand an existing org-wide policy to include them. Ensure the retention duration and action (retain, delete, or retain then delete) align with applicable regulatory requirements and organizational policy.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users on newly-covered sites may find their content subject to retention and deletion schedules, so items are preserved or removed per policy where they previously were not.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators apply retention policies to sites not currently covered after determining the appropriate retention; communicate the behavior, since adding retention changes how long content is kept and when it is deleted.</span>",
+  "DefaultValue": "No SharePoint retention policy configured in Microsoft Purview",
+  "ExpectedValue": "All SharePoint sites covered by at least one active retention policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-RetentionCompliancePolicy -Identity 'Policy Name' -AddSharePointLocation <SiteUrl>",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Purview compliance portal",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "SharePoint Site",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/create-retention-policies",
+      "Text": "Create and configure retention policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/get-retentioncompliancepolicy",
+      "Text": "Get-RetentionCompliancePolicy"
+    },
+    {
+      "Url": "https://m365scripts.com/sharepoint-online/how-to-find-which-retention-policies-are-applied-to-sharepoint-sites/",
+      "Text": "How to Find Which Retention Policies Are Applied to SharePoint Sites"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

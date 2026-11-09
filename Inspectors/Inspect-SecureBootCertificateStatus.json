@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00316",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune-Enrolled Windows Devices with Secure Boot Disabled",
+  "Description": "Secure Boot is a firmware-level security feature that prevents boot-level malware by ensuring only trusted, digitally signed components are allowed to load during startup. Windows devices managed by Microsoft Intune that report Secure Boot as disabled or do not report Secure Boot status are not protected by this control, leaving them vulnerable to pre-OS firmware and boot-level attacks. This inspector identifies Windows devices whose Device Health Attestation Secure Boot state is reported as disabled, or is not reported, in Intune.",
+  "Remediation": "Soteria recommends investigating each non-compliant device individually. For a confirmed disabled control on physical hardware, enable the setting in UEFI firmware. For a Cloud PC, reprovision the device. For devices in an error state, confirm TPM health and connectivity to the attestation service before treating the result as a control failure.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No day-to-day change once enabled; affected devices boot with firmware-level protection against boot malware, though enabling Secure Boot may require a firmware change and reboot, and incompatible boot components could need attention.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators enable Secure Boot on affected devices via firmware or an Intune endpoint-security profile; test on representative hardware first, since enabling Secure Boot can affect devices with unsigned boot components or certain peripherals.</span>",
+  "DefaultValue": "Device Health Attestation reports Secure Boot as Enabled on all Intune-enrolled Windows devices",
+  "ExpectedValue": "All enrolled Windows devices report Secure Boot as enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/security/operating-system-security/system-security/secure-the-windows-10-boot-process",
+      "Text": "Secure Boot overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/deployment/windows-autopatch/monitor/secure-boot-status-report",
+      "Text": "Windows Autopatch Secure Boot Status Report"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/intune-devices-manageddevice-get",
+      "Text": "Get managedDevice (Graph)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

@@ -1,23 +1,24 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
-function Inspect-SharepointExternalUserResharing {
+Function Inspect-SharepointExternalUserResharing {
     Try {
         If ((Get-PnPTenant).SharingCapability -ne "Disabled") {
             If (-NOT (Get-PnPTenant).PreventExternalUsersFromResharing) {
-                return "Tenant PreventExternalUsersFromResharing configuration: $((Get-PnPTenant).PreventExternalUsersFromResharing)"
+                $finding.AffectedObjects = "Tenant PreventExternalUsersFromResharing configuration: $((Get-PnPTenant).PreventExternalUsersFromResharing)"
             }
-            Else {
-		
-            }
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -29,6 +30,7 @@ function Inspect-SharepointExternalUserResharing {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Return $null
     }
 }
 

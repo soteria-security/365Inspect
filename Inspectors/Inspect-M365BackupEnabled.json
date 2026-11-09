@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00350",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft 365 Backup Not Enabled for One or More Workloads",
+  "Description": "Microsoft 365 Backup provides licensed backup and restore capabilities for Exchange Online mailboxes, OneDrive accounts, and SharePoint sites (MC1311976). Organizations with Microsoft 365 Backup licenses that have not enabled protection for all applicable workloads have a backup coverage gap — content in uncovered workloads cannot be restored from backup if it is ransomware-encrypted, accidentally deleted, or corrupted. This inspector checks whether M365 Backup protection policies are active for Exchange, OneDrive, and SharePoint workloads.",
+  "Remediation": "In the Microsoft 365 admin center, navigate to Settings > Microsoft 365 Backup. Enable backup for each workload: (1) Exchange Online — add mailboxes or all users to the Exchange protection policy. (2) OneDrive — add user accounts to the OneDrive protection policy. (3) SharePoint — add sites to the SharePoint protection policy. Ensure the Microsoft 365 Backup license (or Microsoft Syntex add-on) is assigned to the tenant before enabling. Review the backup policy retention period and ensure it meets organizational RPO/RTO requirements.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; their mailboxes, OneDrive, and SharePoint content gain rapid backup and restore protection against ransomware and accidental loss.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Microsoft 365 Backup for the chosen workloads; note this is a paid, consumption-billed capability, so confirm cost and scope before enabling broadly, and it begins protecting data going forward.</span>",
+  "DefaultValue": "Microsoft 365 Backup protection policies active for Exchange, OneDrive, and SharePoint",
+  "ExpectedValue": "All three M365 Backup workloads (Exchange, OneDrive, SharePoint) have active protection policies with at least one protected item",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft 365 Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft 365 admin center",
+      "url": "https://admin.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/backup/backup-overview",
+      "Text": "Microsoft 365 Backup overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/backuprestoreroot",
+      "Text": "Backup restore root (Graph)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange,SharePoint,Tenant",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

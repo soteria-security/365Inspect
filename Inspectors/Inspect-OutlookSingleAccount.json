@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00203",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.19.09",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Outlook Mobile Single Account Configuration Not Enabled",
+  "Description": "The OutlookMobileSingleAccountEnabled parameter specifies whether Outlook for iOS or Android allows multiple accounts to sign into the managed mobile application. With this setting disabled, it is possible for data to 'leak' between accounts configured to use the same application.",
+  "Remediation": "It is recommended to discuss any changes to this configuration and determine if it is appropriate in the current state for the organization.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Depending on the configuration chosen, Outlook for iOS and Android either restricts users to a single work account or permits multiple accounts; enforcing single-account prevents adding personal accounts to the managed app.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set OutlookMobileSingleAccountEnabled to match policy; enforcing single-account stops users from adding personal accounts alongside the managed account, while the default permits multiple accounts.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -OutlookMobileSingleAccountEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
+      "Text": "Set-OrganizationConfig"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps#-outlookmobilesingleaccountenabled",
+      "Text": "Set-OrganizationConfig - OutlookMobileSingleAccountEnabled"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Roles",
+          "Control": "6.3.2",
+          "ControlName": "(L1) Ensure the ability to add personal email accounts and calendars is disabled",
+          "ControlDescription": "Outlook on the web (OWA) mailbox policies include two settings that control personal account integration in Outlook. PersonalAccountsEnabled controls whether users can add personal email accounts (e.g., Outlook.com, Gmail, Yahoo) in the new Outlook for Windows. PersonalAccountCalendarsEnabled controls whether users can connect personal Outlook.com or Google calendars in Outlook on the web. Neither setting applies to classic Outlook for Windows, Outlook for Mac, or Outlook mobile apps."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00431",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.31.07",
+    "LastModifiedDate": "2026.31.07"
+  },
+  "FindingName": "Credential Validation Attempts Using Spoofed OAuth Client Identifiers",
+  "Description": "Microsoft Entra ID accepts the client_id value submitted to the token endpoint at face value and records it on the resulting sign-in event, but it resolves the friendly application name only for applications that actually exist in the directory. An attacker submitting a fabricated client_id with the Resource Owner Password Credentials (ROPC) grant therefore produces a sign-in event that carries a populated application identifier alongside an empty application display name. The error code returned then discloses the outcome of the credential check: Proofpoint reports that AADSTS50034 is returned for an invalid username, AADSTS50126 for a valid username with an invalid password, and AADSTS700016 for a valid username and a valid password. The third case is the oracle. It confirms the password was correct while producing no successful sign-in event, so no token is issued and no detection keyed on sign-in success, on a new-device or new-location sign-in, or on impossible travel fires. Proofpoint has documented this technique in two large campaigns: UNK_pyreq2323, active from January through March 2026, distributed requests across more than 700,000 spoofed client identifiers against over one million accounts in approximately 4,000 tenants, and locked out roughly 28 percent of the users it targeted; UNK_OutFlareAZ, active from December 2025 and again from February through March 2026, used 3.7 million spoofed application identifiers against more than two million users, generating a fresh random UUIDv4 identifier for every single request. UNK_pyreq2323 randomized only the final six digits of a real Office 365 Exchange Online identifier, 00000002-0000-0ff1-ce00-000000XXXXXX, so the values an analyst sees in the log closely resemble a legitimate Microsoft first-party application. Because most spoofed identifiers were reused against only one to three accounts, correlation rules keyed on repeated activity from a single application do not surface this. This inspector hunts the sign-in logs for the pattern instead. Two limitations bound the result and neither can be resolved from within a configuration assessment. First, Microsoft Entra ID retains sign-in logs for 30 days under Entra ID P1 and P2 licensing, so activity older than the retention window is unavailable and a clean result speaks only to the last 30 days. Second, attempts against usernames that do not exist in the directory return AADSTS50034, and Proofpoint reports that those events are not written to the sign-in log at all, so the set of accounts reported here is a floor and not a ceiling. A clean result does not establish that the tenant was never targeted, only that no qualifying evidence survives inside the retention window.",
+  "Remediation": "Treat the listed accounts as targeted and confirm that each has phishing-resistant multifactor authentication enforced and no legacy authentication path available. Review the source addresses and user agents recorded in the campaign totals entry, and block the source addresses at the network edge or through a Conditional Access named location where the volume and provenance justify it. Remove the oracle tenant-wide: Microsoft documents that the Resource Owner Password Credentials flow is incompatible with multifactor authentication and that users required to use multifactor authentication are blocked instead, so enable a Conditional Access policy requiring multifactor authentication for all users across all applications (Microsoft Entra admin center > Protection > Conditional Access > '+ New policy' > 'All users' excluding a break-glass account > 'Target resources' > 'All resources (formerly All cloud apps)' > Grant > 'Require multifactor authentication' > 'Enable policy' = 'On'), deployed in report-only mode first. Scope it to all applications rather than to a named list, because a named list never matches a fabricated application identifier. Create a detection rule alerting on failed sign-ins where the application display name is empty and the application identifier resolves to no service principal, and alert separately on AADSTS700016, which on a fabricated client identifier confirms a valid password. Consider forcing a precautionary password reset for any listed account that holds a privileged directory role.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users whose credentials were confirmed valid must complete a forced password reset and reauthenticate every session on every device, and users still on password-only authentication must complete multifactor authentication registration.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators triage the affected account list as a credential compromise, force resets and revoke refresh tokens, review each account for post-compromise activity such as mailbox rules and consent grants, deploy a Conditional Access policy requiring multifactor authentication for all users across all applications (which is what makes the Resource Owner Password Credentials flow unusable) after identifying any legitimate dependency on that flow, and build a detection rule for the empty-application-name pattern. Because sign-in log retention is 30 days, this triage is time-bounded and cannot be deferred.</span>",
+  "DefaultValue": "Microsoft Entra ID records the submitted client_id on failed sign-in events without validating that the application exists, and the Resource Owner Password Credentials grant remains reachable for any password-backed account until multifactor authentication is required of that account",
+  "ExpectedValue": "No failed sign-in events within the retention window carrying an empty application display name alongside an application identifier that resolves to no service principal in the tenant",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Require MFA for All Users and All Applications' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') }; clientAppTypes = @('all') } -GrantControls @{ operator = 'OR'; builtInControls = @('mfa') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Sign-in logs",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/SignInEventsV3"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes",
+      "Text": "Microsoft Entra authentication and authorization error codes"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/signin?view=graph-rest-beta",
+      "Text": "signIn resource type (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention",
+      "Text": "Microsoft Entra data retention (sign-in logs retained 30 days under Entra ID P1 and P2)"
+    },
+    {
+      "Url": "https://www.proofpoint.com/us/blog/threat-insight/oauth-client-id-spoofing-why-fake-client-ids-are-gaining-traction-stealthy",
+      "Text": "Proofpoint: OAuth Client ID Spoofing, Why Fake Client IDs Are Gaining Traction for Stealthy Enumeration"
+    },
+    {
+      "Url": "https://www.milehighcyber.com/blog/attackers-testing-stolen-passwords-microsoft-tenant",
+      "Text": "Mile High Cyber: Attackers Are Testing Stolen Passwords Against Your Microsoft Tenant"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth-ropc",
+      "Text": "Microsoft identity platform and OAuth 2.0 Resource Owner Password Credentials"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-mfa-strength",
+      "Text": "Common Conditional Access policy: Require multifactor authentication for all users"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/home-realm-discovery-policy",
+      "Text": "Home Realm Discovery policy (AllowCloudPasswordValidation enables ROPC for federated users)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

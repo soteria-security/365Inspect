@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00287",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.27",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Application & Service Principal Ownership Risks",
+  "Description": "Owners of an application registration or service principal can add credentials, change redirect URIs, modify the requested permission set, and add or remove other owners. Owner manipulation is a documented post-consent persistence technique used by attackers who have compromised an account with sufficient privileges, and it is also a strong indicator of supply-chain risk when guest or external identities own production apps. Applications and service principals were found in the tenant whose ownership configuration introduces material risk: orphaned objects with no owners, ownership held by guest/external users, ownership held by disabled accounts, ownership chains that route through other service principals, or excessive owner counts that diffuse accountability.",
+  "Remediation": "Review each affected app/SP and assign exactly the owners required for ongoing maintenance. Remove guest/external owners unless an explicit business agreement justifies the trust relationship. Remove disabled-account owners — they cannot administer the app but the entry can be re-enabled or impersonated. Avoid using service-principal-as-owner chains for human-administered apps; document them where they exist for automation. Establish an ownership-review cadence (e.g., quarterly) and reassign orphaned apps to a named owner so the app cannot drift into a no-accountability state.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; an individual loses the ability to manage an application only if they are removed as an owner.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators assign exactly the owners needed for each application and service principal and remove guest, external, or disabled-account owners; removed owners can no longer add credentials, change redirect URIs, or alter permissions, so confirm each removal will not strand a needed maintainer.</span>",
+  "DefaultValue": "Apps and service principals owned by named, accountable internal admins; no orphaned apps; no guest/external owners",
+  "ExpectedValue": "Each app/SP has at least one internal, enabled, non-guest owner; no service-principal-as-owner chains except for documented automation use cases; ownership count proportional to documented business need (default threshold: <= 5)",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgApplicationOwnerDirectoryObjectByRef -ApplicationId <ApplicationId> -DirectoryObjectId <OwnerId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Applications > App registrations / Enterprise applications",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/application-list-owners",
+      "Text": "List owners of an application (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/serviceprincipal-list-owners",
+      "Text": "List owners of a service principal (Microsoft Graph)"
+    },
+    {
+      "Url": "https://www.inversecos.com/2021/10/how-to-backdoor-azure-applications-and.html",
+      "Text": "How to Backdoor Azure Applications and Abuse Service Principals"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/overview-application-gallery",
+      "Text": "Application registration ownership in Microsoft Entra"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

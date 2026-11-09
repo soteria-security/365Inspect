@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00466",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.10",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Privileged Role Activation Alerts Are Disabled",
+  "Description": "The role activation alert is the rule named `Notification_Admin_EndUser_Assignment` on a role's management policy. It is what the Microsoft Entra admin center presents as \"Send notifications when eligible members activate this role\", and it ships enabled with a notification level of All.\n\nA notification level of None is a deliberate change from that default. It suppresses the alert entirely: neither the default recipients, who are the administrators of the role, nor any address listed under Additional recipients receives anything when the role is activated.\n\nActivation is the moment standing privilege is created. Suppressing its alert removes the only near-real-time signal that a privileged role came into use, and leaves detection dependent on someone reading the directory audit log after the fact. An attacker who has compromised an account eligible for a privileged role benefits directly, because activation becomes silent.",
+  "Remediation": "In the Microsoft Entra admin center, go to Identity governance then Privileged Identity Management then Microsoft Entra roles, open Settings for each affected role, and on the Notification tab set the role activation alert to a notification level of All rather than None.\n\nKeep default recipients enabled so that role administrators continue to receive the alert, and add the security operations mailbox, and where the organization has one the information system security officer, under Additional recipients.\n\nTreat the roles with the widest blast radius first: Global Administrator, Privileged Role Administrator, Security Administrator, Application Administrator, and Exchange Administrator.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Re-enabling the alert restores notification mail on each activation. In a tenant where activation is frequent, route the alert to a monitored mailbox or distribution list rather than to individual administrators, so that volume does not drive the recipients to filter it away again.</span>",
+  "DefaultValue": "The role activation alert ships enabled, with notification level All and default recipients turned on",
+  "ExpectedValue": "Every role under Privileged Identity Management raises a role activation alert to a named security audience",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Identity governance > Privileged Identity Management > Microsoft Entra roles > Settings",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P2 or Microsoft Entra ID Governance",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-how-to-change-default-settings",
+      "Text": "Configure Microsoft Entra role settings in Privileged Identity Management"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/unifiedrolemanagementpolicynotificationrule?view=graph-rest-1.0",
+      "Text": "unifiedRoleManagementPolicyNotificationRule resource type"
+    },
+    {
+      "Url": "https://public.cyber.mil/stigs/downloads/",
+      "Text": "Microsoft Entra ID Security Technical Implementation Guide, V1R1"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

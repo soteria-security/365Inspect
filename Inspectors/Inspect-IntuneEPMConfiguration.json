@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00364",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.22",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Intune Endpoint Privilege Management Not Configured",
+  "Description": "Intune Endpoint Privilege Management (EPM) enforces least-privilege by allowing time-limited, policy-controlled elevation of specific processes rather than granting users permanent local administrator rights. EPM is now included in Intune Plan 2, which is being added to broad Microsoft 365 suites from mid-June 2026 (MC1304290). Organizations that previously could not access EPM due to licensing constraints now have this capability available. This inspector identifies whether EPM elevation policies exist and whether reporting or audit mode is active. Devices where users require local admin access to perform their work represent an unnecessary privilege escalation risk that EPM is designed to eliminate.",
+  "Remediation": "In the Microsoft Intune admin center, navigate to Endpoint security > Endpoint Privilege Management to review and configure EPM elevation policies. Create elevation policies for specific processes that require temporary elevation. Enable reporting mode to collect elevation request data before enforcing deny rules. Review the EPM elevation report to understand current elevation activity before shifting from audit to enforcement mode.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users without permanent local admin can request time-limited, policy-approved elevation for specific apps instead of holding standing admin rights; everyday tasks are unchanged, but elevation now goes through Endpoint Privilege Management rules.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators configure Endpoint Privilege Management elevation policies (starting in reporting mode); this removes standing local admin while allowing controlled elevation, so build rules for legitimately needed apps before enforcing.</span>",
+  "DefaultValue": "Endpoint Privilege Management not configured",
+  "ExpectedValue": "EPM elevation policies exist and reporting or enforcement mode is active",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/mem/intune/protect/epm-overview",
+      "Text": "Endpoint Privilege Management overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/mem/intune/protect/epm-policies",
+      "Text": "Configure Endpoint Privilege Management policies"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

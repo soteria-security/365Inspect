@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00034",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Device Registration Policy",
+  "Description": "Device Registration Policy exported for review. Designed to enable Bring-Your-Own-Device (BYOD) workflows, Microsoft default settings may be more permissive than necessary for many organizations.",
+  "Remediation": "Navigate to Microsoft Entra > Devices > All devices > Device settings and configure to desired values.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users notice a change only if device registration or join behavior is tightened (for example restricting who can join devices), which could add an approval or block self-registration.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the device registration policy and tighten permissive BYOD defaults as appropriate; changes affect how and whether users can register or join devices, so align with the device management strategy.</span>",
+  "DefaultValue": "Users may join devices to Microsoft Entra : All Users may register their devices with Microsoft Entra: All Require Multi-Factor Authentication to register or join devices with Microsoft Entra: False Maximum number of devices: 50",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/active-directory/devices/device-management-azure-portal#configure-device-settings",
+    "Text": "Configure device settings"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.1",
+          "ControlName": "(L2) Ensure the ability to join devices to Entra is restricted",
+          "ControlDescription": "This setting enables you to select the users who can register their devices as Microsoft Entra joined devices. The recommended state is Selected or None. Note: This setting is applicable only to Microsoft Entra join on Windows 10 or newer. This setting doesn't apply to Microsoft Entra hybrid joined devices, Microsoft Entra joined VMs in Azure, or Microsoft Entra joined devices that use Windows Autopilot self- deployment mode because these methods work in a userless context."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

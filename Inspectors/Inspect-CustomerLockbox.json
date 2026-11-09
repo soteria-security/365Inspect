@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00028",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Customer Lockbox Not Enabled",
+  "Description": "Customer Lockbox allows the organization to require approval for access requests to data within the Tenant made by Microsoft Support engineers. Enabling Customer Lockbox helps prevent accidental/illicit access to organizational data by Microsoft engineer accounts, either legitimate or compromised.",
+  "Remediation": "Mitigation of the finding can be achieved by navigating to the Microsoft M365 Admin Center > Settings > Org settings > Customer lockbox and checking the \"Require approval for all data access requests\" box. Alternatively, this feature can be enabled via the following PowerShell command: Set-OrganizationConfig -CustomerLockboxEnabled $true.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this governs Microsoft support engineers access to tenant data and changes nothing users see.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Customer Lockbox so Microsoft support data-access requests require explicit approval; designated approvers must respond to lockbox requests during support cases, adding a brief approval step before Microsoft can access content.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -CustomerLockboxEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/customer-lockbox-requests?view=o365-worldwide",
+      "Text": "Microsoft Purview Customer Lockbox"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
+      "Text": "Set-OrganizationConfig"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "1.3.6",
+          "ControlName": "(E5 L2) Ensure the customer lockbox feature is enabled",
+          "ControlDescription": "Customer Lockbox is a security feature that provides an additional layer of control and transparency to customer data in Microsoft 365. It offers an approval process for Microsoft support personnel to access organization data and creates an audited trail to meet compliance requirements."
+        }
+      ]
+    }
+  ],
+  "Service": "Tenant",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

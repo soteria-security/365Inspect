@@ -1,21 +1,60 @@
 {
-    "FindingName": "Exchange Modern Authentication is Not Enabled",
-    "Description": "Modern Authentication is an Exchange feature that allows authentication capabilities such as Multi-Factor Authentication, smart cards, and certificate-based authentication to function. It is recommended that Modern Authentication be enabled for Exchange Online in order to provide these capabilities.",
-    "Remediation": "Use the Set-OrganizationConfig PowerShell command as listed below. Multiple reference guides are linked in the References section below.",
-    "DefaultValue": "True",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "<pre><code class=\"language-powershell\">Set-OrganizationConfig -OAuth2ClientProfileEnabled $true</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00054",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Modern Authentication is Not Enabled",
+  "Description": "Modern Authentication is an Exchange feature that allows authentication capabilities such as Multi-Factor Authentication, smart cards, and certificate-based authentication to function. It is recommended that Modern Authentication be enabled for Exchange Online in order to provide these capabilities.",
+  "Remediation": "Use the Set-OrganizationConfig PowerShell commandlet as follows: 'Set-OrganizationConfig -OAuth2ClientProfileEnabled $true'. Multiple reference guides are linked in the References section below.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users gain modern authentication for Exchange, enabling MFA, certificate, and smart-card sign-in; most clients transition seamlessly, and very old clients that only support basic authentication may need updating.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable the OAuth2 client profile (modern authentication) for Exchange Online; this is a prerequisite for MFA on mail and is generally transparent, though legacy clients should be identified and updated.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -OAuth2ClientProfileEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/enable-or-disable-modern-authentication-in-exchange-online",
+      "Text": "Enable or disable modern authentication in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
+      "Text": "Set-OrganizationConfig Commandlet Reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/enable-or-disable-modern-authentication-in-exchange-online",
-            "Text": "Enable or disable modern authentication in Exchange Online"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
-            "Text": "Set-OrganizationConfig Commandlet Reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "6.5.1",
+          "ControlName": "(L1) Ensure modern authentication for Exchange Online is enabled",
+          "ControlDescription": "Modern authentication in Microsoft 365 enables authentication features like multifactor authentication (MFA) using smart cards, certificate-based authentication (CBA), and third-party SAML identity providers. When you enable modern authentication in Exchange Online, Outlook 2016 and Outlook 2013 use modern authentication to log in to Microsoft 365 mailboxes. When you disable modern authentication in Exchange Online, Outlook 2016 and Outlook 2013 use basic authentication to log in to Microsoft 365 mailboxes."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

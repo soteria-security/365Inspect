@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00389",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.13.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Conditional Access Policies Using Deprecated Custom Controls",
+  "Description": "Custom Controls in Microsoft Entra Conditional Access redirect authentication to third-party multifactor authentication providers. Microsoft is retiring Custom Controls in favor of external MFA (previously named external authentication methods), which is generally available (MC1422061). Two enforcement dates apply. Since September 2026, administrators can no longer create new Custom Controls or modify existing ones. In May 2027 Custom Controls are fully retired and unsupported, which remains ahead. Conditional Access policies that reference a Custom Control in their grant controls must be migrated to an external authentication method with the standard multifactor authentication grant before retirement, or the third-party MFA integration stops functioning.",
+  "Remediation": "Soteria recommends removing the Custom Control references from the disabled policies, or deleting the policies if they are no longer needed, so no policy depends on Custom Controls at retirement. If any policy is to be re-enabled, migrate it to an external authentication method with the standard Require multifactor authentication grant control first.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users on affected policies authenticate through the third-party provider via the external MFA flow instead of the Custom Control redirect; the sign-in experience changes and users should be notified before cutover.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators register the third-party provider as an external authentication method, update each affected Conditional Access policy to the standard MFA grant, and validate flows before the September 2026 create and modify block and the May 2027 retirement.</span>",
+  "DefaultValue": "No Custom Controls are configured; third-party MFA integrates through external MFA.",
+  "ExpectedValue": "No Conditional Access policy references a Custom Control in its grant controls.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId <PolicyId> -BodyParameter @{ grantControls = @{ operator = 'OR'; builtInControls = @('mfa'); customAuthenticationFactors = @() } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-migrate-custom-controls-external-mfa",
+      "Text": "Migrate from custom controls to external MFA in Conditional Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols",
+      "Text": "conditionalAccessGrantControls resource type"
+    },
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1422061",
+      "Text": "MC1422061: Retirement of Custom Controls in Conditional Access and migration to External MFA"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

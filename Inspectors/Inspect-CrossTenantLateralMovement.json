@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00250",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Attack Paths Through Cross Tenant Synchronization Found",
+  "Description": "In July 2024, Xintra published a blog detailing abuse of a legitimate feature of Entra ID that allows attackers to establish persitstence and lateral movement in a Microsoft 365 Tenant. There are prerequisites that must be met before the attack becomes viable. The attacker must compromise or elevate a compromised account to obtain the necessary permissions. Additionally, the Teams Administrator role also holds the permissions called out in this blog, so this is NOT limited to the built-in Global Administrator and Security Administrator roles.",
+  "Remediation": "Regular access reviews are an important part of any security program. It is recommended to regularly review members of the returned directory roles. Additionally, configuring alerting for users added to the returned roles may help to identify early stages of a possible attack.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct change from the review itself; a user or guest is affected only if a cross-tenant trust or guest access they used is removed during review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators perform regular access reviews of cross-tenant trusts and guest access to remove abusable lateral-movement paths; removing an unrecognized trust may interrupt an undocumented partner workflow, so validate before revoking.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://www.xintra.org/blog/lateral-movement-entraid-cross-tenant-synchronization",
+    "Text": "Detecting Lateral Movement in Entra ID: Cross Tenant Synchronization"
+  },
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

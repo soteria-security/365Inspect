@@ -1,21 +1,60 @@
 {
-    "FindingName": "Safe Links Not Enabled",
-    "Description": "Safe Links is a feature of O365 that enables real-time detection of malicious links in incoming Exchange emails and other Office 365 applications, such as Microsoft Teams. Safe Links is not enabled in the O365 tenant. This may be because the organization does not have the appropriate license level to use the feature, or because it has been disabled. This lowers the amount of built-in protection O365 offers the organization against phishing and other attacks.",
-    "Remediation": "Safe Links can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first guide below is a quick introduction to enabling Safe Links while the second is a detailed reference.",
-    "DefaultValue": "SafeLinks Enabled",
-    "ExpectedValue": "SafeLinks Enabled",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,Teams,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00139",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Safe Links Not Enabled",
+  "Description": "Safe Links is a feature of Microsoft 365 that enables real-time detection of malicious links in incoming Exchange emails and other Office 365 applications, such as Microsoft Teams.",
+  "Remediation": "Safe Links can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first guide below is a quick introduction to enabling Safe Links while the second is a detailed reference.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Links in email and supported Office apps are rewritten and checked at time-of-click, so users see a brief redirect and an occasional warning or block page for malicious URLs; legitimate links open normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Safe Links in the relevant policies; this is largely transparent, though confirm settings such as click-through and scanning behavior to balance protection with user experience.</span>",
+  "DefaultValue": "SafeLinks Enabled",
+  "ExpectedValue": "SafeLinks Enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Defender for Office 365 Plan 1",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/business-video/safe-links?view=o365-worldwide",
+      "Text": "Microsoft Business Videos: Safe Links"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-links?view=o365-worldwide",
+      "Text": "Microsoft Safe Links reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/business-video/safe-links?view=o365-worldwide",
-            "Text": "Microsoft Business Videos: Safe Links"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-links?view=o365-worldwide",
-            "Text": "Microsoft Safe Links reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.1",
+          "ControlName": "(E5 L2) Ensure Safe Links for Office Applications is Enabled",
+          "ControlDescription": "Enabling Safe Links policy for Office applications allows URL's that exist inside of Office documents and email applications opened by Office, Office Online and Office mobile to be processed against Defender for Office time-of-click verification and rewritten if required. Note: E5 Licensing includes a number of Built-in Protection policies. When auditing policies note which policy you are viewing, and keep in mind CIS recommendations often extend the Default or Built-in Policies provided by MS. In order to Pass the highest priority policy must match all settings recommended."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,Teams,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

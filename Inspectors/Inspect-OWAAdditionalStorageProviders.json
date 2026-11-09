@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00123",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OWA Additional Storage Providers Enabled",
+  "Description": "The AdditionalStorageProvidersAvailable parameter specifies whether to allow additional storage providers (for example, Box, Dropbox, Facebook, Google Drive, Egnyte, personal OneDrive) attachments in Outlook on the web. The default configuration allows users to connect to external storage providers and may result in compromise of organizational data. If the organization uses corporate external storage providers (Box, Google Drive, etc...), disabling this setting may have a negative impact on organizational workflows. Before taking this action, it is advised to engage with other stakeholders in the organization to determine if this configuration is appropriate.",
+  "Remediation": "Mitigation of the finding can be achieved by executing the following Powershell Command: Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -AdditionalStorageProvidersAvailable $false. Audit by verifying the value is False: Get-OwaMailboxPolicy | Format-Table Name, AdditionalStorageProvidersAvailable.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> In Outlook on the web, users can no longer attach files from third-party storage providers (such as Box, Dropbox, Google Drive, or personal OneDrive); attaching from organizational storage and the mailbox is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable additional storage providers in the OWA mailbox policy (Set-OwaMailboxPolicy -AdditionalStorageProvidersAvailable $false); communicate the change to users who attached from external storage, ensuring sanctioned storage meets their needs.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -AdditionalStorageProvidersAvailable $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-owamailboxpolicy?view=exchange-ps",
+    "Text": "Set-OwaMailboxPolicy"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "1.3.7",
+          "ControlName": "(L2) Ensure 'third-party storage services' are restricted in 'Microsoft 365 on the web'",
+          "ControlDescription": "Third-party storage can be enabled for users in Microsoft 365, allowing them to store and share documents using services such as Dropbox, alongside OneDrive and team sites. Ensure Microsoft 365 on the web third-party storage services are restricted."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "6.5.3",
+          "ControlName": "(L2) Ensure additional storage providers are restricted in Outlook on the web",
+          "ControlDescription": "This setting allows users to open certain external files while working in Outlook on the web. If allowed, keep in mind that Microsoft doesn't control the use terms or privacy policies of those third-party services. Ensure AdditionalStorageProvidersAvailable is restricted on the default OWA policy."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00114",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive Allows All File Types",
+  "Description": "Current configuration allows files of any type to be synced to OneDrive. Organizations should determine the types of files that are allowed to sync to OneDrive locations and the acceptable level of risk associated with these file types.",
+  "Remediation": "Verify that the current configuration is appropriate and meets all applicable organizational policies and regulatory requirements. Administrators may configure these options via PowerShell commands. Example: Set-PnPTenantSyncClientRestriction -ExcludedFileExtensions exe,ps1,txt",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users find that files with the blocked extensions no longer sync from their device to OneDrive and are skipped by the sync client; other files sync normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators configure blocked file extensions for OneDrive sync (SharePoint admin center or PowerShell); communicate which file types will not sync so users are not surprised when those files are skipped.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "PnP.PowerShell - Set-PnPTenantSyncClientRestriction -ExcludedFileExtensions 'exe;ps1;dll'\nMicrosoft.Online.SharePoint.PowerShell - Set-SPOTenantSyncClientRestriction -ExcludedFileExtensions 'exe;ps1;dll'",
+  "PowerShellModule": "PnP.PowerShell, Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "SharePoint Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-US/sharepoint/block-file-types?WT.mc_id=365AdminCSH_spo",
+      "Text": "Block syncing of specific file types"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenantsyncclientrestriction?view=sharepoint-ps",
+      "Text": "Set-SPOTenantSyncClientRestriction"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00453",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Labelled Cloud Security Groups Contain Guest Members",
+  "Description": "Microsoft Entra ID extends sensitivity labels, published in the Microsoft Purview portal and scoped to Groups & Sites, from Microsoft 365 groups to cloud security groups. The same labels apply with no separate label configuration. [^1]\n\nTwo properties make this a posture question rather than a feature. Microsoft documents that for cloud security groups a label is **immutable once set**: \"Labels are immutable once applied. You can't change or remove labels.\" And the capability requires at least one active Microsoft Entra ID P1 licence in the organization. [^1] [^2]\n\nThe protection a label carries on a security group is narrow and specific, and this finding claims nothing beyond it. Microsoft documents two enforced behaviours: a label policy can block guest members, and a child group nested under a labelled parent must carry a label at least as restrictive as the parent's. No encryption, content marking, or site-level effect applies to a security group from this assignment. [^1]\n\nThe validation that enforces the guest policy is not continuous. Microsoft states that \"Current validation processes apply only on group creation or when a label is first assigned\", and warns that if a label policy is later changed to block guests, \"guests already in those groups remain until an owner or admin removes them\". That gap is the one condition this inspector tests for: a labelled cloud security group whose current membership contains guests. [^1]\n\n**Group types excluded from assessment.** Microsoft documents that labels are not supported on security groups synced from on-premises Active Directory, Exchange-managed security groups, security groups with dynamic membership, or mail-enabled security groups and distribution lists. This inspector suppresses all four rather than reporting them as gaps. [^1]\n\n**Read path.** Group membership and `assignedLabels` are read through raw Microsoft Graph rather than the PowerShell SDK. Microsoft documents a known issue where \"the `assignedLabels` property might not be populated when you query a group through PowerShell\", which would make a real empty state indistinguishable from a failed read. [^1]\n\n**Preview.** This capability is in preview. Microsoft states that \"Certain behaviors, including the ability to change labels once they're set and enforcement for high-privilege roles, might change before general availability.\" [^1]\n\nGuest members in a labelled cloud security group are the drift condition Microsoft's own validation model permits. Because validation runs at group creation and at first label assignment rather than continuously, a guest present before the label was applied, or added by a principal that bypasses enforcement, remains a member without contradicting the label's policy at any enforcement point.\n\nThis matters more for a security group than for a collaboration group. Microsoft describes security groups as \"authorization primitives, which are security principals that Microsoft Entra ID and downstream access control systems evaluate for membership\", used directly in Conditional Access scoping, application access, and resource permissions. A guest inside one inherits that entitlement bundle. [^1]",
+  "Remediation": "For each affected group, establish whether the guest members are intended. Where they are not, remove them from the group.\n\nWhere the guests are intended and the label's policy blocks guest access, the label is wrong for this group rather than the membership being wrong. Because the label cannot be changed or removed, the remediation is group replacement: create a new cloud security group with the correct label, re-add the members, repoint anything that references the old group, and then delete the original. [^1]\n\nDo not attempt to resolve the conflict by weakening the label's policy in Microsoft Purview. Microsoft warns against this directly, noting that a policy change applies to new checks but does not alter existing group membership, and advises avoiding changes to a label's policy once it is in use on security groups. [^1]\n\n**The real limit on this control is who bypasses it.** Microsoft documents that during preview the following can bypass label policy enforcement when adding members, which means the guest-blocking behaviour is not a hard boundary: [^1]\n\n- **Admin roles (11):** Global Administrator, User Administrator, Groups Administrator, Directory Writers, Exchange Administrator, SharePoint Administrator, SharePoint Advanced Management Administrator, Teams Administrator, Yammer Administrator, Helpdesk Administrator, Service Support Administrator.\n- **Application permissions (4):** `Group.ReadWrite.All`, `Directory.ReadWrite.All`, `Directory.ReadWriteAdvanced.All`, `GroupMember.ReadWrite.All`.\n\nInventory which principals hold those roles and which applications hold those permissions, because they define the population that can place a guest into a labelled group regardless of the label.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Removing a guest from a labelled group removes whatever access that group grants them. Confirm what the group entitles before removing members, because security groups are used directly in access control decisions.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Removing guest members is immediate and reversible only by re-adding, which the label policy may now block. The label itself cannot be removed, so the group cannot be relaxed to accommodate the guests.</span>",
+  "DefaultValue": "Sensitivity labels are not applied to cloud security groups until EnableMIPLabels is set on the Group.Security directory setting and a label is assigned",
+  "ExpectedValue": "Labelled cloud security groups contain no guest members, and label enforcement is enabled on the Group.Security directory setting",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'Group.Read.All','GroupMember.Read.All'\n\nInvoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/groups?$select=id,displayName,securityEnabled,mailEnabled,groupTypes,assignedLabels'\n\nInvoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/groups/<groupId>/members/microsoft.graph.user?$select=userPrincipalName,userType'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Groups > All groups",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Group",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/users/groups-sensitivity-labels",
+      "Text": "Assign sensitivity labels to Microsoft Entra security groups (preview)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/group?view=graph-rest-1.0",
+      "Text": "group resource type: assignedLabels (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/users/groups-settings-cmdlets",
+      "Text": "Configure group settings using PowerShell (Microsoft Entra ID)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

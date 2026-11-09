@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00464",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.21",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Events Attendance Reporting Is More Permissive Than Teams Meetings",
+  "Description": "Teams Events carries its own attendance and engagement reporting control, separate from the equivalent control on the Teams meeting policy. Where an organization has deliberately restricted meeting attendance reporting, the events setting does not inherit that decision, and nothing surfaces the gap. [^1] [^2]\n\nThe two policies do not share a value set, so this inspector maps them onto a common permissiveness scale rather than comparing strings. Meeting `Disabled` is equivalent to events `ForceDisabled`, both meaning organizers cannot view or download the report. Events `Disabled` means off but organizers can turn it on, and has no meeting-policy equivalent, sitting between the two. Comparing the strings directly would invert the finding. [^2] [^3]\n\nEach reported policy shows the events value, the meeting value, the effect of each in plain terms, and which meeting policy it was compared against. Where no meeting policy shares the events policy identity, the comparison is made against the global meeting policy, since that is what an unmatched events policy inherits for meetings.\n\nThis is reported as an inconsistency rather than a defect. Either value may be correct on its own; what the finding says is that the two were probably not decided together. The likely cause is simply that the events control shipped later than the meeting control, so an older deliberate decision about meetings was never revisited for events.\n\nMicrosoft documents the Teams events policy as still in preview, and effective April 1, 2026 some capabilities previously limited to Teams Premium are included with Teams Enterprise, so confirm the tenant entitlement before relying on any option here. [^1] [^4]",
+  "Remediation": "Decide whether the divergence is intended. Events are frequently external-facing or training-related, where attendance reporting has a legitimate business purpose that internal meetings do not, so alignment is not automatically the right answer.\n\nWhere the divergence is unintended, set the events policy to the value that matches the meeting policy's effect: `ForceDisabled` where meetings are `Disabled`, or `Enabled` where meetings are `Enabled`. Map by effect rather than by value name, since the two value sets differ.\n\nWhere the divergence is intended, record the reason and the owner so the next assessment can distinguish a decision from an oversight.\n\nUse `InfoShownInReportMode` where the requirement is to keep reporting but reduce what it exposes about individuals. It is the documented identity-level privacy lever and is present on both policies. Do not set `AllowTrackingInReport` by script: Microsoft types it as Boolean and marks it reserved for internal use while the conceptual guidance prescribes a string, so it is reported read-only here.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Attendance and engagement data is collected more readily for events than for meetings. Participants in an event may be recorded in circumstances where the same people in a meeting would not be.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators either align the events value with the meeting value or record why the two differ. Either way it is a single policy write per events policy and is trivially reversible.</span>",
+  "DefaultValue": "Enabled on both policies, meaning reporting is on and organizers can turn it off for their own meeting or event.",
+  "ExpectedValue": "Teams Events attendance and engagement reporting is no more permissive than the equivalent Teams Meetings setting, or the divergence is a recorded decision.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsEventsPolicy -Identity Global -AllowEngagementReport ForceDisabled",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center > Meetings > Events policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamseventspolicy",
+      "Text": "Set-CsTeamsEventsPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy",
+      "Text": "Set-CsTeamsMeetingPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/get-csteamseventspolicy",
+      "Text": "Get-CsTeamsEventsPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/teams-analytics-and-reports/meeting-attendance-report",
+      "Text": "Meeting attendance report in Microsoft Teams"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

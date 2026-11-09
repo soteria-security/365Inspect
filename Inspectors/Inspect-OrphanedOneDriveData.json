@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00367",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.29",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive Sites Retaining Data Without an Active Owner",
+  "Description": "Microsoft 365 retains a user's OneDrive for Business site after the owning account loses access, and cleanup behavior depends on the cause. When a user is deleted from Microsoft Entra ID, the OneDrive is retained for the tenant's orphaned-OneDrive retention period (default 30 days, configurable 30-3650) and then removed. When an account is only disabled or unlicensed, no cleanup timer starts and the OneDrive and all of its data are retained indefinitely under no active owner. Residual OneDrive data with no accountable owner is a data-minimization and governance exposure: it may hold sensitive or regulated content, it falls outside the former owner's access reviews, and disabled or unlicensed cases can persist for years. This inspector identifies OneDrive sites that still hold data (current storage greater than 0) whose owner is deleted, disabled, or unlicensed, and reports the reason and amount of data retained for each.",
+  "Remediation": "For each identified OneDrive, determine whether the data must be preserved. To preserve it, reassign the site to an active, licensed custodian (grant a data owner site-collection administrator rights and transfer or migrate the content) and/or apply a Microsoft Purview retention policy or label with documented justification. To dispose of it, remove the OneDrive in line with your data-retention policy. For deleted users, configure an appropriate orphaned-OneDrive retention period in the SharePoint admin center or with Set-SPOTenant -OrphanedPersonalSitesRetentionPeriod. For disabled or unlicensed accounts no automatic cleanup occurs, so build OneDrive reassignment or removal into the offboarding process to avoid data persisting under inactive accounts indefinitely.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact for active users; this concerns OneDrive data left behind by deleted, disabled, or unlicensed owners, which active users do not access.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators reassign the orphaned OneDrive to an active custodian, apply a retention policy, or dispose of it per data-retention policy; coordinate with data owners and legal before deleting, as the site may hold needed or regulated content.</span>",
+  "DefaultValue": "Deleted-user OneDrives are retained for the orphaned-OneDrive retention period (default 30 days); disabled or unlicensed-user OneDrives are retained indefinitely.",
+  "ExpectedValue": "OneDrive data is reassigned to an active owner, retained under policy with documented justification, or purged when the owner is deactivated; no data persists under a deleted, disabled, or unlicensed account without governance.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -OrphanedPersonalSitesRetentionPeriod <Days>\nPnP.PowerShell - Set-PnPTenant -OrphanedPersonalSitesRetentionPeriod <Days>",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "SharePoint admin center",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "OneDrive Site",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/retention-and-deletion",
+      "Text": "OneDrive retention and deletion"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/set-retention",
+      "Text": "Set the OneDrive retention for deleted users"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/unlicensed-onedrive-accounts",
+      "Text": "Manage unlicensed OneDrive user accounts"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "MEDIUM"
+}

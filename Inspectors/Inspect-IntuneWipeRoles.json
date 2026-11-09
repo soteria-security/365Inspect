@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00279",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.18.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users and Roles with Intune Device Wipe Permissions Identified",
+  "Description": "This control was not assessed. The tenant is not licensed for Microsoft Intune Plan 1, so the setting was never read, and the description that follows explains the control rather than this tenant's configuration. This is an entitlement fact rather than a misconfiguration, and it is reported so the absence of a result is not mistaken for a clean estate.\n\nOne or more principals (users, service principals, or groups) have been granted Intune role assignments that include destructive device management permissions, including the ability to remotely wipe, retire, or delete managed devices and their data. These permissions — when abused by a malicious insider, a compromised administrative account, or an attacker who has escalated privilege — can result in the permanent, irrecoverable erasure of data across every managed endpoint in scope.\n\nThe real-world risk of this exposure was demonstrated on **March 11, 2026**, when **Stryker Corporation**, a global medical technology company, suffered a destructive cyberattack attributed to **Handala**, an Iranian state-linked hacktivist group. Attackers gained access using administrative accounts and deployed wiper malware that permanently erased data from Intune-managed devices — including corporate workstations and mobile devices enrolled in Stryker's MDM environment — across operations in Ireland, Europe, Asia, and the United States. The attack rendered critical systems unrecoverable, halted manufacturing and engineering operations, and affected over 5,500 employees at the Cork headquarters alone, causing severe disruption to global medical device supply chains.\n\nThis inspector enumerates all principals holding the following Intune permissions, which collectively represent the destructive capability exercised in attacks of this nature:\n\n- `Microsoft.Intune_RemoteTasks_WipeClient`\n- `Microsoft.Intune_RemoteTasks_Wipe`\n- `Microsoft.Intune_RemoteTasks_RetireClient`\n- `Microsoft.Intune_RemoteTasks_Retire`\n- `Microsoft.Intune_RemoteTasks_CleanWindowsDevice`\n- `Microsoft.Intune_ManagedDevices_Delete`\n\nExposure is assessed across both custom and built-in Intune roles, as well as high-privileged Entra ID roles (**Global Administrator**, **Intune Administrator**, **Cloud Device Administrator**) that carry implicit full Intune control. Where applicable, Privileged Identity Management (PIM) eligible assignments are included, as eligible principals can self-activate these permissions without further approval depending on PIM policy configuration.",
+  "Remediation": "Evaluate the business case for acquiring Microsoft Intune Plan 1 licensing to enable Intune role assignment review for destructive device management permissions, then re-run this inspector.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; this reduces who can remotely wipe or retire devices, lowering the chance of an erroneous or malicious wipe affecting a user device.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators remove or scope Intune role assignments that include device-wipe and retire permissions; validate each principal business need and apply scope tags, retaining the capability only for accountable, secured admin identities.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune, Microsoft Entra",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    },
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Intune Plan 1",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://cybersecuritynews.com/stryker-cyber-attack/",
+      "Text": "Stryker Cyber Attack - Handala Wiper Malware Erases Data from Intune-Managed Devices (March 2026)"
+    },
+    {
+      "Url": "https://www.stryker.com/us/en/about/news/2026/a-message-to-our-customers-03-2026.html",
+      "Text": "A Message to Our Customers - Stryker Corporation (March 2026)"
+    },
+    {
+      "Url": "https://zeron.one/stryker-cyberattack-2026-handala-wiper-attack/",
+      "Text": "Stryker Cyberattack 2026 - Handala Wiper Attack Analysis"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/role-based-access-control",
+      "Text": "Role-based access control (RBAC) with Microsoft Intune"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/fundamentals/assign-role",
+      "Text": "Assign a role to an Intune user - Microsoft Learn"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/remote-actions/devices-wipe",
+      "Text": "Remove devices by using wipe, retire, or manually unenrolling the device"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/id-governance/privileged-identity-management/pim-configure",
+      "Text": "Configure Privileged Identity Management - Microsoft Entra"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

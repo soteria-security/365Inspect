@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00353",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune-Enrolled macOS Devices Running macOS 13 — Teams Desktop Blocking Mid-July 2026",
+  "Description": "Microsoft Teams desktop stopped receiving updates on macOS 13 (Ventura) in May 2026 and has displayed a blocking screen preventing Teams access since mid-July 2026 (MC1308857). There is no admin override — devices must be upgraded to macOS 14 (Sonoma) or later to retain Teams desktop access. Users on blocked devices must fall back to Teams web, which lacks some desktop-only features. This inspector queries Intune-enrolled macOS devices running macOS 13 and surfaces them with a countdown to the blocking deadline.",
+  "Remediation": "For each device identified: (1) Notify the device user that Teams desktop has been blocked on macOS 13 since mid-July 2026 and coordinate an OS upgrade immediately. (2) Deploy macOS 14 (Sonoma) or later via Intune or the organization's device management workflow. (3) Verify upgrade completion via the Intune device inventory before the deadline. If users cannot upgrade (e.g., hardware incompatible with macOS 14), provision access to Teams web (teams.microsoft.com) as a temporary replacement. Note: macOS 12 and earlier are also at risk of Teams compatibility loss — review all macOS versions below 14.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Users on macOS 13 (Ventura) will lose Teams desktop access on July 15, 2026 unless their device is upgraded; they would otherwise have to use Teams on the web until the OS is updated.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators identify macOS 13 devices, coordinate upgrades to macOS 14 or later, and deploy via Intune as a priority; the July 15, 2026 blocking date has passed, so affected users have already lost Teams desktop. For devices that cannot upgrade, plan Teams web access or hardware replacement.</span>",
+  "DefaultValue": "All macOS devices enrolled in Intune running macOS 14 (Sonoma) or later",
+  "ExpectedValue": "Zero enrolled macOS devices running macOS 13 or earlier",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/teams-client-update",
+      "Text": "Teams client update and maintenance"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/intune-devices-manageddevice-list",
+      "Text": "List managedDevices (Graph)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

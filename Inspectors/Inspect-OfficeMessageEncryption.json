@@ -1,17 +1,39 @@
 {
-    "FindingName": "Office Message Encryption is Not Enabled",
-    "Description": "Messages the organization sends using Exchange email may contain confidential information such as employee names, internal IT or security information, and other data vital to the organization's continued operations. If a suitably positioned adversary were to intercept or otherwise obtain the organization's email messages, they may be able to read this sensitive information as O365 emails are not cryptographically secured by default. O365 Message Encryption provides the ability to encrypt email sent through the organization's O365 instance and share encrypted email with any user that is emailed.",
-    "Remediation": "Enabling Office Message Encryption can be a significant process that entails enabling the technology, determining which cryptographic key management strategy will be used, and enabling Exchange mail transport rules that will automatically encrypt the organization's email. For many organizations, this process can be simplified by using Microsoft's default cryptographic key management scheme; however, this is a decision that can only be made by someone with contextual knowledge of the organization's constraints. Please follow the detailed guide linked in the References section for more information.",
-    "DefaultValue": "None",
-    "ExpectedValue": "True",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/set-up-new-message-encryption-capabilities?view=o365-worldwide",
-            "Text": "Set up new Message Encryption capabilities"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00113",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Office Message Encryption is Not Enabled",
+  "Description": "Messages the organization sends using Exchange email may contain confidential information such as employee names, internal IT or security information, and other data vital to the organization's continued operations. If a suitably positioned adversary were to intercept or otherwise obtain the organization's email messages, they may be able to read this sensitive information as Microsoft 365 emails are not cryptographically secured by default. Microsoft 365 Message Encryption provides the ability to encrypt email sent through the organization's Microsoft 365 instance and share encrypted email with any user that is emailed.",
+  "Remediation": "Enabling Office Message Encryption can be a significant process that entails enabling the technology, determining which cryptographic key management strategy will be used, and enabling Exchange mail transport rules that will automatically encrypt the organization's email. For many organizations, this process can be simplified by using Microsoft's default cryptographic key management scheme; however, this is a decision that can only be made by someone with contextual knowledge of the organization's constraints. Please follow the detailed guide linked in the References section for more information.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can send encrypted, rights-protected email, and messages matching encryption rules are automatically protected; external recipients of protected mail may need to authenticate or use a one-time passcode to read it.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable Office Message Encryption, choose a key-management approach, and add transport rules to auto-encrypt qualifying mail; pilot the rules to confirm legitimate mail is not over-encrypted and recipients can open protected messages.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-IRMConfiguration -AzureRMSLicensingEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/set-up-new-message-encryption-capabilities?view=o365-worldwide",
+    "Text": "Set up new Message Encryption capabilities"
+  },
+  "Frameworks": [],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

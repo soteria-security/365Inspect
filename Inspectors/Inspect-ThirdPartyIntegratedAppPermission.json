@@ -1,21 +1,68 @@
 {
-    "FindingName": "Third-Party Applications Allowed",
-    "Description": "Third-party integrated applications are allowed to run in the organization's Office 365 environment if a user authorizes them to do so. This configuration is considered insecure because a user may grant permissions to a malicious application without fully understanding the security implications. A user who installs a malicious third-party application is in effect compromised. Additionally, there are documented cases of a malicious actor gaining access to sensitive information by enticing a user to allow a third-party integrated application to run within their O365 Tenant.",
-    "Remediation": "In the Office 365 administration center, navigate to the Org Settings page, then select Services &rarr; User Consent to Apps and turn user consent off.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Tenant,AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00166",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Third-Party Applications Allowed",
+  "Description": "Third-party integrated applications are allowed to run in the organization's Microsoft 365 environment if a user authorizes them to do so. This configuration is considered insecure because a user may grant permissions to a malicious application without fully understanding the security implications. A user who installs a malicious third-party application is in effect compromised. Additionally, there are documented cases of a malicious actor gaining access to sensitive information by enticing a user to allow a third-party integrated application to run within their Microsoft 365 Tenant.",
+  "Remediation": "No remediation is required. Soteria recommends periodically reviewing the admin consent workflow and the consent requests it processes to confirm it continues to meet organizational policy.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> When users try to authorize a third-party integrated application, they can no longer grant it access themselves and must request administrator approval, so some app integrations pause for review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators turn off user consent to apps in Org Settings (or assign a hardened consent policy) and route requests through the admin consent workflow; this closes a common illicit-consent path while adding an approval step for legitimate apps.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{ PermissionGrantPoliciesAssigned = @() }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/misc/user-consent?view=o365-worldwide",
+      "Text": "Managing user consent to apps in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-illicit-consent-grants",
+      "Text": "Detect and Remediate Illicit Content Grants"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/admin/misc/user-consent?view=o365-worldwide",
-            "Text": "Managing user consent to apps in Microsoft 365"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.1",
+          "ControlName": "(L2) Ensure user consent to apps accessing company data on their behalf is not allowed",
+          "ControlDescription": "Control when end users and group owners are allowed to grant consent to applications, and when they will be required to request administrator review and approval. Allowing users to grant apps access to data helps them acquire useful applications and be productive but can represent a risk in some situations if it's not monitored and controlled carefully."
         },
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/Inspect-and-remediate-illicit-consent-grants?view=o365-worldwide",
-            "Text": "Detect and Remediate Illicit Content Grants"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.2",
+          "ControlName": "(L1) Ensure the admin consent workflow is enabled",
+          "ControlDescription": "The admin consent workflow gives admins a secure way to grant access to applications that require admin approval. When a user tries to access an application but is unable to provide consent, they can send a request for admin approval. The request is sent via email to admins who have been designated as reviewers. A reviewer takes action on the request, and the user is notified of the action."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
 }

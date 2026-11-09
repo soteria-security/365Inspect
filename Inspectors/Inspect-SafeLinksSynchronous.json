@@ -1,17 +1,54 @@
 {
-    "FindingName": "Safe Links Does Not Flag Links in Real Time",
-    "Description": "Safe Links is an Office 365 feature that enables the detection of suspicious links used in attacks delivered via Exchange Email and Teams, such as phishing attacks. ATP Safe Links can be configured to flag dangerous links in email and guarantee that the email will not be delivered until the Safe Links scanning is complete. This is the ideal Safe Links setting. However, this setting is currently disabled, which means it is possible for emails to be delivered before Safe Links protections have been applied. It is also possible that this inspector finding was generated because ATP Safe Links is not enabled or the organization does not have an appropriate O365 license tier to use ATP Safe Links features, in which case the remediation described below would not apply.",
-    "Remediation": "Use the Set-SafeLinksPolicy function in the Exchange Online PowerShell module as follows: Set-SafeLinksPolicy -DeliverMessageAfterScan $false.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,Teams,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00141",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Safe Links Does Not Flag Links in Real Time",
+  "Description": "Safe Links is an Office 365 feature that enables the detection of suspicious links used in attacks delivered via Exchange Email and Teams, such as phishing attacks. When DeliverMessageAfterScan is set to true (the Microsoft default), email is held until Safe Links scanning is complete and messages containing malicious links are not delivered. The built-in protection policy (a Microsoft-managed baseline that cannot be modified or disabled by tenant administrators) is excluded from this check; only admin-configured custom policies are evaluated.",
+  "Remediation": "Use the Set-SafeLinksPolicy function in the Exchange Online PowerShell module as follows: Set-SafeLinksPolicy -DeliverMessageAfterScan $false.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Messages are held until link scanning completes before delivery, so users may notice a brief delay in receiving some emails, in exchange for links being fully scanned before the message arrives.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable synchronous scanning (Set-SafeLinksPolicy -DeliverMessageAfterScan $false); this ensures links are scanned before delivery at the cost of slight delivery latency, so weigh against user expectations.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-SafeLinksPolicy -Identity 'Policy Name' -DeliverMessageAfterScan $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-safelinkspolicy?view=exchange-ps",
+    "Text": "Set-SafeLinksPolicy Reference"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-safelinkspolicy?view=exchange-ps",
-            "Text": "Set-SafeLinksPolicy Reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.1",
+          "ControlName": "(E5 L2) Ensure Safe Links for Office Applications is Enabled",
+          "ControlDescription": "Enabling Safe Links policy for Office applications allows URL's that exist inside of Office documents and email applications opened by Office, Office Online and Office mobile to be processed against Defender for Office time-of-click verification and rewritten if required. Note: E5 Licensing includes a number of Built-in Protection policies. When auditing policies note which policy you are viewing, and keep in mind CIS recommendations often extend the Default or Built-in Policies provided by MS. In order to Pass the highest priority policy must match all settings recommended."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,Teams,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

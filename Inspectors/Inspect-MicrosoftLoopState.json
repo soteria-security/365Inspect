@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00178",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.03.05",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Loop Enabled",
+  "Description": "Microsoft Loop is a collaborative tool that allows real-time editing and collaboration on a number of items, called Loop components, amongst users. These components are currently available in Outlook, Outlook Online (formerly Outlook Web App), Microsoft Teams, Word Online, and Microsoft Whiteboard. On release, the Loop application is comprised of three elements: Loop Components (lists, tables, paragraphs, and task lists), Loop Pages (OneNote pages with added extensibility), and Loop Workspaces (Collaborative Workspaces). Microsoft Loop leverages the policies and configurations of the various services and applications it integrates with. As such, an overly permissive configuration in these services, coupled with the 'on by default' configuration of Loop, it is recommended to review all available options before promoting the use of Loop to users.",
+  "Remediation": "Determine if the current configuration is appropriate for the organization. If desired, mitigation of the finding can be achieved by disabling Microsoft Loop through a combination of Cloud App Policies and SharePoint PowerShell commands.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If Microsoft Loop is disabled, users lose access to Loop components and real-time Loop collaboration in supported apps; if left enabled, there is no change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators decide whether Loop is appropriate and, if not, disable it via cloud app policy and SharePoint PowerShell; communicate the change, since disabling removes a collaboration capability some users may already use.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -IsLoopEnabled $false\nPnP.PowerShell - Set-PnPTenant -IsLoopEnabled $false",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Microsoft 365 Apps admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft 365 Apps admin center",
+      "url": "https://config.office.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/microsoft-365-blog/learn-how-to-enable-the-microsoft-loop-app-now-in-public-preview/ba-p/3769013",
+      "Text": "Learn how to enable the Microsoft Loop app, now in Public Preview"
+    },
+    {
+      "Url": "https://support.microsoft.com/en-us/office/get-started-with-microsoft-loop-9f4d8d4f-dfc6-4518-9ef6-069408c21f0c",
+      "Text": "Get started with Microsoft Loop"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/manage-loop-components",
+      "Text": "Manage Loop experiences (Loop app and Loop components) in SharePoint"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/loop-components-in-teams",
+      "Text": "Overview of Loop components in Teams"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange,SharePoint,Teams,Tenant",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00460",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Device-Scoped Data Loss Prevention Policy Exists to Restrict Windows Recall",
+  "Description": "Windows Recall saves periodic snapshots of the screen on Copilot+ PCs. Microsoft Purview endpoint data loss prevention can remove sensitive content from those snapshots, and this inspector reports whether that restriction exists and whether it enforces.\n\nEnforcement takes two independently configured halves, and either one alone does nothing:\n\n| Half | Where | What it does | Assessed by |\n|---|---|---|---|\n| Device | Intune, `SetDataLossPreventionProvider` CSP | Tells Recall to call a data loss prevention provider | `Inspect-WindowsRecallGovernance` |\n| Tenant | Purview, Recall endpoint restriction | Tells the provider what to remove, and whether to remove or merely log | This inspector |\n\nMicrosoft states that Purview is currently the only supported provider for Recall. [^1] A Block-mode restriction with no provider named on the device enforces nothing, and a provider named on the device with no restriction authored in Purview also enforces nothing. Read both findings together.\n\n**Audit only blocks nothing.** Microsoft is explicit: with Audit only \"the user doesn't see any notification when a snapshot is taken that contains sensitive information. However, the event is logged in the DLP reports.\" Only Block causes the sensitive content to be excluded from the snapshot. [^1] A restriction sitting in Audit produces reporting that is easily mistaken for enforcement, which is why it is reported as a gap rather than as partial credit.\n\n**How the restriction is identified, and the limit on that.** Microsoft does not publish the serialized `Setting` name for the Recall restriction. The `Set-DlpComplianceRule` parameter reference enumerates the `EndpointDlpRestrictions` vocabulary as `Print`, `CopyPaste`, `ScreenCapture`, `RemovableMedia`, `NetworkShare`, and `UnallowedApps`, and does not list Recall. [^2] The endpoint settings reference does not mention Recall at all. [^3] The Recall article documents only the portal label, **Restrict content in Windows Recall**. [^1]\n\nThis inspector therefore matches the `Setting` name against the pattern `recall` at runtime rather than against a literal string, and reports the **full observed restriction vocabulary** in every result. A tenant carrying the restriction under a name that does not contain \"recall\" would be reported as having none, so the vocabulary list is the check on that: if it contains an unfamiliar setting name, inspect it before accepting the verdict.\n\n**Coverage boundary.** The restriction filters only what Purview can classify. Microsoft lists the supported surfaces as sensitivity-labelled Teams channels and meeting chats, files opened with the Microsoft 365 Copilot App in Microsoft Edge for Business, labelled Outlook email, locally stored labelled or classified files, and cloud files opened in the Office desktop apps. [^1] Content outside those paths is not filtered regardless of its sensitivity, and that is a design boundary rather than a misconfiguration.\n\n**Client version floors apply.** Enforcement depends on minimum versions of the anti-malware client, Teams, the Office desktop apps, and Microsoft Edge for Business, any of which silently reduces coverage when unmet. [^1] Microsoft also publishes a Windows build prerequisite as \"Windows build greater than 262100.67225\", quoted here verbatim. That string does not correspond to any Windows build and is not usable as a threshold; the supportable floor is Windows 11 version 24H2 with KB5065789 [10.0.26100.6725], from the CSP reference. [^4]\n\nThis is a broader gap than Recall. Endpoint data loss prevention is not deployed here at all, so no activity on any managed device is restricted: not printing, not copying to removable media, not uploading to an unsanctioned service, and not Recall.\n\nRecall is reported at Low severity in this context deliberately. Standing up endpoint data loss prevention is a substantial programme involving licensing, device onboarding, classification design, and a tuning period, and Recall is one restriction among many that would follow from it. Treating Recall as the driver for that programme would misrepresent the effort, and treating this as a Medium Recall finding would imply a remediation that is far smaller than the real one.\n\nTwo things make this less acute than it appears. Recall requires Copilot+ hardware, so an estate without such devices has no live exposure on this specific path today. And Recall can be disabled entirely through Intune with a single policy, independently of Purview, which is a far cheaper control than deploying endpoint data loss prevention.",
+  "Remediation": "Handle the Recall question first and separately, because it does not depend on Purview.\n\n**Disable Recall through Intune** if it has no business case. Set `AllowRecallEnablement` to `0` and `DisableAIDataAnalysis` to `1` in a settings-catalog policy assigned to the Windows device population. This removes the capability and deletes any existing snapshots, works on Windows Pro as well as Enterprise and Education, and needs no Purview licensing or deployment. This is the correct answer for most organisations that reach this finding.\n\n**Then consider endpoint data loss prevention on its own merits.** If the organisation wants device-level data protection generally, scope that as its own initiative: confirm licensing, onboard devices to endpoint data loss prevention, design the classification, and run in audit before enforcing. Recall becomes one restriction available within it rather than the reason for it.\n\nDo not stand up endpoint data loss prevention solely to restrict Recall. Disabling Recall achieves a stronger outcome for a fraction of the effort, and the Purview path requires Recall to be switched on to apply at all.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> None from the current state. Any future endpoint data loss prevention deployment is a significant change to user experience across many activities and needs its own communication plan.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Deploying endpoint data loss prevention is a project, not a setting. It requires the appropriate licensing, device onboarding, sensitive information type or label design, and a tuning period in audit before anything is enforced.</span>",
+  "DefaultValue": "No Recall restriction is created until an administrator authors one; endpoint data loss prevention does not extend to Recall snapshots automatically",
+  "ExpectedValue": "A Recall endpoint restriction set to Block, in an enabled rule, in a policy running in Enable mode, paired with the SetDataLossPreventionProvider CSP node on the device",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-IPPSSession\n\nGet-DlpCompliancePolicy | Format-Table Name, Mode, Enabled, Workload, EndpointDlpLocation\n\nGet-DlpComplianceRule | Select-Object Name, Policy, @{n='EndpointRestrictions';e={ @($_.EndpointDlpRestrictions).Count }}",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Solutions > Data Loss Prevention > Policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview portal",
+      "url": "https://purview.microsoft.com/"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Purview Data Loss Prevention",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "DLP Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/dlp-recall-get-started",
+      "Text": "Get started with data loss prevention protections for Recall"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-dlpcompliancerule",
+      "Text": "Set-DlpComplianceRule (ExchangePowerShell)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/dlp-configure-endpoint-settings",
+      "Text": "Configure endpoint DLP settings"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai",
+      "Text": "WindowsAI Policy CSP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/endpoint-dlp-learn-about",
+      "Text": "Learn about Endpoint data loss prevention"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "HIGH"
+}

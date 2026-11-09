@@ -55,18 +55,18 @@ function Test-Assertion {
 
 # Every template the tool can render with. Add to this list rather than creating a
 # second checker if a new branded template appears.
-$templates = @(Get-ChildItem -Path $Root -Filter '*SoteriaTemplate.html' -File -ErrorAction SilentlyContinue)
+$templates = @(Get-ChildItem -Path $Root -Filter '*Template.html' -File -ErrorAction SilentlyContinue)
 $nested = Join-Path $Root 'dotnet\ADInspect\Resources\templates'
 if (Test-Path $nested) {
-    $templates += @(Get-ChildItem -Path $nested -Filter '*SoteriaTemplate.html' -File)
+    $templates += @(Get-ChildItem -Path $nested -Filter '*Template.html' -File)
 }
 $nested2 = Join-Path $Root 'analyzer\templates'
 if (Test-Path $nested2) {
-    $templates += @(Get-ChildItem -Path $nested2 -Filter '*SoteriaTemplate.html' -File)
+    $templates += @(Get-ChildItem -Path $nested2 -Filter '*Template.html' -File)
 }
 
 if (-not $templates) {
-    Write-Host 'No *SoteriaTemplate.html found; nothing to validate.' -ForegroundColor Yellow
+    Write-Host 'No *Template.html found; nothing to validate.' -ForegroundColor Yellow
     exit 0
 }
 

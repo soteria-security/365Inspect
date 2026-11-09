@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00399",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Third-Party AI Application Consent Exposure",
+  "Description": "Third-party AI services reach Microsoft 365 data the same way any other SaaS application does, through an OAuth consent grant against a service principal in the tenant. Once consented, the application reads the granted data continuously and from the vendor's infrastructure, without any further user interaction and without appearing in a role review. The generic consent inspectors in this suite report risky grants but do not identify which of them belong to AI vendors, so an application that forwards mail, meeting recordings, or files to a model provider reads as an ordinary third-party grant. This inspector classifies consented applications two ways. The first is attribution: the publisher name, publisher domain, or verified publisher matches a known AI vendor. The second is behavior: the application is homed in an external tenant, was consented by a user rather than an administrator, and holds the permission combination characteristic of an AI meeting recorder or content assistant. The second test is what surfaces vendors that no list contains, which is the part of the problem that is genuinely shadow. Every reported row states which of the two tests matched so that an inference is never presented as an attribution.",
+  "Remediation": "Identify the vendor behind each reported application from its publisher name, reply URLs, and application ID, then determine whether it processes tenant content with a model. Where it does, treat it as an AI vendor and apply the approved-vendor review. Where it does not, the application still holds broad content permissions under user consent and should be re-scoped or admin-consented regardless. Restrict user consent to verified publishers and low-impact permissions so future grants of this shape require administrator approval.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Revoking a consent grant stops the application working for everyone who uses it, so users of an approved tool lose access until the grant is re-established correctly. Restricting user consent means future application requests require administrator approval rather than completing silently.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>Significant</span> Administrators review each consented application against the approved AI vendor list, revoke what is not approved, and re-scope what is. Tightening the user consent policy shifts approval volume onto the admin consent workflow, so confirm that workflow has named reviewers before restricting consent.</span>",
+  "DefaultValue": "Microsoft Entra ID permits users to consent to applications for permissions classified as low impact; no AI vendor is blocked by default and no AI-specific classification is applied to consented applications",
+  "ExpectedValue": "Every consented application belonging to an AI vendor is on the approved list, holds the minimum permission set, is admin-consented rather than user-consented, and has a recorded data-handling review",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgOauth2PermissionGrant -OAuth2PermissionGrantId <GrantId>; Remove-MgServicePrincipalAppRoleAssignment -ServicePrincipalId <SpId> -AppRoleAssignmentId <AssignmentId>; Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{ PermissionGrantPoliciesAssigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-low') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Applications > Enterprise applications > Consent and permissions",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Enterprise applications",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/StartboardApplicationsMenuBlade"
+    },
+    {
+      "name": "Consent and permissions",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ConsentPoliciesMenuBlade"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/oauth2permissiongrant",
+      "Text": "oAuth2PermissionGrant resource type (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/approleassignment",
+      "Text": "appRoleAssignment resource type (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "Text": "Microsoft Graph permissions reference"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent",
+      "Text": "Configure how users consent to applications in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/manage-app-consent-policies",
+      "Text": "Manage app consent policies in Microsoft Entra ID"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.1",
+          "ControlName": "(L2) Ensure user consent to apps accessing company data on their behalf is not allowed",
+          "ControlDescription": "Control when end users and group owners are allowed to grant consent to applications, and when they will be required to request administrator review and approval. Allowing users to grant apps access to data helps them acquire useful applications and be productive but can represent a risk in some situations if it's not monitored and controlled carefully."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

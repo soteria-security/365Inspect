@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00393",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.13.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Teams AI Interpreter Voice Simulation Enabled",
+  "Description": "The Microsoft Teams AI Interpreter provides real-time speech translation in meetings, and its voice simulation capability renders the translation in a simulated version of the speaker's voice. Per the Teams PowerShell documentation, the AIInterpreter setting on Teams meeting policies defaults to Enabled while VoiceSimulationInInterpreter defaults to Disabled. Microsoft 365 Roadmap item 562035 (rolling out July 2026) extends simultaneous interpretation so each speaker is automatically assigned a distinct AI-simulated voice, with the PowerShell policy setting as the admin control. AI voice simulation is an impersonation-sensitive capability: organizations with synthetic-voice, deepfake, or voice-fraud concerns should permit it only as a documented, deliberate decision. This inspector flags Teams meeting policies where voice simulation is enabled.",
+  "Remediation": "Soteria recommends confirming voice simulation is enabled by documented decision. Organizations with synthetic-voice, deepfake, or voice-fraud concerns should disable it on the affected policies with Set-CsTeamsMeetingPolicy -VoiceSimulationInInterpreter Disabled; the AI Interpreter continues to function with generic voices.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users covered by a policy where voice simulation is disabled still receive AI Interpreter translation, but in a generic voice rather than a simulation of the speaker's voice.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set VoiceSimulationInInterpreter to Disabled on the affected Teams meeting policies; document the decision either way so the organization holds a deliberate stance on AI voice simulation.</span>",
+  "DefaultValue": "AIInterpreter: Enabled; VoiceSimulationInInterpreter: Disabled",
+  "ExpectedValue": "VoiceSimulationInInterpreter is Enabled only where the organization has made a documented decision to permit AI voice simulation.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity <PolicyName> -VoiceSimulationInInterpreter Disabled",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy",
+      "Text": "Set-CsTeamsMeetingPolicy"
+    },
+    {
+      "Url": "https://www.microsoft.com/microsoft-365/roadmap?id=562035",
+      "Text": "Microsoft 365 Roadmap 562035: Interpreter - Simultaneous mode enhancements"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

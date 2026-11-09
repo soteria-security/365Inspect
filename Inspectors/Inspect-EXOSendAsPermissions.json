@@ -1,17 +1,39 @@
 {
-    "FindingName": "Exchange Mailboxes with SendAs Delegates Found",
-    "Description": "The Exchange Online mailboxes listed above have delegated SendAs permissions to another account.",
-    "Remediation": "This finding refers to individual mailboxes that have SendAs delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the listed PowerShell command. A list of affected email addresses is included in this report.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "<pre><code class=\"language-powershell\">Remove-RecipientPermission -Identity $mailbox -AccessRights SendAs -Confirm:$false -Trustee $member</code></pre>",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/remove-recipientpermission?view=exchange-ps",
-            "Text": "Remove-RecipientPermission Commandlet Reference"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00062",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Mailboxes with SendAs Delegates Found",
+  "Description": "Exchange Online mailboxes can delegate SendAs permissions to another account.",
+  "Remediation": "This finding refers to individual mailboxes that have SendAs delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Remove-RecipientPermission -Identity $mailbox -AccessRights SendAs -Confirm:$false -Trustee $member. A list of affected email addresses is included in this report.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A delegate who could send as another mailbox loses that ability if the permission is removed, so recipients no longer see mail appearing to come directly from the shared identity via that delegate unless it is retained.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review SendAs delegations and remove those that are unexpected or against policy; validate shared-mailbox and executive-assistant scenarios before removing, since SendAs is commonly used legitimately.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-RecipientPermission -Identity <Mailbox> -Trustee <Delegate> -AccessRights SendAs -Confirm:$false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/remove-recipientpermission?view=exchange-ps",
+    "Text": "Remove-RecipientPermission Commandlet Reference"
+  },
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

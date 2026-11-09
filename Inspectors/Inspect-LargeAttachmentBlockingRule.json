@@ -1,17 +1,39 @@
 {
-    "FindingName": "No Transport Rules to Block Large Attachments",
-    "Description": "No Exchange Online Transport Rules are in place to block emails with overly large attachments. Emails with overly large attachments may present a security risk for several reasons. Emails the domains receive may have overly large attachments that contain malware, and adversaries sometimes use overly large files in an attempt to bypass anti-malware scanners or otherwise avoid suspicion. An adversary with access to an organizational email account may also use a large attachment to exfiltrate sensitive data from the organization; for example, emailing an encrypted archive file to other adversarial infrastructure using a compromised O365 account. It is often recommended to create a rule that detects and blocks attachments over a certain size for these reasons.",
-    "Remediation": "Go to the Exchange Mail Flow rules screen and create a new rule which blocks attachments over a designated size.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Configured Transport Rule",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/common-attachment-blocking-scenarios",
-            "Text": "Common Attachment Blocking Scenarios"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00082",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.21.09"
+  },
+  "FindingName": "No Transport Rules to Block Large Attachments",
+  "Description": "Exchange Online Transport Rules can block emails with overly large attachments. Emails with overly large attachments may present a security risk for several reasons. Emails the domains receive may have overly large attachments that contain malware, and adversaries sometimes use overly large files in an attempt to bypass anti-malware scanners or otherwise avoid suspicion. An adversary with access to an organizational email account may also use a large attachment to exfiltrate sensitive data from the organization; for example, emailing an encrypted archive file to other adversarial infrastructure using a compromised Microsoft 365 account. It is often recommended to create a rule that detects and blocks attachments over a certain size for these reasons.",
+  "Remediation": "Go to the Exchange Mail Flow rules screen. Enable the existing rule that blocks attachments over a designated size, and set it to Enforce if it is running in Audit or AuditAndNotify mode, or create a new rule if the existing configuration no longer reflects the intended size limit.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users can no longer send or receive email attachments above the configured size; anyone needing to share a large file must use a managed file-share link instead.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create a transport rule blocking attachments over a chosen size; communicate the limit and an approved large-file alternative, and set the threshold to balance security with legitimate business needs.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured Transport Rule",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-TransportRule -Name 'Block Large Attachments' -AttachmentSizeOver 25MB -RejectMessageReasonText 'Attachment exceeds size limit'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/common-attachment-blocking-scenarios",
+    "Text": "Common Attachment Blocking Scenarios"
+  },
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

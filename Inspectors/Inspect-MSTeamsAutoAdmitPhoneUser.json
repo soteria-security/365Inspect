@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00102",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Policies Auto-Admit Phone Users",
+  "Description": "Microsoft Teams by default forces all dial-in users to wait in the lobby for a meeting host to admit them. Configuring this setting to $true, allows any dial-in user to bypass the lobby if any authenticated user has joined the meeting.",
+  "Remediation": "This can be mitigated by navigating to the Teams admin center and selecting the desired level of access under 'Dial-in users can bypass the lobby' under Meeting settings. Alternatively, specific users and groups can be targeted to allow various settings by creating a new Meeting Policy and issuing this command in PowerShell: Set-CsTeamsMeetingPolicy -Identity 'Policy Name' -AutoAdmittedUsers $option",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Dial-in (phone) participants wait in the lobby until admitted rather than joining directly, adding a brief step for phone attendees; app-based attendees are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set dial-in lobby bypass to the desired (more restrictive) level; communicate to organizers who rely on phone participants joining directly, as they will now be admitted from the lobby.</span>",
+  "DefaultValue": "False for default policies: Global, Tag:AllOn, Tag:RestrictedAnonymousAccess, Tag:AllOff, Tag:RestrictedAnonymousNoRecording, Tag:Default, Tag:Kiosk",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity '<PolicyName>' -AutoAdmittedUsers 'EveryoneInCompany'",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-access",
+    "Text": "Manage external access (federation) - Microsoft Teams"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Meetings",
+          "Control": "8.5.4",
+          "ControlName": "(L1) Ensure users dialing in can't bypass the lobby",
+          "ControlDescription": "This policy setting controls if users who dial in by phone can join the meeting directly or must wait in the lobby. Admittance to the meeting from the lobby is authorized by the meeting organizer, co-organizer, or presenter of the meeting."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

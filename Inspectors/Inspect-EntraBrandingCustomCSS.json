@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00455",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Entra Company Branding Custom CSS Is Configured (Inventory)",
+  "Description": "Microsoft Entra ID is retiring support for custom CSS layout and positioning properties in company branding. Microsoft states the reason directly: the change aligns \"with the Microsoft Secure Future Initiative and its focus on identity security and phishing resistance\", and the properties in question \"control where elements appear on the sign-in page and how they're layered, sized, and displayed. For example, they can move, overlap, resize, or hide page content.\" [^1]\n\nThat is a security finding, not only a lifecycle one. The sign-in page is the highest-value phishing target in a tenant, and arbitrary CSS that can move, overlap, or hide page content is a user-interface redress surface on exactly that page.\n\nThis inspector reads the stylesheet itself rather than the branding object. Microsoft exposes `customCSS` as a stream on a separate path, so a plain GET of the branding object never returns it and an implementation reading only that object reports every tenant as clean. It also enumerates every branding localization and reads the stream per locale, because custom CSS is set per locale and a tenant can be clean in its default configuration and non-compliant in a localization. [^2] [^3]\n\nThe property list this inspector matches against is taken from Microsoft's CSS reference guide, which currently publishes 49 deprecated properties plus the sub-properties named parenthetically under `position` and `margin`. It is deliberately not the shorter list circulated in the Message Center notice: building against the shorter list produces silent false negatives, which in a security finding is as damaging as a false positive. [^1]\n\n**On timing.** Microsoft's published lifecycle for the property deprecation is not dated. The reference guide's timeline reads \"**Later**: The affected layout and positioning properties will be deprecated globally. After deprecation, these properties are blocked and no longer function\" and \"**Eventually**: Custom CSS will be fully retired.\" The 26 October 2026 date associated with this change is a Message Center commitment from MC1458474 and is not documented product lifecycle. Confirm it in the tenant's own Message Center before it appears in a plan or a deliverable. [^1]\n\n**Dated statements Microsoft does publish.** Tenants created after 5 January 2026 do not have custom CSS available at all. After 21 July 2026, tenants created before 6 January 2026 that do not already use custom CSS cannot configure it. Microsoft Entra External ID tenants are not affected. [^1]\n\nNo retired property was found in any stylesheet on any surface, so no immediate remediation is required. The reason this is still recorded is the announced second phase: Microsoft states the property deprecation \"is the first step toward retiring the custom CSS feature entirely\". A tenant that is clean today still has a future migration, and the durable fact worth tracking is that custom CSS is configured at all. [^1]",
+  "Remediation": "No remediation is required for the retired properties.\n\nRecord that custom CSS is in use on the surfaces listed, so the eventual full retirement is a planned migration rather than a discovery. Microsoft commits to providing advance notice, recommended migration paths, and future advanced customization options before that retirement. [^1]\n\nRe-run this assessment after any branding change, particularly any change to a localization, since each locale carries its own stylesheet and a new locale can introduce retired properties that the default configuration does not have.\n\nIf custom CSS is no longer needed, removing it now avoids the future migration entirely. Note that this is a one-way decision for some tenants: after 21 July 2026, a tenant created before 6 January 2026 that does not already use custom CSS cannot configure it again. [^1]",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact. The sign-in page renders as configured.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> No action is required now. Administrators should expect to revisit this configuration when Microsoft publishes the retirement guidance and migration paths it has committed to.</span>",
+  "DefaultValue": "No custom CSS is applied to Entra ID company branding",
+  "ExpectedValue": "Company branding uses no custom CSS, or custom CSS that uses none of the retired layout and positioning properties",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'Organization.Read.All'\n\n$tenantId = (Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/organization').value[0].id\n\nInvoke-MgGraphRequest -Method GET -Uri \"https://graph.microsoft.com/v1.0/organization/$tenantId/branding/localizations\"",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Company branding > Custom branding > Layout > Custom CSS",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/fundamentals/reference-company-branding-css-template",
+      "Text": "CSS reference guide for customizing company branding (Microsoft Entra)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/organizationalbrandinglocalization-get?view=graph-rest-1.0",
+      "Text": "Get organizationalBrandingLocalization (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/organizationalbranding?view=graph-rest-1.0",
+      "Text": "organizationalBranding resource type (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/blog/microsoft-entra-blog/microsoft-entra-id-enhances-security-of-branded-sign-ins/4537471",
+      "Text": "Microsoft Entra ID enhances security of branded sign-ins (Microsoft Entra blog)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

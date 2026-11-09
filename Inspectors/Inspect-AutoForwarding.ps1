@@ -1,50 +1,70 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
+Function Inspect-AutoForwarding {
+    Try {
+        $externalForwarding = Get-HostedOutboundSpamFilterPolicy
 
-function Inspect-AutoForwarding {
-Try {
+        If ($externalForwarding.AutoForwardingMode -eq "On") {
+            $rules = Get-TransportRule
+            $flag = $False
 
-	$externalForwarding = Get-HostedOutboundSpamFilterPolicy
+            $disabledRules = [System.Collections.Generic.List[Object]]::new()
 
-    If ($externalForwarding.AutoForwardingMode -eq "On") {
-		$rules = Get-TransportRule
-		$flag = $False
+            $enabledCount = 0
 
-		ForEach ($rule in $rules) {
-			If (($rule.MessageTypeMatches -eq "AutoForward") -AND ($rule.DeleteMessage -OR $rule.RejectMessageReasonText)) {
-				$flag = $True
-			}
-		}
+            ForEach ($rule in $rules) {
+                If (($rule.MessageTypeMatches -eq "AutoForward") -AND ($rule.DeleteMessage -OR $rule.RejectMessageReasonText)) {
+                    $flag = $True
+                    if (($flag -eq $true) -AND ($rule.State -eq "Disabled")) {
+                        $result = [PSCustomObject]@{
+                            Name  = $rule.Name
+                            Prop  = [PSCustomObject]@{
+                                State              = $rule.State
+                                MessageTypeMatches = $rule.MessageTypeMatches
+                            }
+                            State = ''
+                        }
+                        $disabledRules.Add($result)
+                    }
+                    ElseIf (($flag -eq $true) -AND ($rule.State -ne "Disabled")) {
+                        $enabledCount += 1
+                    }
+                }
+            }
 
-		If (-NOT $flag) {
-			return @($org_name)
-		}
-	}
-	
-	return $null
+            If (-NOT $flag) {
+                $finding.AffectedObjects = @(($global:tenantDomain -split '.onmicrosoft.com')[0])
+            }
+            elseif (($flag -eq $true) -and (($disabledRules | Measure-Object).Count -gt 0)) {
+                $finding.AffectedObjects = $disabledRules
+            }
+        }
 
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-Verbose "Errors written to log"
+Return $null
+    }
 
 }
 
 return Inspect-AutoForwarding
-
-

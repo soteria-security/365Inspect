@@ -1,17 +1,54 @@
 {
-    "FindingName": "Administrative Users with No Multi-Factor Authentication Enforced",
-    "Description": "The O365 admin accounts listed above do not have Multi-Factor Authentication enforced by an administrator. Multi-factor authentication is an essential security setting that can prevent an adversary from compromising a user account even if the adversary has their password. Multi-factor authentication is an additional obstacle to adversaries who obtain user credentials through phishing or other means.",
-    "Remediation": "There are multiple different ways to roll out MFA and several considerations to take into account before rolling out MFA to the organization. Multi-factor authentication rollout can require significant effort. Follow the detailed O365 MFA guide described below.",
-    "DefaultValue": "All administrative user accounts",
-    "ExpectedValue": "None",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00005",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Administrators with No Multi-Factor Authentication",
+  "Description": "The Microsoft 365 user accounts returned hold administrative roles with privileged rights that did not have Multi-Factor Authentication configured. Multi-Factor Authentication is an essential security setting that can prevent an adversary from compromising a user account even if the adversary has their password. Multi-factor authentication is an additional obstacle to adversaries who have obtained user credentials through phishing or other means. Note that this module relies on reading settings configured within Microsoft Online/Microsoft Entra and may not account for Conditional Access Policies or the use of third-party MFA solutions.",
+  "Remediation": "There are multiple different ways to roll out MFA and careful consideration should be given to business needs and potential impact while choosing a method of implementing MFA across the organization. Multi-factor authentication rollout can require significant effort as organizations need to facilitate more complex authentication scenarios across hybrid environments, multi-tenant configurations, or engage with third-party managed services. The Microsoft 365 MFA guide linked below provides a detailed tutorial on how to configure MFA.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Affected administrators are prompted to register a second authentication factor at their next sign-in and are then challenged for MFA on subsequent logins, with more frequent prompts from unfamiliar locations or devices.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> The control is rolled out through a Conditional Access policy, Security Defaults, or per-user MFA; expect a registration push, a temporary rise in help-desk enrollment questions, and a need for excluded break-glass accounts and a fallback path for anyone who has not yet registered a method.</span>",
+  "DefaultValue": "All Administrator accounts",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/set-up-multi-factor-authentication?view=o365-worldwide",
+    "Text": "Set Up Multi-Factor Authentication"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/set-up-multi-factor-authentication?view=o365-worldwide",
-            "Text": "Set Up Multi-Factor Authentication"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.1",
+          "ControlName": "(L1) Ensure multifactor authentication is enabled for all users in administrative roles",
+          "ControlDescription": "Multifactor authentication is a process that requires an additional form of identification during the sign-in process, such as a code from a mobile device or a fingerprint scan, to enhance security. Ensure users in administrator roles have MFA capabilities enabled."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
 }

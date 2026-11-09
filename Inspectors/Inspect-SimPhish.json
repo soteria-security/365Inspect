@@ -1,21 +1,60 @@
 {
-    "FindingName": "Simulated Phishing Transport Rules - Security Bypasses",
-    "Description": "Simulated Phishing Transport Rules - Security Bypasses",
-    "Remediation": "Review Mail Flow rules that bypass spam filtering for Simulated Phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses, or modify the header of their emails and bypass security measures.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Not applicable",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00153",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Simulated Phishing Transport Rules - Security Bypasses",
+  "Description": "Mail flow (transport) rules can be configured to bypass spam filtering, Safe Links, and Safe Attachments for simulated phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses or modify the header of their emails and bypass security measures.",
+  "Remediation": "Review Mail Flow rules that bypass spam filtering for Simulated Phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses or modify the header of their emails and bypass security measures.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; users may receive sanctioned phishing-simulation messages, and the review ensures attackers cannot abuse the same bypass to deliver real malicious mail.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review transport rules that bypass filtering for phishing-simulation platforms and tighten them to the exact simulation source (IPs, domains, headers); overly broad bypasses let attackers slip past Safe Links, Safe Attachments, and spam filtering, so scope them precisely.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-TransportRule -Identity '<RuleName>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://gist.github.com/ThoughtContagion/5f227b562bef4b19d5a5d0d4765f7890",
+      "Text": "Soteria Curated List of Simulated Phishing Platform Resource Links"
+    },
+    {
+      "Url": "https://nmcdn.io/e186d21f8c7946a19faed23c3da2f0da/556712d9bf0f4cb2a916cc810687d52b/files/risk-management-resources/articles/Whitelist_Dangers_and_Cyber-Security.pdf",
+      "Text": "Whitelist Dangers and Cyber-Security"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://gist.github.com/ThoughtContagion/5f227b562bef4b19d5a5d0d4765f7890",
-            "Text": "Soteria Curated List of Simulated Phishing Platform Resource Links"
-        },
-        {
-            "Url": "https://www.spamstopshere.com/blog/email-security/whitelist-dangers-and-cyber-security",
-            "Text": "Whitelist Dangers and Cyber-Security"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.2",
+          "ControlName": "(L1) Ensure mail transport rules do not whitelist specific domains",
+          "ControlDescription": "Mail flow rules (transport rules) in Exchange Online can be configured to set the spam confidence level (SCL) of a message to -1, which bypasses spam and phishing filtering. When a rule applies this action to messages based on the sender's domain, all mail from that domain is treated as trusted and skips anti-malware and anti-phishing evaluation regardless of message content."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

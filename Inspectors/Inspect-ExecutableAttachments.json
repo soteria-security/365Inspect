@@ -1,17 +1,39 @@
 {
-    "FindingName": "No Transport Rules to Block Executable Attachments",
-    "Description": "No Exchange Online Transport Rules are in place to block email containing executable attachments. Executable attachments can be used to deliver malicious payloads and exfiltrate company data.",
-    "Remediation": "Navigate to the Mail Flow &rarr; Rules screen in the Exchange Admin Center. Add a rule that applies when the message contains executable attachments and takes the action of blocking the message. An article in the References section also describes this process.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Configured Transport Rule",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
-            "Text": "Manage Mail Flow Rules in Exchange Online"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00055",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.21.09"
+  },
+  "FindingName": "No Transport Rules to Block Executable Attachments",
+  "Description": "Executable attachments can be used to deliver malicious payloads and exfiltrate company data.",
+  "Remediation": "Navigate to the Mail Flow > Rules screen in the Exchange Admin Center. Enable the disabled rules that block executable attachments, and set any rule running in Audit or AuditAndNotify mode to Enforce so that its blocking action is applied. Alternatively, add a rule that applies when the message contains executable attachments and takes the action of blocking the message. An article in the References section also describes this process.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users no longer receive email carrying executable attachments; a legitimate sender who needs to share an executable must use an approved method such as a managed file-share link instead.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators add a transport rule blocking executable attachment types; communicate an approved alternative for legitimate file delivery, and expect occasional requests to release or allow a specific business case.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured Transport Rule",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-TransportRule -Name 'Block Executable Attachments' -AttachmentHasExecutableContent $true -RejectMessageReasonText 'Executable attachments are not permitted'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
+    "Text": "Manage Mail Flow Rules in Exchange Online"
+  },
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

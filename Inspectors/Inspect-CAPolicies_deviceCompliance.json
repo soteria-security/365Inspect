@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00247",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Conditional Access Policies Require Device Compliance",
+  "Description": "This finding evaluates whether the tenant enforces device registration and compliance for access to corporate resources through Conditional Access policies.",
+  "Remediation": "Create or modify Conditional Access Policies to include defined device compliance values. An example configuration: Navigate to Microsoft Entra > Navigate to Conditional Access (Security > Conditional Access in Microsoft Entra/Protect & Secure > Conditional Access in Microsoft Entra) > Select '+ New Policy' > Select Users > 'All Users' > Select 'Cloud apps or actions' > Select 'All cloud apps' > Select 'Grant Controls' > Select 'Grant access' > Select the box 'Require device to be marked as compliant' and if applicable, the box 'Require Microsoft Entra hybrid joined device' > Change the 'Enable policy' value to 'On' > Select 'Create'.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Users must sign in from a managed, compliant (or hybrid-joined) device to reach covered resources; access from personal or non-compliant devices is blocked until the device is enrolled and meets policy, which can interrupt access from unmanaged endpoints.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators create or modify Conditional Access policies to require device compliance; this depends on Intune enrollment and compliance policies, so stage the rollout in report-only mode and prepare for help-desk demand around device enrollment.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured Conditional Access Policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Require Compliant Device' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') } } -GrantControls @{ operator = 'OR'; builtInControls = @('compliantDevice','domainJoinedDevice') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
+      "Text": "What is Conditional Access in Azure Active Directory?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
+      "Text": "Raising the Baseline Security for all Organizations in the World"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.9",
+          "ControlName": "(L1) Ensure a managed device is required for authentication",
+          "ControlDescription": "Conditional Access (CA) can be configured to enforce access based on the device's compliance status or whether it is Entra hybrid joined. Collectively this allows CA to classify devices as managed or unmanaged, providing more granular control over authentication policies. When using Require device to be marked as compliant, the device must pass checks configured in compliance policies defined within Microsoft Intune. Before these checks can be applied, the device must first be enrolled in Intune MDM."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

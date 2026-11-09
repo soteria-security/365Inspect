@@ -1,25 +1,64 @@
 {
-    "FindingName": "DKIM Not Enabled for Exchange Online Domains",
-    "Description": "DKIM (DomainKeys Identified Mail) is not enabled within O365 for the Exchange Online domains listed above. DKIM is a technology that uses public-key cryptography as a tool to help assure the integrity of emails as they are sent between servers. Additionally, cyber adversaries are known to sometimes generate spoofed (falsified) emails that appear to originate from the organization's domains. DKIM can also enable recipients to distinguish spoofed email from authentic email originating from the domain, therefore increasing trust in the domain and ideally reducing the likelihood that members of the organization or related organizations will be successfully phished by imitative attacks. Depending on the  organization's strategy for sender verification and other email security topics, consider enabling DKIM for O365 domains.",
-    "Remediation": "DKIM rollout can be a very involved process, for which there is a complete reference in the 'Use DKIM to validate the outbound email sent from your custom domain' guide in the References section below. This finding refers specifically to enabling the DKIM signing configuration within O365 itself, which can be done using the Set-DkimSigningConfig PowerShell function or the Security and Compliance Center in the O365 administration portal.",
-    "DefaultValue": "False on all custom domains",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00091",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.08.08"
+  },
+  "FindingName": "DKIM Not Enabled for Exchange Online Domains",
+  "Description": "DKIM (DomainKeys Identified Mail) is not enabled within Microsoft 365 for the Exchange Online domains listed above. DKIM is a technology that uses public-key cryptography as a tool to help assure the integrity of emails as they are sent between servers. Additionally, cyber adversaries are known to sometimes generate spoofed (falsified) emails that appear to originate from the organization's domains. DKIM can also enable recipients to distinguish spoofed email from authentic email originating from the domain, therefore increasing trust in the domain and ideally reducing the likelihood that members of the organization or related organizations will be successfully phished by imitative attacks. Depending on the  organization's strategy for sender verification and other email security topics, consider enabling DKIM for Microsoft 365 domains.",
+  "Remediation": "Read the current Selector1CNAME and Selector2CNAME values for each listed domain, then confirm both records resolve in public DNS and republish any that do not. The values are shown in the domain properties on the DKIM tab of the Email authentication settings page in the Microsoft Defender portal and in the output of Get-DkimSigningConfig. Republish any missing or incorrect record using the hostname selector1._domainkey pointing to the Selector1CNAME value and the hostname selector2._domainkey pointing to the Selector2CNAME value. Signing is already enabled for these domains, so no change in Microsoft 365 is needed once the records resolve. The Status value returns to Valid after Microsoft detects them, which takes several minutes and sometimes longer. Verify the published values against the issued values for transcription mistakes in the dashes, periods, and underscores, since a record that exists but points to the wrong value produces the same status as a record that is absent. Where a domain reports NoDKIMKeys while enabled, the domain holds no key material and needs its signing configuration recreated rather than its DNS corrected. Treat that case as the no-configuration remediation path. Confirm the fix from message headers as well as from the tenant configuration. The d= value in the DKIM-Signature header field of a message sent from the domain should name the domain itself, and the s= value should name the selector that signed it.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; outbound mail is cryptographically signed, improving deliverability and protecting the domain from being spoofed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable DKIM signing for the listed domains after publishing the required DNS records; sequence DNS and enablement carefully to avoid signing failures and deliverability issues during rollout.</span>",
+  "DefaultValue": "False on all custom domains",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-DkimSigningConfig -Identity <Domain> -Enabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Domain",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/use-dkim-to-validate-outbound-email?view=o365-worldwide",
+      "Text": "Use DKIM to validate outbound email sent from your custom domain"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-dkimsigningconfig?view=exchange-ps",
+      "Text": "Set-DkimSigningConfig Command Reference"
+    },
+    {
+      "Url": "http://dkim.org/info/dkim-faq.html",
+      "Text": "DKIM FAQ"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/use-dkim-to-validate-outbound-email?view=o365-worldwide",
-            "Text": "Use DKIM to validate outbound email sent from your custom domain"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-dkimsigningconfig?view=exchange-ps",
-            "Text": "Set-DkimSigningConfig Command Reference"
-        },
-        {
-            "Url": "http://dkim.org/info/dkim-faq.html",
-            "Text": "DKIM FAQ"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.9",
+          "ControlName": "(L1) Ensure that DKIM is enabled for all Exchange Online Domains",
+          "ControlDescription": "DKIM is one of the trio of Authentication methods (SPF, DKIM and DMARC) that help prevent attackers from sending messages that look like they come from your domain. DKIM lets an organization add a digital signature to outbound email messages in the message header. When DKIM is configured, the organization authorizes it's domain to associate, or sign, it's name to an email message using cryptographic authentication. Email systems that get email from this domain can use a digital signature to help verify whether incoming email is legitimate."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

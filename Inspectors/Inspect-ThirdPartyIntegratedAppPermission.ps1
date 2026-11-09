@@ -1,27 +1,31 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
-
-function Inspect-ThirdPartyIntegratedAppPermission {
+Function Inspect-ThirdPartyIntegratedAppPermission {
     Try {
-        $adminConsent = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/adminConsentRequestPolicy" -ErrorAction Stop)
+        $adminConsent = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/adminConsentRequestPolicy" -ErrorAction Stop)
 
         If ($adminConsent.IsEnabled -eq $false) {
-            $permissions = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").Value.defaultUserRolePermissions
+            $permissions = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").Value.defaultUserRolePermissions
 
             If ($permissions.AllowedToCreateApps -eq $true) {
-                return $permissions.AllowedToCreateApps
+                $finding.AffectedObjects = $permissions.AllowedToCreateApps
             }
         }
         Else {
-            Return "Admin Consent Workflow is enabled."
+            $finding.AffectedObjects = "Admin Consent Workflow is enabled."
+        }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -33,6 +37,7 @@ function Inspect-ThirdPartyIntegratedAppPermission {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
         Write-Verbose "Errors written to log"
+Return $null
     }
 }
 

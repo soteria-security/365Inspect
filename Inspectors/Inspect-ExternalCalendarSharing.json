@@ -1,25 +1,64 @@
 {
-    "FindingName": "Calendar Sharing with External Users Enabled",
-    "Description": "Due to the enabled sharing policies listed above, the organization's users are permitted to share their Office 365 Calendars with any external person. It is not recommended to allow calendar sharing to users outside the organization as the data in calendar entries may reveal sensitive information about the organization or users.",
-    "Remediation": "Modify the affected sharing policies and disable calendar sharing. This is possible from the O365 Admin Center, in the Exchange &rarr; Organization &rarr; Sharing screen. The Set-SharingPolicy PowerShell commandlets can also be used to perform this remediation.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Not applicable",
-    "Impact": "Medium",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00065",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Calendar Sharing with External Users Enabled",
+  "Description": "It is not recommended to allow calendar sharing to users outside the organization as the data in calendar entries may reveal sensitive information about the organization or users.",
+  "Remediation": "Modify the affected sharing policies and disable calendar sharing. This is possible from the Microsoft 365 Admin Center, in the Exchange > Organization > Sharing screen. The Set-SharingPolicy PowerShell commandlets can also be used to perform this remediation.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users can no longer share their calendars with anyone outside the organization (or sharing is limited to free/busy), so existing broad external calendar shares may stop and external parties lose detailed calendar visibility.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators modify the sharing policy to disable or restrict external calendar sharing (admin center or Set-SharingPolicy); communicate the change, since users who shared calendars with external partners will need an approved alternative.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-SharingPolicy -Identity '<PolicyName>' -Domains 'Anonymous:CalendarSharingFreeBusySimple'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/sharing/sharing-policies/modify-a-sharing-policy",
+      "Text": "Modify a sharing policy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/sharing/sharing-policies/create-a-sharing-policy",
+      "Text": "Create a sharing policy in Exchange Online"
+    },
+    {
+      "Url": "https://www.thatlazyadmin.com/disable-anonymous-calendar-sharing-office-365-admin-center-powershell/",
+      "Text": "ThatLazyAdmin: Disabling anonymous calendar sharing"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/exchange/sharing/sharing-policies/modify-a-sharing-policy",
-            "Text": "Modify a sharing policy"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/exchange/sharing/sharing-policies/create-a-sharing-policy",
-            "Text": "Create a sharing policy in Exchange Online"
-        },
-        {
-            "Url": "https://www.thatlazyadmin.com/disable-anonymous-calendar-sharing-office-365-admin-center-powershell/",
-            "Text": "ThatLazyAdmin: Disabling anonymous calendar sharing"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "1.3.3",
+          "ControlName": "(L2) Ensure 'External sharing' of calendars is not available",
+          "ControlDescription": "External calendar sharing allows an administrator to enable the ability for users to share calendars with anyone outside of the organization. Outside users will be sent a URL that can be used to view the calendar."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

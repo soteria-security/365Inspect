@@ -1,21 +1,60 @@
 {
-    "FindingName": "Safe Attachments Not Enabled",
-    "Description": "The Microsoft Office 365 Safe Attachments feature is not enabled. Safe Attachments is a Microsoft feature that uses behavioral analysis and detonation in a virtual environment to add another layer of defense against malware on top of existing Exchange Online anti-malware policies. It is recommended to enable this feature. This finding may also indicate that the O365 license tier does not enable ATP features.",
-    "Remediation": "Safe Attachments can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first reference below is a detailed guide to configuring ATP Safe Attachments.",
-    "DefaultValue": "True",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00138",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Safe Attachments Not Enabled",
+  "Description": "The Microsoft Office 365 Safe Attachments feature is not enabled on one or more custom Safe Attachments policies. Safe Attachments uses behavioral analysis and detonation in a virtual environment to add another layer of defense against malware on top of existing Exchange Online anti-malware policies. The built-in protection policy (enabled by Microsoft for all users and not disableable by tenant administrators) is excluded from this check. This finding reports only custom Safe Attachments policies that have explicitly disabled scanning, overriding the built-in baseline for the users those policies target.",
+  "Remediation": "Safe Attachments can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first reference below is a detailed guide to configuring ATP Safe Attachments.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Email attachments are detonated and scanned in a sandbox before delivery, which can add a short delivery delay and quarantine messages carrying malicious files; legitimate attachments arrive normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable Safe Attachments in the relevant policies; expect a small increase in delivery latency and occasional quarantines, and tune dynamic-delivery settings to minimize delay for users.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-SafeAttachmentPolicy -Identity 'Policy Name' -Enable $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/business-video/safe-attachments?view=o365-worldwide",
+      "Text": "Quick Start Guide to Safe Attachments Policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/set-up-safe-attachments-policies?view=o365-worldwide",
+      "Text": "Set Up Safe Attachments Policies"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/business-video/safe-attachments?view=o365-worldwide",
-            "Text": "Quick Start Guide to Safe Attachments Policies"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/set-up-safe-attachments-policies?view=o365-worldwide",
-            "Text": "Set Up Safe Attachments Policies"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.4",
+          "ControlName": "(E5 L2) Ensure Safe Attachments policy is enabled",
+          "ControlDescription": "The Safe Attachments policy helps protect users from malware in email attachments by scanning attachments for viruses, malware, and other malicious content. When an email attachment is received by a user, Safe Attachments will scan the attachment in a secure environment and provide a verdict on whether the attachment is safe or not."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

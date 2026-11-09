@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00032",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.15.09"
+  },
+  "FindingName": "Device Local Administrators",
+  "Description": "Local administrator on a managed Windows device is granted along two independent paths, and both are inventoried here.\n\n**The Microsoft Entra path.** Users holding the Microsoft Entra Joined Device Local Administrator role become local machine administrators on all Windows devices joined to Microsoft Entra. They do not gain the ability to manage device objects in Microsoft Entra. These users are in addition to any other local admin accounts. By default, the user that joined the device to Microsoft Entra is added to the local administrators group on the machine. To prevent regular users from becoming local administrators, devices must be Microsoft Entra joined using either a Windows Autopilot profile or a bulk enrollment process. The `enableGlobalAdmins` setting on the device registration policy separately makes every Global Administrator a local administrator on every joined device. [^1] [^2]\n\n**The Intune path.** The LocalUsersAndGroups Policy configuration service provider defines membership of the built-in local groups outright, through the **Local user group membership** profile under endpoint security account protection, through a custom OMA-URI profile targeting the same node, or through the legacy `RestrictedGroups` configuration service provider. Each rule names a local group, an action, and a member list. [^3]\n\nThe action is the part of a rule that most changes its meaning:\n\n- **Replace** makes membership of the group exactly the members named. This is the restrictive configuration, and it removes any member the policy does not list, including accounts added locally.\n- **Update** is additive. Existing members that the policy does not name are left in place, so an Update rule against the Administrators group grants access without removing anything.\n\nTwo properties of the member list are worth checking against this inventory. A Microsoft Entra group can only be referenced by its security identifier, never by name. And Microsoft documents that Microsoft Entra group security identifiers added to local groups are evaluated at logon for six well-known groups only: Administrators, Users, Guests, Power Users, Remote Desktop Users, and Remote Management Users.\n\nWhere a rule was resolved through a naming heuristic rather than a confirmed setting identifier, the `MatchMethod` property on that affected object records it, so the basis of the reading is visible rather than implied.\n\nThis assessment covers the Microsoft Entra grants and the Intune-delivered configuration. Local group membership changed directly on a device, by script, or by Group Policy on a hybrid-joined device is not exposed through Microsoft Graph.",
+  "Remediation": "Soteria recommends reviewing the returned values and confirming each is appropriate and expected.\n\n1. Review the Microsoft Entra Joined Device Local Administrator role members. Every principal listed is a local administrator on every Microsoft Entra joined Windows device in the tenant, which is rarely the intended scope for a standing assignment. Move these to eligible assignments through Privileged Identity Management where the licensing supports it.\n2. In the Microsoft Entra admin center, go to **Devices** > **Device settings** and review **Additional local administrators on Microsoft Entra joined devices**. Where `enableGlobalAdmins` is in effect, decide whether every Global Administrator should hold local administrator on every device.\n3. To prevent regular users from becoming local administrators when they join a device, deploy devices through a Windows Autopilot profile or a bulk enrollment process rather than user-initiated join.\n4. Review each Intune local group membership rule against the intended standard. Rules with the **Update** action against Administrators grant elevation without removing anything, so they accumulate quietly; confirm each is still required.\n5. Where the intent is to lock the Administrators group to a defined set, use the **Replace** action and include the built-in Administrator account in the member list, because removing it is blocked at the operating system level and fails the rule.\n6. Reference Microsoft Entra groups by security identifier. A group name is accepted at authoring time and silently ignored on the device.\n7. Record the review outcome, including any assignment deliberately retained, so the next assessment can diff against a known baseline.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who previously received local administrator rights on Entra-joined Windows devices by default may lose that elevation, so they can no longer install software or change protected system settings without help.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators restrict the local-administrator assignment on Entra-joined devices (via AutoPilot or device settings); plan for help-desk requests where users genuinely need elevation, and consider a managed elevation solution.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/devices/assign-local-admin",
+      "Text": "How to manage the local administrators group on Microsoft Entra joined devices"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/devices/assign-local-admin#manage-regular-users",
+      "Text": "Manage regular users"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localusersandgroups",
+      "Text": "LocalUsersAndGroups Policy CSP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/endpoint-security-account-protection-policy",
+      "Text": "Manage account protection settings with endpoint security policies in Microsoft Intune"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.3",
+          "ControlName": "(L1) Ensure the GA role is not added as a local administrator during Entra join",
+          "ControlDescription": "This setting controls whether the Global Administrator role is automatically added to the local administrators group on a device during the Microsoft Entra join process. The recommended state is No."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.4",
+          "ControlName": "(L1) Ensure local administrator assignment is limited during Entra join",
+          "ControlDescription": "This setting determines if the Microsoft Entra user registering their device as Microsoft Entra join will be added to the local administrators group. This setting applies only once during the actual registration of the device as Microsoft Entra join. The recommended state is Selected or None."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID,Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

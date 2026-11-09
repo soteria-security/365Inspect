@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00199",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OWA Action for Unknown File and MIME Types Not Configured to Block",
+  "Description": "Default actions for unknown file and Multipurpose Internet Mail Extensions (MIME) types in OWA allow messages containing these attachments and embedded objects to be delivered to the recipient. Files and MIME objects with unknown or unrecognized types make assessing risk more difficult for users and some security tooling. It is recommended to configure OWA to block these objects.",
+  "Remediation": "It is recommended to configure OWA to block all unknown file and MIME type objects.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Attachments and embedded objects of unknown file or MIME type are no longer delivered to users in OWA, so a rare legitimate but unrecognized attachment type could be blocked; common file types are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set OWA to block unknown file and MIME types (Set-OwaMailboxPolicy); monitor for legitimate unusual attachment types being blocked and add them to the allowed list as needed.</span>",
+  "DefaultValue": "Allow",
+  "ExpectedValue": "Block",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -ActionForUnknownFileAndMIMETypes Block",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/manage-facebook-contact-sync",
+      "Text": "Manage Facebook contact sync in your organization in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-owamailboxpolicy?view=exchange-ps",
+      "Text": "Set-OwaMailboxPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

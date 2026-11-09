@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00249",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "CloudPCs Found and Exported for Review",
+  "Description": "Cloud PCs are virtual Windows desktops hosted in the cloud via Windows 365, providing users with a persistent, personalized Windows experience accessible from any device, anywhere. Misconfiguration of these virtual desktops can lead to data leakage, lack/loss of visibility, unauthorized access, and more. It is recommended to create policies within Intune to enforce desired state configuration and compliance for all Cloud PCs.",
+  "Remediation": "Create and enforce Intune policies that define the baseline configuration, security settings, and compliance requirements for all Cloud PCs. At a minimum, implement device configuration profiles, compliance policies, update ring policies, and endpoint security controls to ensure Cloud PCs remain hardened, monitored, and aligned with organizational security standards.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Cloud PC users may notice new security and configuration requirements applied to their virtual desktop (such as compliance checks, update schedules, or restricted settings); access continues, but the desktop becomes more managed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators apply Intune device configuration, compliance, update-ring, and endpoint-security policies to Cloud PCs; stage the baselines so users are not unexpectedly affected by new restrictions or forced update windows.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://support.microsoft.com/en-us/windows/introduction-to-cloud-pcs-71c6370b-8da4-4e8d-9b42-48b6542bf463",
+      "Text": "Introduction to Cloud PCs"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows-365/enterprise/device-management-overview",
+      "Text": "Device management overview for Cloud PCs"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
+      "Text": "Raising the Baseline Security for all Organizations in the World"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection",
+      "Text": "Conditional Access: Token protection (preview)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID,Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

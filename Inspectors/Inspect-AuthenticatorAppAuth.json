@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00011",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Authenticator App MFA Authentication Not Enabled",
+  "Description": "The Microsoft Authenticator app provides an additional level of security for Microsoft accounts and is available for Android and iOS. With the Microsoft Authenticator app, users can authenticate using either passwordless authentication, or via more traditional methods via prompt or code as a second factor. Administrators may configure a notification through the mobile app for users to approve or deny or use the Authenticator app to generate an OATH verification code that can be entered in a sign-in interface. If both notification and verification code are enabled, users who register the Authenticator app can use either method to verify their identity. While users will be able to utilize the Authenticator app if the state is disabled, enabling this authenticatioin method allows administrators to require the Authenticator app as a registered MFA method, and configure additional settings that greatly increase the security of MFA authentications utilizing this method.",
+  "Remediation": "Determine if the current configuration is appropriate for the organization. It is recommended to configure and allow the Microsoft Authenticator app as a method of authentication.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can register and sign in with the Microsoft Authenticator app for MFA, gaining a stronger and more convenient second factor than SMS or email; those not yet enrolled are prompted to set it up.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable the Microsoft Authenticator app as an allowed authentication method; plan a registration push and brief guidance so users install and enroll the app.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'MicrosoftAuthenticator' -State 'enabled'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/security-and-compliance/set-up-multi-factor-authentication?view=o365-worldwide",
+      "Text": "Set up multifactor authentication for Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/authentication/concept-authentication-methods",
+      "Text": "What authentication and verification methods are available in Azure Active Directory?"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.1",
+          "ControlName": "(L1) Ensure Microsoft Authenticator is configured to protect against MFA fatigue",
+          "ControlDescription": "Microsoft provides supporting settings to enhance the configuration of the Microsoft Authenticator application. These settings provide users with additional information and context when they receive MFA passwordless and push requests, including the geographic location of the request, the requesting application, and a requirement for number matching."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

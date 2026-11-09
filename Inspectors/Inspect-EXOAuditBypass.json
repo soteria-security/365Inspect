@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00056",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Accounts with AuditBypass Configuration Found",
+  "Description": "Accounts with Audit Bypass enabled have their actions prevented from being tracked in the audit log. While there are valid reasons for some accounts to have AuditBypass enabled, attackers may use this configuration to their advantage to evade detection.",
+  "Remediation": "This finding refers to individual accounts configured to bypass audit logging on mailbox access and actions within the Tenant. Remediation can be accomplished by running the following PowerShell command:  Set-MailboxAuditBypassAssociation -Identity -AuditBypassEnabled $false -Confirm:$false. A list of affected accounts is included in this report.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; actions on the affected accounts begin to be recorded in the audit log again, restoring investigative visibility.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable audit bypass on the listed accounts so their mailbox actions are logged; confirm whether any account legitimately required bypass (rare) before changing, then validate that auditing resumes.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-MailboxAuditBypassAssociation -Identity <UserId> -AuditBypassEnabled $false -Confirm:$false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/Set-MailboxAuditBypassAssociation?view=exchange-ps",
+    "Text": "Set-MailboxAuditBypassAssociation Commandlet Reference"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Audit",
+          "Control": "6.1.3",
+          "ControlName": "(L1) Ensure 'AuditBypassEnabled' is not enabled on mailboxes",
+          "ControlDescription": "When configuring a user or computer account to bypass mailbox audit logging, the system will not record any access, or actions performed by the said user or computer account on any mailbox. Administratively this was introduced to reduce the volume of entries in the mailbox audit logs on trusted user or computer accounts. Ensure AuditBypassEnabled is not enabled on accounts without a written exception."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

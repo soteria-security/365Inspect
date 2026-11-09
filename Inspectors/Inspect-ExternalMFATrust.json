@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00258",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "External MFA Authentication Methods Trusted",
+  "Description": "Relying on an External Entra ID Tenant's MFA, particularly when configured to use email MFA authentication, introduces significant security risks. Email MFA, while enabled for external users in the tenant, is primarily intended for internal Self-Service Password Reset (SSPR) functionality and is inherently insecure for authentication purposes. The method is vulnerable to attacks such as phishing, email account compromise, and interception, which can allow malicious actors to bypass MFA protections with relative ease. This compromises the integrity of the authentication process and increases the likelihood of unauthorized access to sensitive systems or data. Additionally, trusting an external tenant's MFA configuration relinquishes control over security standards, as the external tenant may not enforce robust MFA methods or maintain consistent security practices. Attackers could exploit weak configurations, such as reliance on email-based MFA, to gain access to the tenant and subsequently target connected systems. To mitigate these risks, it is critical to enforce stronger MFA methods, such as authenticator apps or hardware tokens, and carefully evaluate the security posture of external tenants before establishing trust relationships.",
+  "Remediation": "To mitigate the security risks of relying on an External Entra ID Tenant's insecure email MFA authentication, the tenant configuration should be updated to disable email MFA for external users and enforce stronger methods, such as authenticator apps or FIDO2 security keys, which offer greater resistance to phishing and credential interception. A security assessment of the external tenant's MFA policies and overall security posture must be conducted, and discussions with stakeholders should be held to determine if the current configuration is acceptable or if trust relationships should be limited or revoked. Implementing Conditional Access policies and regular monitoring of authentication logs will further enhance security and ensure compliance with robust authentication standards.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Guests from an external tenant that used email-based MFA must satisfy stronger authentication, so affected guests may face a registration or method change; internal users see no difference.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators stop trusting external tenants weak email MFA and require stronger inbound methods such as authenticator or FIDO2; coordinate with partner tenants so their users can meet the stronger requirement.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Configured MFA method",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyCrossTenantAccessPolicyPartner -CrossTenantAccessPolicyConfigurationPartnerTenantId '<ExternalTenantId>' -InboundTrust @{ IsMfaAccepted = $false }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-settings-b2b-collaboration#to-change-inbound-trust-settings-for-mfa-and-device-claims",
+      "Text": "Manage cross-tenant access settings for B2B collaboration"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview",
+      "Text": "Overview: Cross-tenant access with Microsoft Entra External ID"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

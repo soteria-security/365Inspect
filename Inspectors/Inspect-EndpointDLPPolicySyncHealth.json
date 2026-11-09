@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00356",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": "2026.05.22"
+  },
+  "FindingName": "Endpoint DLP Policy Sync Stale or Failed on Enrolled Devices",
+  "Description": "Endpoint Data Loss Prevention (Endpoint DLP) policies are delivered to endpoint devices through Microsoft Purview. Devices where policy sync has not occurred within an expected window are not enforcing the latest DLP rules, creating a gap in endpoint data protection coverage (Roadmap 562016). Stale sync can result from network connectivity issues, Intune enrollment problems, or Microsoft Purview Endpoint DLP client failures. DLP policy changes now propagate to enrolled endpoint devices within approximately 30 minutes (Roadmap 562994); devices that have not checked in since a recent policy update may be operating under outdated rules within that window. This inspector surfaces enrolled Windows and macOS devices where the last Intune sync is stale, as a proxy for potential Endpoint DLP policy delivery failures. The Endpoint DLP Device Health Reporting Dashboard in Microsoft Purview (Roadmap 559267) provides per-device DLP sync health and policy application status when available.",
+  "Remediation": "For devices with stale sync (>7 days since last contact): (1) Attempt a manual sync from the Intune admin center (Devices > select device > Sync). (2) Verify the device is online and the Intune agent/MDM channel is functional. (3) For persistent failures, re-enroll the device in Intune. (4) In the Microsoft Purview compliance portal, review the Endpoint DLP device onboarding list (Data loss prevention > Endpoint DLP settings > Device onboarding) to confirm affected devices are still onboarded to Endpoint DLP. Devices that appear stale should be re-onboarded if necessary.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; affected endpoints resume enforcing data-loss-prevention rules once sync is restored, so protections that were silently not applying take effect again.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators force a sync from Intune, verify device connectivity and the management agent, and remediate persistently stale devices; until fixed, those endpoints are not enforcing endpoint DLP, so prioritize devices handling sensitive data.</span>",
+  "DefaultValue": "All Endpoint DLP enrolled devices syncing within 7 days",
+  "ExpectedValue": "All enrolled endpoint devices have a last sync date within 7 days and are actively enforcing the latest Endpoint DLP policies",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Sync-MgDeviceManagementManagedDevice -ManagedDeviceId <ManagedDeviceId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Purview, Microsoft Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    },
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/endpoint-dlp-learn-about",
+      "Text": "Endpoint DLP overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/intune-devices-manageddevice-list",
+      "Text": "List managedDevices (Graph)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

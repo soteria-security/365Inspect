@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00144",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users Allowed to Access BitLocker Keys on 'Owned' Devices",
+  "Description": "This setting allows users to perform a self-service recovery of the BitLocker keys associated with the device(s) assigned to the user.",
+  "Remediation": "Self-service options typically offer a cost savings and in some cases, increased security. As with any self-service solution, there are risks involved. Prior to making any changes to this configuration, determine if organization policies and practices permit users to view and recover BitLocker keys on devices assigned to them. This finding may be remediated by navigating to Microsoft Entra > Devices > All devices > Device settings and toggling the setting under Restrict non-admin users from recovering the BitLocker key(s) for their owned devices to Yes.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Depending on the configuration, users may or may not be able to retrieve their own device BitLocker recovery keys; disabling self-service means users contact the help desk for key recovery instead.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators decide whether self-service BitLocker key recovery is appropriate; allowing it reduces help-desk load but lets users retrieve recovery keys themselves, so weigh convenience against the access-control risk.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/devices/device-management-azure-portal#block-users-from-viewing-their-bitlocker-keys-preview",
+      "Text": "Block users from viewing their BitLocker keys"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/security/information-protection/bitlocker/bitlocker-recovery-guide-plan",
+      "Text": "BitLocker recovery guide"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.6",
+          "ControlName": "(L2) Ensure users are restricted from recovering BitLocker keys",
+          "ControlDescription": "This setting determines if users can self-service recover their BitLocker key(s). 'Yes' restricts non-admin users from being able to see the BitLocker key(s) for their owned devices if there are any. 'No' allows all users to recover their BitLocker key(s). The recommended state is Yes."
+        }
+      ]
+    }
+  ],
+  "Service": "Intune,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

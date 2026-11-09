@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00083",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Licensed Users Found in Admin Roles",
+  "Description": "Privileged users that have administrative rights in Microsoft 365 should not be licensed for mail or other user applications. This increases the risk of account compromise when administrative accounts are used for day-to-day activities.",
+  "Remediation": "Ensure that there are separate accounts for daily user activities and Microsoft Entra administration. Remove application licenses from administrative users to reduce the risk of successful phishing attempts. The below reference can be applied to all administrative roles.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Affected administrators lose mailbox and productivity-app access on their admin accounts and perform day-to-day work from their separate standard accounts; regular users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators remove user-application licenses from privileged accounts and enforce separate accounts for daily work versus administration; plan the account split so admins retain a licensed standard identity for email and apps.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/protect-your-global-administrator-accounts?redirectSourcePath=%252fen-us%252farticle%252fProtect-your-Office-365-global-administrator-accounts-6b4ded77-ac8d-42ed-8606-c014fd947560&view=o365-worldwide",
+    "Text": "Protect your Microsoft 365 global administrator accounts"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "1.1.1",
+          "ControlName": "(L1) Ensure Administrative accounts are cloud-only",
+          "ControlDescription": "Administrative accounts are special privileged accounts that could have varying levels of access to data, users, and settings. Regular user accounts should never be utilized for administrative tasks and care should be taken, in the case of a hybrid environment, to keep administrative accounts separate from on-prem accounts. Administrative accounts should not have applications assigned so that they have no access to potentially vulnerable services (EX. email, Teams, SharePoint, etc.) and only access to perform tasks as needed for administrative purposes."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "1.1.4",
+          "ControlName": "(L1) Ensure administrative accounts use licenses with a reduced application footprint",
+          "ControlDescription": "Administrative accounts are special privileged accounts that could have varying levels of access to data, users, and settings. A license can enable an account to gain access to a variety of different applications, depending on the license assigned. The recommended state is to not license a privileged account or use licenses without associated applications such as Microsoft Entra ID P1 or Microsoft Entra ID P2."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

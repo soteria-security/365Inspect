@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00191",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Dynamic Membership Groups Found",
+  "Description": "Dynamic Membership groups can be an excellent way to ease the burden of user, device, and group management. Processes like onboarding and offboarding accounts, license management, and access provisioning become easily manageable through the use of dynamic groups, however these membership rules are also easy to misconfigure. Dynamic group memberships should be regularly audited to ensure all license and access assignments are appropriate.",
+  "Remediation": "Review the list of members for groups identified in the Client Deliverables\\AADDynamicGroupDetails.json file. Determine if these assignments are appropriate for the Tenant and modify membership rules to remove any unexpected assignments.",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> A user gains or loses membership (and any access or licensing it carries) only if a dynamic membership rule is changed so they no longer match; otherwise there is no change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review dynamic group membership and refine the rules to remove unexpected members; because rules can drive access and licensing, validate rule changes so legitimate members are not inadvertently dropped or added.</span>",
+  "DefaultValue": "Not Applicable",
+  "ExpectedValue": "Targeted users, groups, or devices",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgGroup -GroupId <GroupId> -MembershipRule '<MembershipRule>'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Group",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/groups-dynamic-membership",
+      "Text": "Dynamic membership rules for groups in Azure Active Directory"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/groups-create-rule",
+      "Text": "Create or update a dynamic group in Azure Active Directory"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

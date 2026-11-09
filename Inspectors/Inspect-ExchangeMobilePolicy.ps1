@@ -1,102 +1,69 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
 
 . $errorHandling
 
 $path = @($out_path)
 
-Function APPolicies {
-    $Licenses = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-    $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
-
-    If ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365"))) {
-        #$policies = Get-IntuneAppProtectionPolicy
-        
-        $iosPolicies = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/deviceAppManagement/iosManagedAppProtections").Value
-        
-        $androidPolicies = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/deviceAppManagement/androidManagedAppProtections").Value
-        
-        $policies = @($iosPolicies, $androidPolicies)
-
-        If ($policies.count -ne 0) {
-            Return $true
-        }
-        Else {
-            Return $false
-        }
-    }
-    Else {
-        Return 'Unlicensed'
-    }
-}
-
-Function CompPolicies {
-    $Licenses = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-    $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
-
-    If ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365"))) {
-        $compliancePolicies = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/deviceManagement/deviceCompliancePolicies").Value
-        
-        $iosPolicies = $compliancePolicies | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.iosCompliancePolicy' }
-        
-        $androidPolicies = $compliancePolicies | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.aospDeviceOwnerCompliancePolicy' }
-
-        $policies = @($iosPolicies, $androidPolicies)
-
-        If ($policies.count -ne 0) {
-            Return $true
-        }
-        Else {
-            Return $false
-        }
-    }
-    Else {
-        Return 'Unlicensed'
-    }
-}
-
 Function Inspect-ExchangeMobilePolicy {
-    $compStatus = CompPolicies
-    $appStatus = APPolicies
 
-    If ($compStatus -eq $true -or $appStatus -eq $true) {
-        Return $null
-    }
-    If (($compStatus -eq 'Unlicensed' -and $appStatus -eq 'Unlicensed') -or ($compStatus -eq $false -and $appStatus -eq $false)) {
-        Try {
-            $mobilePolicy = Get-MobileDeviceMailboxPolicy
+    Try {
+        if ((Test-path (Join-Path $path 'Exchange')) -eq $true) {
+            $path = (Join-Path $path 'Exchange')
+        }
+        Else {
+            $path = New-Item -ItemType Directory -Force -Path (Join-Path $path 'Exchange')
+        }
+        
+        $mobilePolicy = Get-MobileDeviceMailboxPolicy
 
-            If (($mobilePolicy | Measure-Object).Count -eq 1 -and $mobilePolicy.Name -eq 'Default' -and $mobilePolicy.isDefault -eq $true -and $mobilePolicy.isValid -eq $true) {
-                Return $null
-            }
-            Else {
-                $results = @("Review and validate the returned policies:")
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-                Foreach ($policy in $mobilePolicy) {
-                    $results += $policy.Name
-                    $policy | ConvertTo-Json -Depth 10 | Out-File "$path\Exchange\$($policy.name)_MobileDeviceMailboxPolicy.json"
+        Foreach ($policy in $mobilePolicy) {
+            $result = [PSCustomObject]@{
+                Name  = $policy.Name
+                Prop  = [PSCustomObject]@{
+                    'Is Default'                        = $policy.IsDefault
+                    'Require Password'                  = $policy.PasswordEnabled
+                    'Non-provisionable Devices Allowed' = If ($policy.AllowNonProvisionableDevices) {
+                        "$($policy.AllowNonProvisionableDevices) - See " + ('{"Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/new-mobiledevicemailboxpolicy?view=exchange-ps#-allownonprovisionabledevices","Text": "potential risk"}' | ConvertFrom-JSON) + '.'
+                    }
+                    Else {
+                        $($policy.AllowNonProvisionableDevices)
+                    }
+                    'POP/IMAP Allowed'                  = $policy.AllowPOPIMAPEmail
+                    'Consumer Email Accounts Allowed'   = $policy.AllowConsumerEmail
+                    'Full Policy Details'               = "See the complete policy details at $(Join-Path (Join-Path $path 'Exchange') "$($policy.name)_MobileDeviceMailboxPolicy.json")"
                 }
-
-                Return $results
+                State = ''
             }
+
+            $results.Add($result)
+            $policy | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $path "$($policy.name)_MobileDeviceMailboxPolicy.json")
         }
-        Catch {
-            Write-Warning "Error message: $_"
-            $message = $_.ToString()
-            $exception = $_.Exception
-            $strace = $_.ScriptStackTrace
-            $failingline = $_.InvocationInfo.Line
-            $positionmsg = $_.InvocationInfo.PositionMessage
-            $pscommandpath = $_.InvocationInfo.PSCommandPath
-            $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-            $scriptname = $_.InvocationInfo.ScriptName
-            Write-Verbose "Write to log"
-            Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
-            Write-Verbose "Errors written to log"
+
+        if ($null -ne $results -and $results.Count -gt 0) { $finding.AffectedObjects = $results }
+
+        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            Return $finding
         }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Return $null
     }
 }
 
