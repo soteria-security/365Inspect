@@ -22,7 +22,7 @@
 #                      on the collection read (observed against a live tenant).
 #
 # Both reads are N+1 and both inspectors need the same data, so the snapshot is memoized on a
-# run stamp. docs/inspector-contract.md:171 forbids caching tenant state in a $global: that
+# run stamp. docs/INSPECTOR-AUTHORING.md forbids caching tenant state in a $global: that
 # survives between runs; $global:SoteriaRunId is regenerated per run (365Inspect.ps1:120), so a
 # memo written by an earlier run in the same session can never match. Same pattern as
 # Inspect-ExchangeAppRBACScoping.ps1:83.

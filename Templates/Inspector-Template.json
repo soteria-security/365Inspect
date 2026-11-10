@@ -1,18 +1,56 @@
 {
+    "metadata": {
+        "InspectorVersion": "1.0",
+        "InspectorID": "00000",
+        "Author": "",
+        "Organization": "",
+        "CreationDate": "",
+        "LastModifiedDate": ""
+    },
     "FindingName": "",
     "Description": "",
     "Remediation": "",
+    "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Safe</span> </span><span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> </span>",
     "DefaultValue": "",
     "ExpectedValue": "",
     "ReturnedValue": "",
-    "Impact": "",
-    "AffectedObjects": "",
-    "Service": "",
-    "PowerShell": "",
+    "PowerShellRemediation": "Not Applicable",
+    "PowerShellModule": "Not Applicable",
+    "AdminCenter": "",
+    "AdminUri": [
+        {
+            "name": "",
+            "url": ""
+        }
+    ],
+    "LicenseRequirement": "Not Applicable",
+    "Impact": "Medium",
+    "RiskRating": "Medium",
+    "AffectedObjects": [],
+    "ObjectType": "Tenant Setting",
     "References": [
         {
             "Url": "",
             "Text": ""
         }
-    ]
+    ],
+    "Frameworks": [
+        {
+            "Name": "CIS 365 Foundations",
+            "Version": "v7.0.0",
+            "Controls": [
+                {
+                    "CategoryLabel": "Section",
+                    "ControlLabel": "Recommendation",
+                    "Category": "",
+                    "Control": "",
+                    "ControlName": "",
+                    "ControlDescription": ""
+                }
+            ]
+        }
+    ],
+    "Service": "EntraID",
+    "ServiceGroup": "Graph",
+    "RemediationEffort": "MEDIUM"
 }

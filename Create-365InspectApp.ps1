@@ -12,6 +12,11 @@ Function Create-365InspectApp {
 
     Connect-MgGraph -Scopes 'Application.ReadWrite.All', 'User.Read' -ContextScope Process -NoWelcome
 
+    # The signed-in user is the principal assigned to the service principal's default app role
+    # below, which is required because the service principal is created with
+    # appRoleAssignmentRequired set to true.
+    $me = Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/me"
+
     $sp = ''
 
     $requiredAccess = @'
@@ -667,7 +672,7 @@ Function Create-365InspectApp {
 
     $mycert | Export-Certificate -FilePath .\$($appName).cer
 
-    $thumbprint = Get-PfxCertificate -Filepath .\$($appName).cer
+    $thumbprint = $mycert.Thumbprint
 
     $app = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/applications?filter=displayName eq '$appName'").Value
 
@@ -729,7 +734,7 @@ Function Create-365InspectApp {
         }
 "@
 
-        Invoke-GraphRequest -Method POST-Uri "https://graph.microsoft.com/beta/servicePrincipals/$sp/appRoleAssignedTo" -Body $spBody -ContentType 'application/json'
+        Invoke-GraphRequest -Method POST -Uri "https://graph.microsoft.com/beta/servicePrincipals/$sp/appRoleAssignedTo" -Body $spBody -ContentType 'application/json'
     }
 
     $certKey = [convert]::ToBase64String((Get-Content .\$($appName).cer -AsByteStream))

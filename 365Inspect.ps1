@@ -804,7 +804,7 @@ foreach ($f in @($findings)) {
 # the model. Written per-run to Score_<timestamp>.json in the report folder.
 . "$PSScriptRoot${sep}Resolve-AssessmentScore.ps1"
 $assessmentScore = Get-AssessmentScore -InspectorRuns $inspectorRuns.ToArray() -Findings @($findings) -PreviousEntry $null
-$assessmentScore | ConvertTo-Json -Depth 10 | Out-File "$out_path${sep}Score_$(Get-Date -Format 'yyyy-MM-dd_hh-mm-ss').json"
+$assessmentScore | ConvertTo-Json -Depth 10 | Out-File "$out_path${sep}Score_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').json"
 Write-Output "Assessment score: $($assessmentScore.overall)/100 ($($assessmentScore.band)) - $($assessmentScore.scored_inspectors) inspectors scored, $(@($assessmentScore.errored_inspectors).Count) errored/skipped"
 
 # ── Template parsing ──────────────────────────────────────────────────────────
@@ -856,7 +856,7 @@ function New-CSVReport {
         }
     }
 
-    $results | Export-Csv "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_hh-mm-ss').csv" -NoTypeInformation -Force
+    $results | Export-Csv "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').csv" -NoTypeInformation -Force
 }
 
 function New-XMLReport {
@@ -886,7 +886,7 @@ function New-XMLReport {
         }
     }
 
-    $results | Export-Clixml -Depth 3 -Path "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_hh-mm-ss').xml"
+    $results | Export-Clixml -Depth 3 -Path "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').xml"
 }
 
 function New-JSONReport {
@@ -916,7 +916,7 @@ function New-JSONReport {
         }
     }
 
-    $results | ConvertTo-Json -Depth 3 | Out-File "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_hh-mm-ss').json"
+    $results | ConvertTo-Json -Depth 3 | Out-File "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').json"
 }
 
 # ── Soteria-branded HTML dashboard report ────────────────────────────────────
@@ -1137,6 +1137,17 @@ function New-SoteriaHTMLReport {
         findings     = $reportFindings.ToArray()
     }
 
+    # Framework mapping tab. Built from the control mappings in Inspectors\<name>.json joined to the
+    # per-inspector run results, because inspectors that ran clean produce no finding and so carry
+    # no mapping into $findings. Returns $null when nothing evaluated, and the template then leaves
+    # the tab empty rather than rendering an empty table.
+    . "$PSScriptRoot${sep}Resolve-FrameworkMapping.ps1"
+    $frameworkMapping = Get-FrameworkMapping -InspectorRuns $inspectorRuns.ToArray() -Findings @($findings) -InspectorRoot $inspectorRoot
+    if ($null -ne $frameworkMapping) {
+        $reportData['framework_mapping'] = $frameworkMapping
+        Write-Output "Framework mapping: $($frameworkMapping.counts.frameworks) frameworks, $($frameworkMapping.counts.failed) not satisfied, $($frameworkMapping.counts.satisfied) satisfied, $($frameworkMapping.counts.partial) partial, $($frameworkMapping.counts.inconclusive) inconclusive"
+    }
+
     $jsonPayload = $reportData | ConvertTo-Json -Depth 50 -Compress
 
     $template = Get-Content $templatePath -Raw
@@ -1145,7 +1156,7 @@ function New-SoteriaHTMLReport {
     $rendered = $template.Replace('{{REPORT_TITLE}}', $title)
     $rendered = $rendered.Replace('{{REPORT_DATA_JSON}}', $jsonPayload)
 
-    $outFile = "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_hh-mm-ss').html"
+    $outFile = "$out_path${sep}Report_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').html"
     $rendered | Out-File $outFile -Encoding utf8
     Write-Output "Generated HTML report: $outFile"
 }
@@ -1167,7 +1178,21 @@ switch ($reportType) {
 }
 
 # ── Archive output ────────────────────────────────────────────────────────────
-Compress-Archive -Path $out_path -CompressionLevel Fastest -DestinationPath "$out_path${sep}$($org_name)_Report.zip"
+# The archive lands inside the folder it describes, so it has to be built from an explicit child
+# list that excludes the archive itself. Passing the folder would make Compress-Archive enumerate
+# its own destination, and omitting the removal would fail a second run into the same -OutPath.
+$zipName = "$($org_name)_Report.zip"
+$zipPath = Join-Path $out_path $zipName
+if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+
+$archiveItems = @(Get-ChildItem -LiteralPath $out_path -Force | Where-Object { $_.Name -ne $zipName })
+if ($archiveItems.Count -gt 0) {
+    Compress-Archive -Path $archiveItems.FullName -CompressionLevel Fastest -DestinationPath $zipPath -Force
+    Write-Output "Generated archive: $zipPath"
+}
+else {
+    Write-Warning "Nothing to archive in $out_path; skipping $zipName"
+}
 
 # ── Disconnect ────────────────────────────────────────────────────────────────
 function Disconnect-AllServices {
