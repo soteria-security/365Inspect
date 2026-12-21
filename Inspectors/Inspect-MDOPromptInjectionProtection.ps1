@@ -1,17 +1,19 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-MDOPromptInjectionProtection {
     Try {
-        # Defender for Office 365 Plan 2 service plans; Plan 1 (ATP_ENTERPRISE) does
-        # not include prompt injection protection.
         $planNames = @('THREAT_INTELLIGENCE', 'THREAT_INTELLIGENCE_GOV')
 
-        $uri = "https://graph.microsoft.com/v1.0/subscribedSkus"
+        $uri = "https://$(@($global:graphURI))/v1.0/subscribedSkus"
         $skus = [System.Collections.Generic.List[Object]]::new()
         Try {
             $resp = Invoke-MgGraphRequest -Uri $uri -Method GET -ErrorAction Stop
@@ -34,7 +36,12 @@ Function Inspect-MDOPromptInjectionProtection {
             if ($mdoPlans.Count -gt 0) { $eligibleSkus.Add($sku) }
         }
 
-        if ($eligibleSkus.Count -gt 0) {
+        # SOTERIA-VERIFIED 2026-10-20: the licensed/not decision comes from the shared rule table so
+        # it honours capabilityStatus and prepaidUnits, which a raw /subscribedSkus scan does not. The
+        # eligible-SKU enumeration above is kept because it is this finding's evidence, not its gate.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Defender for Office 365 Plan 2' -Catalog @(Get-TenantLicenseCatalogCached)
+
+        if ($licensed -and $eligibleSkus.Count -gt 0) {
             foreach ($sku in $eligibleSkus) {
                 $rows.Add([PSCustomObject]@{
                         Name  = "$($sku.skuPartNumber)"
@@ -48,7 +55,6 @@ Function Inspect-MDOPromptInjectionProtection {
                     })
             }
             $discriminator = 'LicensedVerifyDetections'
-            $tokenCount = $eligibleSkus.Count
         }
         else {
             $rows.Add([PSCustomObject]@{
@@ -61,12 +67,12 @@ Function Inspect-MDOPromptInjectionProtection {
                     State = ''
                 })
             $discriminator = 'NotLicensedForProtection'
-            $tokenCount = 0
         }
 
         $finding.AffectedObjects = $rows
+        If ($discriminator -eq 'NotLicensedForProtection') { Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Defender for Office 365 Plan 2'; Return $finding }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -79,9 +85,9 @@ Function Inspect-MDOPromptInjectionProtection {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

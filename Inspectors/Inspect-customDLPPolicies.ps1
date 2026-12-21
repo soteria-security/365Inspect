@@ -1,12 +1,29 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-customDLPPolicies {
     Try {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Purview Data Loss Prevention' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Purview Data Loss Prevention'
+                        'Recommendation'  = "Acquire $('Microsoft Purview Data Loss Prevention') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Purview Data Loss Prevention'
+            Return $finding
+        }
         $dlpCmdlet = Get-Command "Get-DlpCompliancePolicy" -ErrorAction SilentlyContinue
 
         If ($null -eq $dlpCmdlet) {
@@ -20,7 +37,7 @@ Function Inspect-customDLPPolicies {
                 $finding.AffectedObjects = "No custom DLP policies configured."
             }
 
-            If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            If (@($finding.AffectedObjects).Count -gt 0) {
            
                 Return $finding
             }
@@ -37,9 +54,9 @@ Function Inspect-customDLPPolicies {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 return Inspect-customDLPPolicies

@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 $cloudPkiHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'CloudPKI-Helpers.ps1')
 
@@ -11,6 +15,28 @@ $cloudPkiHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'CloudPKI-
 
 Function Inspect-CloudPKIRoleScoping {
     Try {
+        # SOTERIA-VERIFIED 2026-10-21: the Intune service rejects a deviceManagement read on a
+        # tenant with no Intune entitlement, and the refusal arrives as a Graph 401 wrapping an
+        # Intune "Forbidden" body carrying no licence wording, so Test-LicenseBlockedError cannot
+        # classify it and the inspector surfaced as Errored and dropped out of the score. The
+        # catalogue answers the licensing question before the call, which a 401 cannot: widening
+        # the classifier instead would mask a genuine missing permission.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Cloud PKI' -Catalog @(Get-TenantLicenseCatalogCached)
+
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
+                        'Recommendation'  = "Acquire $('Microsoft Cloud PKI') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
+            Return $finding
+        }
+
         $pki = Get-CloudPkiAuthorities
 
         If ($pki.State -eq 'Unlicensed') {
@@ -18,12 +44,13 @@ Function Inspect-CloudPKIRoleScoping {
                     Name  = "Licensing - $($finding.FindingName)"
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
                         'GraphResponse'   = (Get-CloudPkiValueOrDefault -Value $pki.Detail)
                         'Recommendation'  = 'Acquire Microsoft Intune Suite or the standalone Microsoft Cloud PKI add-on, then re-run this inspector.'
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
             Return $finding
         }
 
@@ -34,6 +61,7 @@ Function Inspect-CloudPKIRoleScoping {
         $privilegedActionPattern = '(?i)(create|revoke|delete|disable|enable|update|assign)'
 
         $discoveredOperations = @()
+        $errorMark = $Error.Count
         Try {
             $discoveredOperations = @(Invoke-CloudPkiGraphGet -Uri "https://$graphRoot/beta/deviceManagement/resourceOperations" |
                 Where-Object { "$($_.resourceName) $($_.actionName) $($_.id)" -match $cloudPkiActionPattern } |
@@ -41,6 +69,7 @@ Function Inspect-CloudPKIRoleScoping {
         }
         Catch {
             Write-Verbose "Inspect-CloudPKIRoleScoping: resourceOperations enumeration unavailable; role definitions remain the primary evidence."
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $roleDefinitions = @(Invoke-CloudPkiGraphGet -Uri "https://$graphRoot/beta/deviceManagement/roleDefinitions")
@@ -82,11 +111,13 @@ Function Inspect-CloudPKIRoleScoping {
             $privilegedActions = @($cloudPkiActions | Where-Object { $_ -match $privilegedActionPattern })
 
             $childAssignments = @()
+            $errorMark2 = $Error.Count
             Try {
                 $childAssignments = @(Invoke-CloudPkiGraphGet -Uri "https://$graphRoot/beta/deviceManagement/roleDefinitions/$($roleDefinition.id)/roleAssignments")
             }
             Catch {
                 Write-Verbose "Inspect-CloudPKIRoleScoping: assignments for role $($roleDefinition.id) could not be listed."
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
             }
 
             If ($childAssignments.Count -eq 0) {
@@ -107,12 +138,14 @@ Function Inspect-CloudPKIRoleScoping {
 
             ForEach ($child in $childAssignments) {
                 $assignment = $null
+                $errorMark3 = $Error.Count
                 Try {
                     $assignment = Invoke-MgGraphRequest -Method GET -Uri "https://$graphRoot/beta/deviceManagement/roleAssignments/$($child.id)"
                 }
                 Catch {
                     Write-Verbose "Inspect-CloudPKIRoleScoping: assignment $($child.id) could not be re-read from the top-level endpoint."
                     $assignment = $child
+                    While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
                 }
 
                 $resourceScopes = @($assignment.resourceScopes | ForEach-Object { "$_" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
@@ -171,6 +204,7 @@ Function Inspect-CloudPKIRoleScoping {
         }
 
         $directoryRoleContext = [System.Collections.Generic.List[string]]::new()
+        $errorMark4 = $Error.Count
         Try {
             $directoryRoles = @(Invoke-CloudPkiGraphGet -Uri "https://$graphRoot/beta/roleManagement/directory/roleDefinitions" |
                 Where-Object { "$($_.displayName)" -in @('Global Administrator', 'Intune Administrator') })
@@ -181,6 +215,7 @@ Function Inspect-CloudPKIRoleScoping {
         }
         Catch {
             Write-Verbose "Inspect-CloudPKIRoleScoping: directory role assignment counts unavailable."
+            While ($Error.Count -gt $errorMark4) { $Error.RemoveAt(0) }
         }
 
         $key = ''
@@ -207,6 +242,7 @@ Function Inspect-CloudPKIRoleScoping {
         ForEach ($row in $assignmentRows) { $finding.AffectedObjects.Add($row) | Out-Null }
         ForEach ($row in $untaggedAuthorities) { $finding.AffectedObjects.Add($row) | Out-Null }
 
+        If ($key -in @('ScopedDelegationInventory')) { Return $null }
         Return $finding
     }
     Catch {

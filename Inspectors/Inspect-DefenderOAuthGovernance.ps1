@@ -1,24 +1,16 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-DefenderOAuthGovernance {
     Try {
-        # SKU service-plan / SKU part numbers covering MDA and Defender XDR Security tiers.
-        # Names match the `skuPartNumber` field returned by /subscribedSkus.
-        $oauthGovernanceSkus = @(
-            'MICROSOFT_CLOUD_APP_SECURITY',
-            'IDENTITY_THREAT_PROTECTION',
-            'M365_SECURITY_E5',
-            'SPE_E5',
-            'M365_E5',
-            'M365_E5_USGOV_GCCHIGH',
-            'EMSPREMIUM',
-            'EMS_E5'
-        )
 
         # Title patterns identifying OAuth-relevant Secure Score recommendations.
         $oauthRecommendationPatterns = @(
@@ -56,8 +48,6 @@ Function Inspect-DefenderOAuthGovernance {
             if ($null -ne $skuQuery.Value) { $skus.AddRange($skuQuery.Value) }
         }
 
-        $detectedSkus = @($skus | Where-Object { $oauthGovernanceSkus -contains $_.skuPartNumber } | Select-Object -ExpandProperty skuPartNumber)
-
         # Service-plan-level check catches a la carte App Governance attached to non-listed parent SKUs.
         $appGovernancePlanId = '0a5f63c0-b750-4f38-a71c-4fc0d58b89e2'
         $appGovernancePlanName = 'MICROSOFT_DEFENDER_APP_GOVERNANCE'
@@ -71,7 +61,10 @@ Function Inspect-DefenderOAuthGovernance {
             }
         }
 
-        $licensed = ($detectedSkus.Count -gt 0) -or ($detectedPlans.Count -gt 0)
+        # SOTERIA-VERIFIED 2026-10-20: the licence note resolves through the shared rule table so
+        # this inspector and the gate agree on what counts as held. The a la carte App Governance
+        # service plan stays as an extra signal the table does not model.
+        $licensed = (Test-LicenseRequirement -Requirement 'Microsoft Defender for Cloud Apps' -Catalog @(Get-TenantLicenseCatalogCached)) -or ($detectedPlans.Count -gt 0)
 
         if (-not $licensed) {
             $rows.Add([PSCustomObject]@{
@@ -87,6 +80,7 @@ Function Inspect-DefenderOAuthGovernance {
 
         # 2. Secure Score gaps (OAuth-relevant).
         $secureScore = $null
+        $errorMark = $Error.Count
         Try {
             $scoreResponse = Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/security/secureScores?`$top=1"
             $secureScore = $scoreResponse.Value | Select-Object -First 1
@@ -102,10 +96,12 @@ Function Inspect-DefenderOAuthGovernance {
                     }
                     State = ''
                 })
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         if ($null -ne $secureScore) {
             $controlProfiles = [System.Collections.Generic.List[Object]]::new()
+            $errorMark2 = $Error.Count
             Try {
                 $profileQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/security/secureScoreControlProfiles")
                 if ($null -ne $profileQuery.Value) { $controlProfiles.AddRange($profileQuery.Value) }
@@ -116,6 +112,9 @@ Function Inspect-DefenderOAuthGovernance {
             }
             Catch {
                 # Continue without profile metadata; we'll fall back to controlScores alone.
+                Write-Warning "Inspect-DefenderOAuthGovernance: Invoke-GraphRequest failed - $($_.Exception.Message)"
+                Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
             }
 
             $profilesById = @{}
@@ -128,11 +127,18 @@ Function Inspect-DefenderOAuthGovernance {
                 $title = if ($null -ne $profile) { $profile.title } else { $controlId }
                 $category = if ($null -ne $profile) { $profile.controlCategory } else { '' }
 
-                $matchesOauth = ($category -eq 'Apps') -or ($category -eq 'Application')
-                if (-not $matchesOauth) {
-                    foreach ($pattern in $oauthRecommendationPatterns) {
-                        if ($title -match $pattern) { $matchesOauth = $true; break }
-                    }
+                # SOTERIA-VERIFIED 2026-10-20: relevance is decided by the control title alone. The
+                # previous condition accepted any control in the 'Apps' or 'Application' Secure
+                # Score category, and that category is a broad bucket: on a live tenant it admitted
+                # 17 controls covering Teams anonymous meeting join, presenter policy, Customer
+                # Lockbox, and spam and phishing thresholds, and NONE of the 17 matched an OAuth
+                # title pattern. Those are real recommendations but they are not OAuth governance,
+                # and carrying them here put them under an MDCA licence gate that suppressed them.
+                # This inspector now reports nothing on a tenant with no OAuth-specific gaps, which
+                # is the correct answer rather than an empty one.
+                $matchesOauth = $false
+                foreach ($pattern in $oauthRecommendationPatterns) {
+                    if ($title -match $pattern) { $matchesOauth = $true; break }
                 }
                 if (-not $matchesOauth) { continue }
 
@@ -148,7 +154,7 @@ Function Inspect-DefenderOAuthGovernance {
                             'Category'            = if ([string]::IsNullOrEmpty($category)) { 'Unknown' } else { $category }
                             'CurrentScore'        = $score
                             'MaxScore'            = if ($maxScore -gt 0) { $maxScore } else { 'Unknown' }
-                            'ImplementationState' = if ($null -ne $cs.implementationStatus) { $cs.implementationStatus } else { 'Unknown' }
+                            'ImplementationState' = if ([string]::IsNullOrWhiteSpace($cs.implementationStatus)) { 'Unknown' } else { $cs.implementationStatus }
                             'Recommendation'      = if ($null -ne $profile -and $null -ne $profile.actionUrl) { $profile.actionUrl } else { 'Review in Secure Score portal: https://security.microsoft.com/securescore' }
                         }
                         State = ''
@@ -158,6 +164,7 @@ Function Inspect-DefenderOAuthGovernance {
 
         # 3. Active OAuth-related Defender alerts.
         $alerts = [System.Collections.Generic.List[Object]]::new()
+        $errorMark3 = $Error.Count
         Try {
             $alertUri = "https://$($global:graphURI)/beta/security/alerts_v2?`$filter=status ne 'resolved'&`$top=200"
             $alertQuery = Invoke-GraphRequest -Method GET -Uri $alertUri
@@ -179,6 +186,7 @@ Function Inspect-DefenderOAuthGovernance {
                     }
                     State = ''
                 })
+            While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
         }
 
         $oauthAlertPattern = 'OAuth|application|consent|app registration|enterprise app|service principal'
@@ -203,10 +211,17 @@ Function Inspect-DefenderOAuthGovernance {
         }
 
         if ($rows.Count -gt 0) {
+            $hasAlert = $rows | Where-Object { $_.Name -like 'Defender Alert -*' }
+            $hasScoreGap = $rows | Where-Object { $_.Name -like 'Secure Score -*' }
+
+            $discriminator = if ($hasAlert) { 'ActiveAlerts' }
+                elseif ($hasScoreGap) { 'SecureScoreGaps' }
+                else { 'Unlicensed' }
             $finding.AffectedObjects = $rows
+            If ($discriminator -eq 'Unlicensed') { Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Defender for Cloud Apps'; Return $finding }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -221,9 +236,9 @@ Function Inspect-DefenderOAuthGovernance {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

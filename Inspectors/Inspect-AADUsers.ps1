@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-AADUsers {
     Try {
@@ -17,7 +21,7 @@ Function Inspect-AADUsers {
             if ($null -ne $query.Value) { $allUsers.AddRange($query.Value) }
         }
 
-        $allUsers | ConvertTo-Json -Depth 5 | Out-File (Join-Path @($out_path) 'AllUsersExport.json')
+        $allUsers | ConvertTo-Json -Depth 5 | Out-File (Join-Path $global:deliverables_path 'AllUsersExport.json')
 
         Function Inspect-StaleAccts {
             $staleAccts = [System.Collections.Generic.List[Object]]::new()
@@ -36,9 +40,13 @@ Function Inspect-AADUsers {
             return ($staleAccts | Measure-Object).Count
         }
 
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-20: resolved through the shared rule table. The former
+        # -match "AAD_PREMIUM*" read /subscribedSkus raw and flattened every service plan, so a
+        # cancelled or zero-seat subscription still counted as held and this inspector contradicted
+        # every gated one in the same run. The rule table applies capabilityStatus and prepaidUnits.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If ($licensed) {
             $staleAccts = Inspect-StaleAccts
         }
         Else {
@@ -91,10 +99,21 @@ Function Inspect-AADUsers {
             $stats.Add("Total number of deleted user accounts $($deleted)")
         }
 
+        If ($staleAccts -eq 'Tenant is not licensed to query this information.') {
+            $discriminator = 'StaleCheckUnavailable'
+        }
+        ElseIf ($staleAccts -gt 0) {
+            $discriminator = 'StaleAccountsFound'
+        }
+        Else {
+            $discriminator = 'MetricsCollected'
+        }
+
         $finding.AffectedObjects = $stats
 
+        If ($discriminator -in @('MetricsCollected', 'StaleCheckUnavailable')) { Return $null }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -109,9 +128,9 @@ Function Inspect-AADUsers {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

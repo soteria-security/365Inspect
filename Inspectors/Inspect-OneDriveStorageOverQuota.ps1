@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -9,7 +9,7 @@ Function Inspect-OneDriveStorageOverQuota {
     Try {
         $threshold = 90
 
-        $uri = "https://graph.microsoft.com/v1.0/reports/getOneDriveUsageAccountDetail(period='D7')"
+        $uri = "https://$(@($global:graphURI))/v1.0/reports/getOneDriveUsageAccountDetail(period='D7')"
         $reportData = $null
         Try {
             $resp = Invoke-MgGraphRequest -Uri $uri -Method GET -OutputType HttpResponseMessage -ErrorAction Stop
@@ -17,7 +17,7 @@ Function Inspect-OneDriveStorageOverQuota {
             $reportData = $content | ConvertFrom-Csv
         } Catch {
             Try {
-                $jsonUri = "https://graph.microsoft.com/v1.0/reports/getOneDriveUsageAccountDetail(period='D7')?`$format=application/json"
+                $jsonUri = "https://$(@($global:graphURI))/v1.0/reports/getOneDriveUsageAccountDetail(period='D7')?`$format=application/json"
                 $resp = Invoke-MgGraphRequest -Uri $jsonUri -Method GET -ErrorAction Stop
                 $reportData = $resp.value
             } Catch { Return $null }
@@ -29,6 +29,7 @@ Function Inspect-OneDriveStorageOverQuota {
         foreach ($row in $reportData) {
             $usedGB = $null
             $quotaGB = $null
+            $errorMark = $Error.Count
             Try {
                 $usedField  = if ($row.'Storage Used (Byte)') { $row.'Storage Used (Byte)' } elseif ($row.storageUsedInBytes) { $row.storageUsedInBytes } else { $null }
                 $quotaField = if ($row.'Storage Allocated (Byte)') { $row.'Storage Allocated (Byte)' } elseif ($row.storageAllocatedInBytes) { $row.storageAllocatedInBytes } else { $null }
@@ -37,7 +38,10 @@ Function Inspect-OneDriveStorageOverQuota {
                 $quotaGB = [math]::Round([decimal]$quotaField / 1GB, 2)
                 if ($quotaGB -eq 0) { continue }
                 $pctUsed = [math]::Round(($usedGB / $quotaGB) * 100, 1)
-            } Catch { continue }
+            } Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+                continue
+            }
 
             if ($pctUsed -ge $threshold) {
                 $upn         = if ($row.'User Principal Name') { $row.'User Principal Name' } elseif ($row.userPrincipalName) { $row.userPrincipalName } else { 'Unknown' }
@@ -50,7 +54,7 @@ Function Inspect-OneDriveStorageOverQuota {
                         'StorageUsedGB'     = "$usedGB GB"
                         'QuotaGB'           = "$quotaGB GB"
                         'PercentUsed'       = "$pctUsed%"
-                        'Status'            = if ($pctUsed -ge 100) { 'OVER QUOTA — read-only enforcement imminent' } else { 'At threshold — at risk of quota enforcement' }
+                        'Status'            = if ($pctUsed -ge 100) { 'OVER QUOTA - read-only enforcement imminent' } else { 'At threshold - at risk of quota enforcement' }
                         'Action'            = 'Delete/archive content or increase quota before enforcement deadline'
                     }
                     State = ''
@@ -59,10 +63,11 @@ Function Inspect-OneDriveStorageOverQuota {
         }
 
         if ($rows.Count -gt 0) {
+            $overQuotaCount = @($rows | Where-Object { $_.Prop.'PercentUsed' -match '^\d{3}' }).Count
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -71,9 +76,9 @@ Function Inspect-OneDriveStorageOverQuota {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

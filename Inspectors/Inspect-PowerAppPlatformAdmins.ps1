@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -16,6 +16,9 @@ Function Inspect-PowerAppPlatformAdmins {
         $rolesResp = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/v1.0/directoryRoles"
         $activatedRoles = @($rolesResp.value) | Where-Object { $targetTemplates.ContainsKey($_.roleTemplateId) }
 
+        $guestCount = 0
+        $servicePrincipalCount = 0
+        $disabledMemberCount = 0
         $totalMembers = 0
 
         Foreach ($role in $activatedRoles) {
@@ -32,6 +35,11 @@ Function Inspect-PowerAppPlatformAdmins {
                 If ($type -eq 'user') {
                     $userType = $member.userType
                     $enabled = if ($null -ne $member.accountEnabled) { [bool]$member.accountEnabled } else { $true }
+                    If ($userType -eq 'Guest') { $guestCount++ }
+                    If (-not $enabled) { $disabledMemberCount++ }
+                }
+                ElseIf ($type -eq 'servicePrincipal') {
+                    $servicePrincipalCount++
                 }
 
                 $finding.AffectedObjects.Add(
@@ -69,7 +77,7 @@ Function Inspect-PowerAppPlatformAdmins {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

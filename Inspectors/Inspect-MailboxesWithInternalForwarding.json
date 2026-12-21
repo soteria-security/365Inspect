@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Mailboxes with Internal Forwarding Rules Enabled",
-  "Description": "Attackers commonly create hidden forwarding rules in compromised mailboxes. These rules may be exfiltrating data with or without the user's knowledge.",
-  "Remediation": "This finding refers to individual mailboxes that have forwarding rules enabled. For these mailboxes, verify that the forwarding rules do not violate company policy, are expected, and allowed. Remediation can be accomplished by running the following PowerShell command: Remove-InboxRule -Mailbox <email address> -Identity 'Rule Name'. A list of affected email addresses is included in this report.",
+  "Description": "Attackers commonly create hidden forwarding rules in compromised mailboxes. These rules may be exfiltrating data with or without the user's knowledge.\n\nThe Exchange Online mailboxes listed in the affected objects have forwarding rules enabled.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have forwarding rules enabled. For these mailboxes, verify that the forwarding rules do not violate company policy, are expected, and allowed. Remediation can be accomplished by running the following PowerShell command: Remove-InboxRule -Mailbox &lt;email address&gt; -Identity 'Rule Name'. A list of affected email addresses is included in this report.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users with mailbox forwarding rules may have them disabled if unauthorized, so forwarded copies stop reaching the configured recipient; legitimate, approved forwarding can be retained.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review forwarding rules on the affected mailboxes and remove those that violate policy; attacker-created forwarding is a common exfiltration method, so investigate unexpected rules as potential compromise.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-InboxRule -Mailbox <UserId> -Identity 'Rule Name'",

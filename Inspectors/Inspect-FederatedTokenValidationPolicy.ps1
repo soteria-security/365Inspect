@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -23,6 +23,7 @@ Function Inspect-FederatedTokenValidationPolicy {
         $domainNames = $null
         $readOk      = $false
 
+        $errorMark = $Error.Count
         Try {
             $response = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/federatedTokenValidationPolicy"
             $readOk   = $true
@@ -38,6 +39,7 @@ Function Inspect-FederatedTokenValidationPolicy {
         }
         Catch {
             $readOk = $false
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $results = [System.Collections.Generic.List[Object]]::new()
@@ -51,7 +53,7 @@ Function Inspect-FederatedTokenValidationPolicy {
                     State = ''
                 })
 
-            $finding.AffectedObjects = $results
+            Return $null
         }
         ElseIf ($rootDomains -eq 'all') {
             # Cross-domain block enforced for all domains; compliant, no finding.
@@ -89,7 +91,7 @@ Function Inspect-FederatedTokenValidationPolicy {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -104,9 +106,9 @@ Function Inspect-FederatedTokenValidationPolicy {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

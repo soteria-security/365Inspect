@@ -1,17 +1,32 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-PAMStatus {
     Try {
         $PAMLicensed = $false
-        $OrgLicensed = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value.ServicePlans | Where-Object { $_.ServicePlanName -eq "PAM_ENTERPRISE" }
-        if ($null -ne $OrgLicensed) { 
-            $PAMLicensed = $true
+        $PAMLicensed = Test-LicenseRequirement -Requirement 'Office 365 Privileged Access Management' -Catalog @(Get-TenantLicenseCatalogCached)
+        If ($PAMLicensed -ne $true) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Organization Licensed for Privileged Access Management. No Configuration Found'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Office 365 Privileged Access Management'
+                        'Recommendation'  = 'Acquire Microsoft 365 E5 or the E5 Compliance add-on to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Office 365 Privileged Access Management'
+            Return $finding
         }
+
         If ($PAMLicensed -eq $true) {
             $orgs_with_PAM = [System.Collections.Generic.List[Object]]::new()
             Get-OrganizationConfig |
@@ -54,10 +69,12 @@ Function Inspect-PAMStatus {
 
             If ($orgs_with_PAM.Count -NE 0) {
                 $finding.AffectedObjects = $orgs_with_PAM
+                $discriminator = if ($orgs_with_PAM[$orgs_with_PAM.Count - 1].Prop.Configured) { 'ConfiguredNotEnabled' } else { 'NotConfigured' }
+                If ($discriminator -eq 'Unlicensed') { Add-LicenseGateEvidence -Finding $finding -Requirement 'Office 365 Privileged Access Management'; Return $finding }
             }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -72,9 +89,9 @@ Function Inspect-PAMStatus {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

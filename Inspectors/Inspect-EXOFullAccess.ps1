@@ -1,12 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
-
+$path = @($global:deliverables_path)
 
 Function Inspect-EXOFullAccess {
     Try {
@@ -18,7 +17,8 @@ Function Inspect-EXOFullAccess {
         }
 
         $results = [System.Collections.Generic.List[Object]]::new()
-        $fullAccess = Get-Mailbox -ResultSize Unlimited | Foreach-Object { Get-MailboxPermission $_ | Where-Object { ($_.User -ne 'NT AUTHORITY\SELF') -and ($_.AccessRights -eq 'FullAccess') } }
+        $mailboxes = @(Get-EXOMailbox -ResultSize Unlimited -RecipientTypeDetails UserMailbox, SharedMailbox, RoomMailbox, EquipmentMailbox -PropertySets Minimum)
+        $fullAccess = @(Foreach ($upn in $mailboxes.UserPrincipalName) { Get-EXOMailboxPermission -Identity $upn | Where-Object { ($_.User -ne 'NT AUTHORITY\SELF') -and ((@($_.AccessRights) -join ',') -match '\bFullAccess\b') } })
 
         if ($fullAccess.Count -gt 0) {
             $fullAccess | Export-CSV (Join-Path $path 'EXOFullAccessPermissions.csv') -NoTypeInformation -Append
@@ -41,7 +41,7 @@ Function Inspect-EXOFullAccess {
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -56,9 +56,9 @@ Function Inspect-EXOFullAccess {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 
 }

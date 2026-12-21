@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -42,11 +42,19 @@ Function Inspect-SPOSiteExternalSharing {
         }
 
         Foreach ($site in $sites.webUrl) {            
+            $errorMark = $Error.Count
             Try {
                 $WarningPreference = 'SilentlyContinue'
                 $site = Get-PnPTenantSite -Identity $site | Where-Object { $_.SharingCapability -ne 'Disabled' -and $filter }
             }
             Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+                Continue
+            }
+
+            # Get-PnPTenantSite results filtered out by the Where-Object above (sharing
+            # disabled) leave $site null - skip them instead of emitting an empty row.
+            If ($null -eq $site) {
                 Continue
             }
 
@@ -76,7 +84,7 @@ Function Inspect-SPOSiteExternalSharing {
 
         $finding.AffectedObjects = $messages
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -91,9 +99,9 @@ Function Inspect-SPOSiteExternalSharing {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

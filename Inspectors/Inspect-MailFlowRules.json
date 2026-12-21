@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Tenant Transport Rules",
-  "Description": "Tenant Exchange Transport Rules",
-  "Remediation": "Review Mail Flow rules and validate that all results are expected and no conflicting rules are in place.",
+  "Description": "Tenant Exchange Transport Rules\n\nTenant Exchange transport rules were found and have been exported for review.",
+  "Remediation": "<p>Review Mail Flow rules and validate that all results are expected and no conflicting rules are in place.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the review; users are affected only if a mail flow rule that handles their messages is changed or removed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review transport rules to confirm all are expected and non-conflicting; because rules can block, redirect, or modify mail, validate any change, as conflicts or removals can disrupt mail flow.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

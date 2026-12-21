@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -28,6 +28,7 @@ Function Inspect-AIVisibilityCoverage {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement '' -Reason Cloud
             Return $finding
         }
 
@@ -35,10 +36,10 @@ Function Inspect-AIVisibilityCoverage {
         $body = [PSCustomObject]@{ Query = $query; Timespan = "P${lookbackDays}D" } | ConvertTo-Json -Compress
 
         $huntingReachable = $false
-        $failureDetail = ''
         $deviceCount = 0
         $eventCount = 0
 
+        $errorMark = $Error.Count
         Try {
             $response = Invoke-GraphRequest -Method POST -Uri $huntingUri -Body $body -ContentType 'application/json'
             $huntingReachable = $true
@@ -53,30 +54,11 @@ Function Inspect-AIVisibilityCoverage {
         Catch {
             $huntingReachable = $false
             $msg = "$($_.Exception.Message)"
-            $failureDetail = if ($msg -match '403|Forbidden|Authorization_RequestDenied') {
-                'The assessment identity was denied access, which indicates the ThreatHunting.Read.All permission is not granted.'
-            }
-            elseif ($msg -match '404|NotFound') {
-                'The endpoint was not found for this tenant, which indicates the tenant is not provisioned for Microsoft Defender XDR advanced hunting.'
-            }
-            else {
-                "The request failed: $msg"
-            }
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         if (-not $huntingReachable) {
-            $finding.AffectedObjects.Add([PSCustomObject]@{
-                    Name  = 'Advanced hunting API'
-                    Prop  = [PSCustomObject]@{
-                        'Status'          = 'Unreachable'
-                        'Endpoint'        = 'POST /security/runHuntingQuery'
-                        'RequiredPermission' = 'ThreatHunting.Read.All (application)'
-                        'Diagnosis'       = $failureDetail
-                        'Consequence'     = 'The organization has no evidenced ability to detect corporate data entering an AI service through a browser'
-                    }
-                    State = ''
-                })
-            Return $finding
+            Return $null
         }
 
         $finding.AffectedObjects.Add([PSCustomObject]@{

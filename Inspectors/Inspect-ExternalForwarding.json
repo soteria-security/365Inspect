@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Mailboxes with Forwarding Rules to External Recipients",
-  "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack the organization or partners.",
-  "Remediation": "This finding refers to individual mailboxes that have forwarding rules enabled to external recipients. For these mailboxes, verify that the forwarding rules do not violate company policy, are expected, and allowed. Remediation can be accomplished by running the following PowerShell command: Remove-InboxRule -Mailbox <email address> -Identity 'Rule Name'. A list of affected email addresses is included in this report.",
+  "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack the organization or partners.\n\nThe mailboxes returned in this finding all forward mail to external recipients.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have forwarding rules enabled to external recipients. For these mailboxes, verify that the forwarding rules do not violate company policy, are expected, and allowed. Remediation can be accomplished by running the following PowerShell command: Remove-InboxRule -Mailbox &lt;email address&gt; -Identity 'Rule Name'. A list of affected email addresses is included in this report.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users with mailbox rules forwarding to external recipients will have those rules disabled if not allowed, so forwarded copies stop reaching the external address; internal mail is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review and remove unauthorized per-mailbox external forwarding rules; confirm legitimate business forwarding and document exceptions, because attackers commonly use forwarding rules for exfiltration.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-InboxRule -Mailbox '<UserId>' -Identity '<RuleName>'",

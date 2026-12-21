@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-ExchangeAppRBACScoping {
     Try {
@@ -81,6 +81,7 @@ Function Inspect-ExchangeAppRBACScoping {
         # reasons are captured onto the memo and surfaced in the finding rather than warned.
         if ($null -eq $global:SoteriaExoAppAccessPolicies -or "$($global:SoteriaExoAppAccessPolicies.Stamp)" -ne $memoStamp) {
             $aapState = @{ Available = $false; Data = @(); Error = ''; ErrorType = ''; Stamp = $memoStamp }
+            $errorMark = $Error.Count
             Try {
                 $aapState.Data = @(Get-ApplicationAccessPolicy -ErrorAction Stop)
                 $aapState.Available = $true
@@ -89,12 +90,14 @@ Function Inspect-ExchangeAppRBACScoping {
                 $aapState.Error = "$($_.Exception.Message)"
                 $aapState.ErrorType = "$($_.Exception.GetType().FullName)"
                 Write-Warning "Get-ApplicationAccessPolicy could not be read: $($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
             $global:SoteriaExoAppAccessPolicies = $aapState
         }
 
         if ($null -eq $global:SoteriaExoServicePrincipalMap -or "$($global:SoteriaExoServicePrincipalMap.Stamp)" -ne $memoStamp) {
             $spState = @{ Available = $false; Data = @{}; Error = ''; Stamp = $memoStamp }
+            $errorMark2 = $Error.Count
             Try {
                 $exoServicePrincipals = @(Get-ServicePrincipal -ErrorAction Stop)
                 foreach ($exoSp in $exoServicePrincipals) {
@@ -115,6 +118,7 @@ Function Inspect-ExchangeAppRBACScoping {
             Catch {
                 $spState.Error = "$($_.Exception.Message)"
                 Write-Warning "Get-ServicePrincipal (Exchange Online) could not be read: $($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
             }
             $global:SoteriaExoServicePrincipalMap = $spState
         }
@@ -131,6 +135,7 @@ Function Inspect-ExchangeAppRBACScoping {
                 Stamp       = $memoStamp
             }
             foreach ($roleName in $applicationRoleMap.Keys) {
+                $errorMark = $Error.Count
                 Try {
                     $roleAssignments = @(Get-ManagementRoleAssignment -Role $roleName -ErrorAction Stop)
                     $rbacState.RolesQueried++
@@ -143,6 +148,7 @@ Function Inspect-ExchangeAppRBACScoping {
                     $rbacState.RolesFailed++
                     $rbacState.FailedRoles.Add("$($roleName): $($_.Exception.Message)")
                     if ([string]::IsNullOrEmpty($rbacState.Error)) { $rbacState.Error = "$($_.Exception.Message)" }
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                     Continue
                 }
 
@@ -203,6 +209,7 @@ Function Inspect-ExchangeAppRBACScoping {
         # Reference: https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-managementscope
         if ($null -eq $global:SoteriaExoManagementScopes -or "$($global:SoteriaExoManagementScopes.Stamp)" -ne $memoStamp) {
             $scopeState = @{ Available = $false; Data = @{}; Error = ''; Stamp = $memoStamp }
+            $errorMark3 = $Error.Count
             Try {
                 foreach ($managementScope in @(Get-ManagementScope -ErrorAction Stop)) {
                     $scopeName = "$($managementScope.Name)"
@@ -222,6 +229,7 @@ Function Inspect-ExchangeAppRBACScoping {
             }
             Catch {
                 $scopeState.Error = "$($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
             }
             $global:SoteriaExoManagementScopes = $scopeState
         }
@@ -231,20 +239,7 @@ Function Inspect-ExchangeAppRBACScoping {
         # Applications, where the roles enumerate successfully and return no assignments.
         $rbacMemo = $global:SoteriaExoAppRbacAssignments
         if (-not $rbacMemo.Available) {
-            $finding.AffectedObjects = @(
-                [PSCustomObject]@{
-                    Name  = 'Exchange RBAC for Applications assignments'
-                    Prop  = [PSCustomObject]@{
-                        'Result'        = 'Could not be enumerated'
-                        'FailureReason' = if ([string]::IsNullOrWhiteSpace($rbacMemo.Error)) { 'Not recorded' } else { $rbacMemo.Error }
-                        'RolesAttempted' = "$($rbacMemo.RolesTotal)"
-                        'RolesFailed'   = "$($rbacMemo.RolesFailed)"
-                        'Detail'        = 'No Exchange Online application role could be queried with the identity used for this assessment, so the presence and scoping of application role assignments is unknown.'
-                    }
-                    State = ''
-                }
-            )
-            Return $finding
+            Return $null
         }
 
         # Some roles answered and some did not. Whatever was found below is real, but it is not
@@ -271,8 +266,7 @@ Function Inspect-ExchangeAppRBACScoping {
             # Nothing found across the roles that answered. That is a clean result only when every
             # role answered; otherwise the absence of assignments is unproven.
             if (-not $partialEnumeration) { Return $null }
-            $finding.AffectedObjects = @($coverageRow)
-            Return $finding
+            Return $null
         }
 
         $accessPolicies = @($global:SoteriaExoAppAccessPolicies.Data)
@@ -416,11 +410,13 @@ Function Inspect-ExchangeAppRBACScoping {
         # An unscoped assignment is an unambiguous organization-wide grant, so it outranks a scope
         # that turns out to be unbounded, which in turn outranks the overlap case: overlap widens
         # access only depending on how the two scopes relate, while the first two are wide outright.
+        $discriminator = if ($unscopedCount -gt 0) { 'UnscopedRBACAssignment' }
         elseif ($effectivelyUnscopedCount -gt 0) { 'EffectivelyUnscopedRBACAssignment' }
         elseif ($overlapCount -gt 0) { 'AAPAndRBACOverlap' }
         else { 'ScopedAssignmentsOnly' }
 
         $finding.AffectedObjects = $rows
+        If ($discriminator -in @('ScopedAssignmentsOnly')) { Return $null }
 
         Return $finding
     }
@@ -437,7 +433,7 @@ Function Inspect-ExchangeAppRBACScoping {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

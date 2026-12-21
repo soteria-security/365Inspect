@@ -1,13 +1,13 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-DmarcHonorPolicy {
     Try {
-        # Skip preset policies — they are Microsoft-managed and configured via the preset wizard.
+        # Skip preset policies - they are Microsoft-managed and configured via the preset wizard.
         $policies = Get-AntiPhishPolicy | Where-Object { $_.Enabled -eq $true -and $_.Name -notmatch "Preset" }
 
         If ($null -eq $policies -or $policies.Count -eq 0) {
@@ -60,10 +60,11 @@ Function Inspect-DmarcHonorPolicy {
         }
 
         If ($results.Count -gt 0) {
+            $hasHonorDisabled = $results | Where-Object { $_.Prop.Findings -match 'HonorDmarcPolicy is not enabled' }
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -78,9 +79,9 @@ Function Inspect-DmarcHonorPolicy {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

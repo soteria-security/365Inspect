@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-AppCreatorProvenance {
     Try {
@@ -21,6 +21,7 @@ Function Inspect-AppCreatorProvenance {
         function Resolve-CreatorName ($appId) {
             if ([string]::IsNullOrEmpty($appId)) { return 'Unknown' }
             if ($creatorCache.ContainsKey($appId)) { return $creatorCache[$appId] }
+            $errorMark = $Error.Count
             Try {
                 $sp = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/v1.0/servicePrincipals?`$filter=appId eq '$appId'&`$select=displayName,appId").Value | Select-Object -First 1
                 if ($null -ne $sp) {
@@ -28,7 +29,11 @@ Function Inspect-AppCreatorProvenance {
                     return $sp.displayName
                 }
             }
-            Catch { }
+            Catch {
+                Write-Warning "Inspect-AppCreatorProvenance: Invoke-GraphRequest failed - $($_.Exception.Message)"
+                Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+            }
             $creatorCache[$appId] = 'Unknown (not resolvable)'
             return $creatorCache[$appId]
         }
@@ -111,7 +116,7 @@ Function Inspect-AppCreatorProvenance {
 
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -126,9 +131,9 @@ Function Inspect-AppCreatorProvenance {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -1,13 +1,30 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CACustomControls {
     Try {
-        $uri = "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies?`$select=id,displayName,state,grantControls"
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = "Acquire $('Microsoft Entra ID P1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
+        }
+        $uri = "https://$(@($global:graphURI))/v1.0/identity/conditionalAccess/policies?`$select=id,displayName,state,grantControls"
         $policies = [System.Collections.Generic.List[Object]]::new()
         Try {
             $resp = Invoke-MgGraphRequest -Uri $uri -Method GET -ErrorAction Stop
@@ -48,10 +65,9 @@ Function Inspect-CACustomControls {
 
         if ($rows.Count -gt 0) {
             $finding.AffectedObjects = $rows
-            $discriminator = if ($activeCount -gt 0) { 'CustomControlsEnabledPolicies' } else { 'CustomControlsDisabledPoliciesOnly' }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -64,9 +80,9 @@ Function Inspect-CACustomControls {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

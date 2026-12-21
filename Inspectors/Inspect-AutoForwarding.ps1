@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -37,15 +37,27 @@ Function Inspect-AutoForwarding {
                 }
             }
 
+            $discriminator = $null
+
             If (-NOT $flag) {
                 $finding.AffectedObjects = @(($global:tenantDomain -split '.onmicrosoft.com')[0])
+                $discriminator = 'NoBlockingRule'
             }
             elseif (($flag -eq $true) -and (($disabledRules | Measure-Object).Count -gt 0)) {
                 $finding.AffectedObjects = $disabledRules
+                $discriminator = 'DisabledRulesOnly'
+            }
+
+            If ($enabledCount -gt 0) {
+                $discriminator = 'EnabledBlockingRules'
+            }
+
+            If (@($finding.AffectedObjects).Count -gt 0 -and $discriminator) {
+                If ($discriminator -in @('EnabledBlockingRules')) { Return $null }
             }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -60,9 +72,9 @@ Function Inspect-AutoForwarding {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 
 }

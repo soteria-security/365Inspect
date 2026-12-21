@@ -1,18 +1,17 @@
 $ErrorActionPreference = "Stop"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-SpoofedClientIdEnumeration {
     Try {
-        # Campaign thresholds. Raising either one pushes smaller but still deliberate campaigns
-        # down into the Review Required branch. Lowering either one promotes ordinary client
-        # misconfiguration, such as a deleted application registration that a client is still
-        # calling, up into a High finding. Tune them only against a tenant-specific baseline of
-        # how many unresolved application identifiers appear in normal operation.
         $distinctClientIdThreshold = 5
         $flaggedEventThreshold = 20
 
@@ -25,12 +24,15 @@ Function Inspect-SpoofedClientIdEnumeration {
         $maxPages = 25
         $maxAccountEntries = 250
 
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
         # SOTERIA-VERIFIED: "You must have a Microsoft Entra ID P1 or P2 license to download
         # sign-in logs using the Microsoft Graph API." Without it the control cannot be evaluated
         # at all, and the correct finding is the absence of investigative capability.
-        If (-not ($tenantLicense.ServicePlanName -match "AAD_PREMIUM")) {
+        If (-not $licensed) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - Credential Validation Attempts Using Spoofed OAuth Client Identifiers'
                     Prop  = [PSCustomObject]@{
@@ -40,6 +42,7 @@ Function Inspect-SpoofedClientIdEnumeration {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -175,6 +178,7 @@ Function Inspect-SpoofedClientIdEnumeration {
         $malformedCount = 0
         $ropcCount = 0
         $smartLockoutCount = 0
+        $postPasswordObserved = $false
 
         Foreach ($signIn in $flagged) {
             If ([string]::IsNullOrWhiteSpace($signIn.appId)) { $malformedCount++ }
@@ -194,6 +198,7 @@ Function Inspect-SpoofedClientIdEnumeration {
             # is not populated on every event and cannot be filtered server side.
             If ($signIn.authenticationProtocol -eq 'ropc') { $ropcCount++ }
             If ($signIn.status.errorCode -eq 50053) { $smartLockoutCount++ }
+            If ($postPasswordCodes -contains $signIn.status.errorCode) { $postPasswordObserved = $true }
         }
 
         $accountGroups = $flagged | Group-Object -Property userPrincipalName
@@ -257,6 +262,20 @@ Function Inspect-SpoofedClientIdEnumeration {
                 State = ''
             })
 
+        # Priority order. A confirmed password outranks volume, because a single post-password code
+        # is a compromise while a large volume of pre-password codes is still only an attempt.
+        $discriminator = If ($postPasswordObserved) {
+            'ValidatedCredentialsObserved'
+        }
+        ElseIf ($unregisteredIds.Count -ge $distinctClientIdThreshold -or $flagged.Count -ge $flaggedEventThreshold) {
+            'EnumerationCampaignObserved'
+        }
+        Else {
+            'LowVolumeAnomaly'
+        }
+
+        If ($discriminator -in @('LowVolumeAnomaly')) { Return $null }
+
         Return $finding
     }
     Catch {
@@ -270,9 +289,9 @@ Function Inspect-SpoofedClientIdEnumeration {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

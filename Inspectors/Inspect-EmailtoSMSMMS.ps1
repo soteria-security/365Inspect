@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -23,19 +23,17 @@ Function Inspect-EmailtoSMSMMS {
 
         foreach ($rule in $rules) {
             if ($rule.FromScope -eq "InOrganization" -and ($rule.DeleteMessage -eq $true -or $null -ne $rule.RejectMessageReasonText -or $rule.Quarantine -eq $true)) {
-                ForEach ($domain in $domains) {
-                    $blockedDomains = $rule | Where-Object { $domain -in $_.RecipientAddressMatchesPatterns -or $domain -in $_.RecipientDomainIs }
-                }
-                
-                if ($blockedDomains) {
+                $blockedDomains = @($domains | Where-Object { $_ -in $rule.RecipientAddressMatchesPatterns -or $_ -in $rule.RecipientDomainIs })
+
+                if ($blockedDomains.Count -gt 0) {
                     $anyDomainBlocked = $true
-                    $missingDomains = $domains | Where-Object { $_ -notin $blockedDomains }
+                    $missingDomains = @($domains | Where-Object { $_ -notin $blockedDomains })
 
                     if ($rule.State -eq "Disabled") {
                         $disabledRules.Add("Rule '$($rule.Identity)' (Disabled) would block domains: $($blockedDomains -join ', ').") | Out-Null
                     }
 
-                    if ($missingDomains) {
+                    if ($missingDomains.Count -gt 0) {
                         $missingDomainsRules.Add("Rule '$($rule.Identity)' is missing domains: $($missingDomains -join ', ').") | Out-Null
                     }
                 }
@@ -47,7 +45,7 @@ Function Inspect-EmailtoSMSMMS {
         foreach ($domain in $domains) {
             $isBlocked = $false
             foreach ($rule in $rules) {
-                if ($rule.FromScope -eq "InOrganization" -and $rule.RecipientAddressMatchesPatterns -contains $domain -and ($rule.DeleteMessage -eq $true -or $null -ne $rule.RejectMessageReasonText -or $rule.Quarantine -eq $true) -and $rule.State -eq "Enabled") {
+                if ($rule.FromScope -eq "InOrganization" -and ($rule.RecipientAddressMatchesPatterns -contains $domain -or $rule.RecipientDomainIs -contains $domain) -and ($rule.DeleteMessage -eq $true -or $null -ne $rule.RejectMessageReasonText -or $rule.Quarantine -eq $true) -and $rule.State -eq "Enabled") {
                     $isBlocked = $true
                     break
                 }
@@ -60,8 +58,8 @@ Function Inspect-EmailtoSMSMMS {
         if (-not $anyDomainBlocked) {
             $results.Add("No Transport Rules Blocking Outbound Messages to SMS/MMS Domains Found on $(($tenantDomain -split '.onmicrosoft.com')[0]) Tenant") | Out-Null
         }
-        if ($disabledRules) {
-            $results.Add($disabledRules) | Out-Null
+        if ($disabledRules.Count -gt 0) {
+            $results.AddRange($disabledRules)
         }
         if ($missingDomainsRules) {
             $results.AddRange($missingDomainsRules) | Out-Null
@@ -74,7 +72,7 @@ Function Inspect-EmailtoSMSMMS {
         # surfaced. Assign it before the return guard (consistent with the other inspectors).
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -89,9 +87,9 @@ Function Inspect-EmailtoSMSMMS {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

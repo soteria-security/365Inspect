@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Users Allowed to Consent to Application Permissions",
-  "Description": "This finding reviews the permission scopes that users in the tenant are allowed to consent to when authorizing applications.",
-  "Remediation": "Review the current permission scopes users are allowed to consent to and determine if these permissions meet organizational policies.",
+  "Description": "This finding reviews the permission scopes that users in the tenant are allowed to consent to when authorizing applications.\n\nUsers are allowed to consent to application permissions, and the consentable permission scopes and any custom permission grant policies have been exported for review.",
+  "Remediation": "<p>Review the current permission scopes users are allowed to consent to and determine if these permissions meet organizational policies.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When users try to grant an application access, only the limited, low-risk permissions allowed by policy can be self-approved; broader requests go to an administrator, so some app integrations pause for review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review and tighten the permission scopes users may consent to (the permission grant policy); this limits risky self-service consent while routing higher-risk requests through admin approval.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{ PermissionGrantPoliciesAssigned = @('managePermissionGrantsForSelf.microsoft-user-default-low') }",

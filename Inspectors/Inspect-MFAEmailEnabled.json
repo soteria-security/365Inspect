@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Email OTP Authentication Exposed to External Identities",
-  "Description": "Email-based authentication is susceptible to phishing, account compromise, and inbox-based relay attacks.",
-  "Remediation": "If external identity email OTP is not required, navigate to Microsoft Entra > Protection > Authentication methods > Email OTP and set 'Allow external IDs to use email OTP' to Disabled. If the Email method is not needed at all and SSPR is not in use, consider disabling the method entirely.",
+  "Description": "Email-based authentication is susceptible to phishing, account compromise, and inbox-based relay attacks.\n\nThe Email authentication method is enabled and the 'Allow external IDs to use email OTP' setting is not disabled. This means email one-time passcodes can be used by guest or external identities to authenticate, expanding the attack surface beyond internal users.",
+  "Remediation": "<p>If external identity email OTP is not required, navigate to Microsoft Entra &gt; Protection &gt; Authentication methods &gt; Email OTP and set 'Allow external IDs to use email OTP' to Disabled. If the Email method is not needed at all and SSPR is not in use, consider disabling the method entirely.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users who relied on email-based verification must use a stronger method; if email verification is removed, affected users re-register a method such as an authenticator app.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review and limit the email authentication method (often tied to SSPR); confirm SSPR needs and drive users to stronger methods before removing email, to prevent reset or sign-in lockouts.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "allowExternalIdToUseEmailOtp: disabled",
   "ReturnedValue": "",
   "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'Email' -State 'disabled'",

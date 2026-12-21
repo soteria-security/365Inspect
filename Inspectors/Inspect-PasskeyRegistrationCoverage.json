@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00477",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.12.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Administrators Without a Registered Passkey",
+  "Description": "Passkeys (FIDO2) are phishing-resistant credentials. Microsoft Entra ID supports device-bound passkeys, such as FIDO2 security keys and passkeys in Microsoft Authenticator, and synced passkeys. Passkeys are available in all Microsoft Entra ID editions, including Microsoft Entra ID Free, so registration coverage is a deployment decision rather than a licensing one. An account with no passkey registered cannot satisfy a Conditional Access policy that requires phishing-resistant authentication with a passkey, and unless it holds another phishing-resistant method, it signs in with methods that an adversary-in-the-middle phishing kit can relay. This inspector reads the Passkey (FIDO2) authentication method policy and, where it is enabled, lists the registered authentication methods of every enabled member account that holds a licence or a Microsoft Entra directory role, including roles granted through a role-assignable group and, where the tenant is licensed for Privileged Identity Management, eligible assignments. Each account with no passkey (FIDO2) method registered is reported. Windows Hello for Business is a separate authentication method and is not counted as a passkey; the RegisteredMethods column shows where an account holds it. Guest accounts are excluded.",
+  "Remediation": "<p>Soteria recommends registering a passkey for every flagged account that holds a directory role first, because those accounts carry the highest impact if a phishing kit relays their sign-in. Confirm that the Passkey (FIDO2) authentication method policy targets these accounts, then have each administrator register a device-bound passkey, either a FIDO2 security key or a passkey in Microsoft Authenticator, through My Security Info. Where attestation is enforced, synced passkeys are excluded and Microsoft documents that some Microsoft Authenticator registration paths are unavailable, so confirm the registration path before the campaign. Once every administrator holds a passkey, require phishing-resistant authentication for directory roles through a Conditional Access authentication strength, then extend registration to the remaining flagged users.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Each flagged user registers a passkey once through My Security Info, either in Microsoft Authenticator or on a FIDO2 security key. Users without a compatible device need a security key issued to them.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable the method where needed, register their own passkeys first, then run a registration campaign for the remaining users and track coverage until it is complete. Security keys must be procured and distributed for staff who cannot use Microsoft Authenticator.</span>",
+  "DefaultValue": "No account has a passkey until the user registers one",
+  "ExpectedValue": "Every enabled member account that holds a licence or a Microsoft Entra directory role has at least one passkey (FIDO2) registered, administrators first",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri \"https://graph.microsoft.com/beta/users/<user-id>/authentication/methods\" | Select-Object -ExpandProperty value | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.fido2AuthenticationMethod' }",
+  "PowerShellModule": "Microsoft.Graph.Authentication",
+  "AdminCenter": "Microsoft Entra admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2",
+      "Text": "How to enable passkeys (FIDO2) in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-passkeys-fido2",
+      "Text": "Passkeys (FIDO2) authentication method in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-register-passkey-authenticator",
+      "Text": "Register a passkey in Microsoft Authenticator"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/authentication-list-methods?view=graph-rest-beta",
+      "Text": "List methods - Microsoft Graph beta"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/fido2authenticationmethodconfiguration?view=graph-rest-beta",
+      "Text": "fido2AuthenticationMethodConfiguration resource type - Microsoft Graph beta"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

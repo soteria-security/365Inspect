@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -12,6 +12,8 @@ Function Inspect-AppManagementPolicies {
         $customAppManagementPolicies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/appManagementPolicies" -ErrorAction Stop).value
 
         $results = [System.Collections.Generic.List[Object]]::new()
+
+        $discriminator = $null
 
         If (! $defaultTenantPolicy.isEnabled) {
             If ($customAppManagementPolicies) {
@@ -81,9 +83,15 @@ Function Inspect-AppManagementPolicies {
 
                 If ($enabled -eq 0) {
                     $finding.AffectedObjects.Add("Custom Application Management policies found, but not enabled.")
+                    $discriminator = 'CustomPoliciesNotEnabled'
+                }
+                Else {
+                    $discriminator = 'CustomPoliciesEnabled'
                 }
             }
             Else {
+                $discriminator = 'DefaultPolicyState'
+
                 $policy = $defaultTenantPolicy
 
                 $result = [PSCustomObject]@{
@@ -197,14 +205,18 @@ Function Inspect-AppManagementPolicies {
             }
         }
         Else {
-            $finding.AffectedObjects.Add("Default Tenant Application Management policy is not enabled")
+            # This branch runs when the default tenant policy IS enabled (the top-level
+            # If gates on ! isEnabled).
+            $finding.AffectedObjects.Add("Default Tenant Application Management policy is enabled")
+            $discriminator = 'DefaultPolicyReported'
         }
 
         If ($results) {
             $finding.AffectedObjects.AddRange($results)
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            If ($discriminator -in @('CustomPoliciesEnabled', 'DefaultPolicyReported', 'DefaultPolicyState')) { Return $null }
             Return $finding
         }
     }
@@ -219,9 +231,9 @@ Function Inspect-AppManagementPolicies {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

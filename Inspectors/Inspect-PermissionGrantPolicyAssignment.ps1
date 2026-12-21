@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -13,7 +13,7 @@ Function Inspect-PermissionGrantPolicyAssignment {
 
         $issue = $null
         If ($null -eq $assigned -or @($assigned).Count -eq 0) {
-            $issue = "No user permission grant policy is assigned — default user role has no consent restrictions applied."
+            $issue = "No user permission grant policy is assigned - default user role has no consent restrictions applied."
         }
         ElseIf ($assigned -notcontains $hardened) {
             $issue = "Default user role permission grant policy is '$($assigned -join ', ')'. Recommended hardened value is '$hardened'."
@@ -33,7 +33,7 @@ Function Inspect-PermissionGrantPolicyAssignment {
             ) | Out-Null
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -48,9 +48,9 @@ Function Inspect-PermissionGrantPolicyAssignment {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

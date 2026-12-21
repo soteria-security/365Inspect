@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Application OAuth Permission Grants Found",
-  "Description": "OAuth permission grants give the associated application access to organizational or user information, and in turn grants those permissions to whoever is controlling the application. It is recommended to periodically review the applications and permissions users consent to in the organization.",
-  "Remediation": "Remove unapproved or excessive OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra.",
+  "Description": "OAuth permission grants give the associated application access to organizational or user information, and in turn grants those permissions to whoever is controlling the application. It is recommended to periodically review the applications and permissions users consent to in the organization.\n\nOAuth permission grants were found that include high-risk permissions such as EWS.AccessAsUser.All. The grants have been exported for review.",
+  "Remediation": "<p>Remove unapproved or excessive OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users of an application whose OAuth grant is revoked may be prompted to re-consent (now routed to an administrator) or may lose features that depended on the removed permission.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators revoke unapproved or excessive OAuth permission grants and enable the admin consent workflow; revocation takes effect quickly, so confirm the application is not relied upon before removing access.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-MgOauth2PermissionGrant -OAuth2PermissionGrantId <OAuth2PermissionGrantId>",

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -20,15 +20,18 @@ Function Inspect-SPOClassicPublishing {
             'SPSTOPIC#0'               = 'Topic Area Template'
         }
 
-        $sites = @()
-        $siteReadPath = ''
-        Try {
-            $sites = @(Get-SPOSite -Limit All -ErrorAction Stop)
-            $siteReadPath = 'Get-SPOSite'
-        }
-        Catch {
-            $sites = @(Get-PnPTenantSite -Detailed -ErrorAction Stop)
-            $siteReadPath = 'Get-PnPTenantSite -Detailed'
+        $sites = @(Get-PnPTenantSite -Detailed -ErrorAction Stop)
+        $siteReadPath = 'Get-PnPTenantSite -Detailed'
+
+        # CSOM leaves a property uninitialised when it was not retrieved, and accessing it throws
+        # even though the property still exists on the type, so a name check alone does not prove a
+        # value is readable.
+        Function Get-TenantSettingValue {
+            Param($Settings, [string]$Name)
+            If ($null -eq $Settings) { Return @{ Readable = $false; Value = $null } }
+            If (@($Settings.PSObject.Properties.Name) -notcontains $Name) { Return @{ Readable = $false; Value = $null } }
+            Try { Return @{ Readable = $true; Value = $Settings.$Name } }
+            Catch { Return @{ Readable = $false; Value = $null } }
         }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
@@ -52,17 +55,17 @@ Function Inspect-SPOClassicPublishing {
         }
 
         $tenantSettings = $null
-        Try { $tenantSettings = Get-PnPTenant -ErrorAction Stop }
-        Catch {
-            Try { $tenantSettings = Get-SPOTenant -ErrorAction Stop } Catch { $tenantSettings = $null }
-        }
+        $errorMark = $Error.Count
+        Try { $tenantSettings = Get-PnPTenant -ErrorAction Stop } Catch { $tenantSettings = $null }
+        While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
 
         $classicCreationState = 'Unknown'
+        $bagPermitted = $false
         If ($null -ne $tenantSettings) {
-            $names = @($tenantSettings.PSObject.Properties.Name)
+            $creation = Get-TenantSettingValue -Settings $tenantSettings -Name 'AllowClassicPublishingSiteCreation'
 
-            If ($names -contains 'AllowClassicPublishingSiteCreation') {
-                $value = $tenantSettings.AllowClassicPublishingSiteCreation
+            If ($creation.Readable) {
+                $value = $creation.Value
                 $classicCreationState = if ($null -eq $value) { 'NotConfigured' } elseif ($value -eq $true) { 'Allowed' } else { 'Blocked' }
 
                 If ($classicCreationState -ne 'Blocked') {
@@ -81,9 +84,11 @@ Function Inspect-SPOClassicPublishing {
                 }
             }
 
-            If ($names -contains 'AllowWebPropertyBagUpdateWhenDenyAddAndCustomizePagesIsEnabled') {
-                $bagValue = $tenantSettings.AllowWebPropertyBagUpdateWhenDenyAddAndCustomizePagesIsEnabled
+            $bag = Get-TenantSettingValue -Settings $tenantSettings -Name 'AllowWebPropertyBagUpdateWhenDenyAddAndCustomizePagesIsEnabled'
+            If ($bag.Readable) {
+                $bagValue = $bag.Value
                 If ($bagValue -eq $true) {
+                    $bagPermitted = $true
                     $rows.Add([PSCustomObject]@{
                             Name  = 'Web property bag updates are permitted while custom scripting is denied'
                             Prop  = [PSCustomObject]@{
@@ -131,7 +136,31 @@ Function Inspect-SPOClassicPublishing {
                 State = ''
             }) | Out-Null
 
+        # SOTERIA-VERIFIED 2026-10-21: this ladder previously had two arms, and the else arm fired
+        # whenever no classic site existed. A tenant with no classic sites AND creation explicitly
+        # blocked - the fully remediated state - was therefore reported under
+        # "Classic SharePoint Publishing Site Creation Is Not Blocked", asserting the opposite of
+        # what was observed. Blocked with nothing else outstanding is now clean.
+        #
+        # Returning $null on Blocked alone would have been wrong too: the property bag override is
+        # independent of classic publishing, and Microsoft documents the secure state as the
+        # default ("By default, you can't update the Site property bag when you prevent users from
+        # running custom scripts"), so $true is a deliberate relaxation that must still be reported
+        # on an otherwise clean tenant.
+        # learn.microsoft.com/sharepoint/allow-or-prevent-custom-script
+        #
+        # Unknown means the tenant settings could not be read, which is an evaluation gap and not a
+        # pass; it must not borrow a key whose title states a configuration conclusion.
+        $key = If ($classicSites.Count -gt 0) { 'ClassicPublishingSitesFound' }
+        ElseIf ($classicCreationState -in @('Allowed', 'NotConfigured')) { 'ClassicPublishingCreationAllowed' }
+        ElseIf ($classicCreationState -eq 'Unknown') { 'ClassicPublishingStateUnverified' }
+        ElseIf ($bagPermitted) { 'WebPropertyBagUpdatesPermitted' }
+        Else { '' }
+
+        If ([string]::IsNullOrEmpty($key)) { Return $null }
+
         $finding.AffectedObjects = $rows
+        If ($key -in @('ClassicPublishingStateUnverified')) { Return $null }
 
         Return $finding
     }

@@ -1,21 +1,37 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-IntuneCompliancePolicies {
     Try {
-        $Licenses = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-        $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
-        If ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365"))) {
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Intune Device Compliance Policies'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Intune Plan 1'
+                        'Recommendation'  = 'Acquire Microsoft Intune Plan 1 (standalone or via Microsoft 365 E3/E5 or EMS) to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
+            Return $finding
+        }
+
+        If ($licensed) {
             $compliancePolicies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/deviceManagement/deviceCompliancePolicies").Value
 
             <# $iosPolicies = $compliancePolicies | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.iosCompliancePolicy' }
@@ -66,11 +82,13 @@ Function Inspect-IntuneCompliancePolicies {
                             $assigned.Add('All Devices')
                         }
                         If ($assignment.target.'@odata.type' -eq '#microsoft.graph.groupAssignmentTarget') {
+                            $errorMark = $Error.Count
                             Try {
                                 $groupName = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/groups/$($assignment.target.groupId)" -ErrorAction Stop).displayName
                             }
                             Catch {
                                 $groupName = "Group ID: $($assignment.target.groupId)"
+                                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                             }
                             $assigned.Add($groupName)
                         }
@@ -100,14 +118,14 @@ Function Inspect-IntuneCompliancePolicies {
                     $results.Add($result)
                 }
 
-                $finding.AffectedObjects = $results
+                Return $null
             }
             Else {
                 $finding.AffectedObjects = "No Compliance Policies Found"
             }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -122,9 +140,9 @@ Function Inspect-IntuneCompliancePolicies {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

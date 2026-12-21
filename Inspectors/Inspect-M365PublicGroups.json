@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Microsoft 365 Public Groups Found",
-  "Description": "Microsoft 365 Unified Groups allow group owners to configure permissions of the group to be publicly viewable to anyone in the organization. While this can be beneficial, it may ultimately lead to unintentional disclosure or theft of sensitive data.",
-  "Remediation": "Determine if the current configuration is appropriate for the organization. Mitigation of the finding can be achieved by executing the following PowerShell command: Set-UnifiedGroup -Identity 'Group Name' -AccessType Private",
+  "Description": "Microsoft 365 Unified Groups allow group owners to configure permissions of the group to be publicly viewable to anyone in the organization. While this can be beneficial, it may ultimately lead to unintentional disclosure or theft of sensitive data.\n\nOne or more Microsoft 365 Unified Groups are configured with public access, making their content viewable to anyone in the organization. The affected groups have been exported for review.",
+  "Remediation": "<p>Determine if the current configuration is appropriate for the organization. Mitigation of the finding can be achieved by executing the following PowerShell command: Set-UnifiedGroup -Identity 'Group Name' -AccessType Private</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> When a public Microsoft 365 group is made private, users who are not members can no longer view or join its content (conversations, files, calendar); members are unaffected, and people who relied on open access must request membership.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set unintended public groups to private (Set-UnifiedGroup -AccessType Private); confirm each group intended audience first, because switching a genuinely open collaboration group to private removes broad self-service access.</span>",
   "DefaultValue": "Private",
   "ExpectedValue": "Not Applicable",

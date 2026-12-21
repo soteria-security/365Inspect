@@ -1,24 +1,37 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-PurviewDLPExternalEmailCopilot {
     Try {
-        $policies = $null
-        Try {
-            $policies = @(Get-DlpCompliancePolicy -ErrorAction Stop | Where-Object { $_.Enabled -eq $true -or $_.Mode -eq 'Enable' })
-        } Catch { Return $null }
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Purview Data Loss Prevention' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Purview Data Loss Prevention'
+                        'Recommendation'  = "Acquire $('Microsoft Purview Data Loss Prevention') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Purview Data Loss Prevention'
+            Return $finding
+        }
+        $policies = @(Get-DlpCompliancePolicy -ErrorAction Stop)
 
         if ($null -eq $policies -or $policies.Count -eq 0) { Return $null }
 
         $copilotPolicies = @($policies | Where-Object {
-            $_.Workload -match 'Copilot' -or
-            $_.Workload -match 'MicrosoftCopilot' -or
-            ($_.PSObject.Properties['CopilotLocation'] -and -not [string]::IsNullOrEmpty($_.CopilotLocation)) -or
-            ($_.PSObject.Properties['MicrosoftCopilotLocation'] -and -not [string]::IsNullOrEmpty($_.MicrosoftCopilotLocation))
+            $names = @($_.PSObject.Properties.Name)
+            (($names -contains 'EnforcementPlanes') -and ("$($_.EnforcementPlanes)" -match 'CopilotExperiences')) -or
+            (($names -contains 'Locations') -and ("$($_.Locations)" -match 'Copilot\.M365'))
         })
 
         $rows = [System.Collections.Generic.List[Object]]::new()
@@ -37,6 +50,7 @@ Function Inspect-PurviewDLPExternalEmailCopilot {
             })
         } else {
             foreach ($pol in $copilotPolicies) {
+                $errorMark = $Error.Count
                 Try {
                     $rules = Get-DlpComplianceRule -Policy $pol.Name -ErrorAction Stop
                     $hasExternalEmailRule = $false
@@ -61,7 +75,10 @@ Function Inspect-PurviewDLPExternalEmailCopilot {
                             State = ''
                         })
                     }
-                } Catch { Continue }
+                } Catch {
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+                    Continue
+                }
             }
         }
 
@@ -69,7 +86,7 @@ Function Inspect-PurviewDLPExternalEmailCopilot {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -78,9 +95,9 @@ Function Inspect-PurviewDLPExternalEmailCopilot {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

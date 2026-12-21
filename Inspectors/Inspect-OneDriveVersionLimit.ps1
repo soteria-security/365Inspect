@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -14,11 +14,6 @@ Function Inspect-OneDriveVersionLimit {
 
         $spSites = (Get-PnPTenantSite -IncludeOneDriveSites | Where-Object { $_.url -like "*-my.sharepoint.com/personal/*" -and $_.LockState -eq "Unlock" })
 
-        # Pre-filter: drop OneDrives whose owner is deleted, disabled, or unlicensed.
-        # Those sites return 403 Forbidden on access; resolving owner state from one bulk
-        # Graph /users pull avoids a failed Connect-PnPOnline per orphaned site (the slow
-        # part) and the associated warning noise. Match is by forward-encoding each active
-        # owner's UPN the way SharePoint builds the /personal/ path (@ and . -> _).
         $graphBase = if ($global:graphURI) { $global:graphURI } else { 'graph.microsoft.com' }
         $activeOwners = @{}
         $usersUri = "https://$graphBase/v1.0/users?`$select=userPrincipalName,accountEnabled,assignedLicenses&`$top=999"
@@ -147,6 +142,8 @@ Function Inspect-OneDriveVersionLimit {
         }
 
         If (@($finding.AffectedObjects).Count -gt 0) {
+            $discriminator = If (@($results | Where-Object { $_.Prop.Versioning -eq 'Disabled' }).Count -gt 0) { 'VersioningDisabled' } Else { 'VersionLimitReduced' }
+            If ($discriminator -in @('VersionLimitReduced')) { Return $null }
             Return $finding
         }
     }
@@ -163,7 +160,7 @@ Function Inspect-OneDriveVersionLimit {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

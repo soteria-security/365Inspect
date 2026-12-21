@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -24,10 +24,12 @@ Function Inspect-EntraBrandingCustomCSS {
 
         Function Get-BrandingCss {
             Param([string]$Uri)
+            $errorMark = $Error.Count
             Try {
                 $response = Invoke-GraphRequest -Method GET -Uri $Uri
             }
             Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 Return $null
             }
             If ($null -eq $response) { Return $null }
@@ -56,14 +58,26 @@ Function Inspect-EntraBrandingCustomCSS {
         If ([string]::IsNullOrWhiteSpace($tenantId)) { Return $null }
 
         $surfaces = [System.Collections.Generic.List[Object]]::new()
+        # SOTERIA-VERIFIED 2026-10-21: customCSS is a Stream property, and Graph exposes the stream
+        # properties of the DEFAULT branding only under localizations/default (or /0), never at
+        # /branding/customCSS. Reading /branding/customCSS makes Graph parse 'customCSS' as a locale
+        # id and answer 400 "Invalid locale id value customCSS", so the default branding was silently
+        # never assessed. Sources: learn.microsoft.com/graph/api/organizationalbranding-get (v1.0),
+        # "To retrieve Stream types of the default branding ... use the GET
+        # organizationalBrandingLocalization method", example 4; and
+        # learn.microsoft.com/graph/api/resources/organizationalbrandinglocalization (v1.0), which
+        # types customCSS as Stream and fixes the default id as '0' or 'default'.
         $surfaces.Add([PSCustomObject]@{
                 Label = 'Default branding'
-                Uri   = "https://$($global:graphURI)/v1.0/organization/$tenantId/branding/customCSS"
+                Uri   = "https://$($global:graphURI)/v1.0/organization/$tenantId/branding/localizations/default/customCSS"
             }) | Out-Null
 
+        $errorMark = $Error.Count
         Try {
             $localizations = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/v1.0/organization/$tenantId/branding/localizations")
             foreach ($localization in @($localizations.Value)) {
+                # the default locale is already covered above and is returned here as '0' or 'default'
+                If ("$($localization.id)" -in @('0', 'default')) { continue }
                 $surfaces.Add([PSCustomObject]@{
                         Label = "Localization: $($localization.id)"
                         Uri   = "https://$($global:graphURI)/v1.0/organization/$tenantId/branding/localizations/$($localization.id)/customCSS"
@@ -72,6 +86,7 @@ Function Inspect-EntraBrandingCustomCSS {
         }
         Catch {
             $surfaces.Add([PSCustomObject]@{ Label = 'LocalizationReadFailed'; Uri = $null }) | Out-Null
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
@@ -122,7 +137,10 @@ Function Inspect-EntraBrandingCustomCSS {
 
         If ($surfacesWithCss -eq 0) { Return $null }
 
+        $key = if ($surfacesWithRetired -gt 0) { 'RetiredPropertiesInUse' } else { 'CustomCssConfigured' }
+
         $finding.AffectedObjects = $rows
+        If ($key -in @('CustomCssConfigured')) { Return $null }
 
         Return $finding
     }

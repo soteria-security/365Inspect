@@ -1,19 +1,35 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-IntuneEnrollmentConfigs {
     Try {
-        $Licenses = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached)
 
-        $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Intune Device Enrollment Policies'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Intune Plan 1'
+                        'Recommendation'  = 'Acquire Microsoft Intune Plan 1 (standalone or via Microsoft 365 E3/E5 or EMS) to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
+            Return $finding
+        }
 
-        If ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365"))) {
+        If ($licensed) {
             $path = New-Item -ItemType Directory -Force -Path (Join-Path $path 'Intune')
 
             $policies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/deviceManagement/deviceEnrollmentConfigurations").Value
@@ -61,11 +77,9 @@ Function Inspect-IntuneEnrollmentConfigs {
 
             $finding.AffectedObjects = $results
 
-            If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
-            }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -80,9 +94,9 @@ Function Inspect-IntuneEnrollmentConfigs {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -8,11 +8,11 @@ How 365*Inspect* connects, what it needs, and how to prepare an application regi
 
 ### `MFA`
 
-Interactive delegated authentication. 365*Inspect* connects to each service in turn, so expect several browser prompts: Microsoft Graph, the Security and Compliance Center, Exchange Online, SharePoint through PnP, Microsoft Teams, and Power Platform where available.
+Interactive delegated authentication. 365*Inspect* connects to each service in turn, so expect several browser prompts: Microsoft Graph, the Security and Compliance Center, Exchange Online, SharePoint through PnP, and Microsoft Teams.
 
-Graph is requested with these 19 delegated scopes:
+Graph is requested with these 26 delegated scopes:
 
-`AuditLog.Read.All`, `Reports.Read.All`, `Policy.Read.All`, `Directory.Read.All`, `IdentityProvider.Read.All`, `Organization.Read.All`, `SecurityEvents.Read.All`, `ThreatIndicators.Read.All`, `SecurityActions.Read.All`, `User.Read.All`, `UserAuthenticationMethod.Read.All`, `Mail.Read`, `MailboxSettings.Read`, `DeviceManagementManagedDevices.Read.All`, `DeviceManagementApps.Read.All`, `UserAuthenticationMethod.ReadWrite.All`, `DeviceManagementServiceConfig.Read.All`, `DeviceManagementConfiguration.Read.All`, `SharePointTenantSettings.Read.All`, `CrossTenantInformation.ReadBasic.All`.
+`AuditLog.Read.All`, `Reports.Read.All`, `Policy.Read.All`, `Directory.Read.All`, `IdentityProvider.Read.All`, `Organization.Read.All`, `SecurityEvents.Read.All`, `ThreatIndicators.Read.All`, `SecurityActions.Read.All`, `User.Read.All`, `UserAuthenticationMethod.Read.All`, `Mail.Read`, `MailboxSettings.Read`, `DeviceManagementManagedDevices.Read.All`, `DeviceManagementApps.Read.All`, `UserAuthenticationMethod.ReadWrite.All`, `DeviceManagementServiceConfig.Read.All`, `DeviceManagementConfiguration.Read.All`, `SharePointTenantSettings.Read.All`, `CrossTenantInformation.ReadBasic.All`, `DeviceManagementCloudCA.Read.All`, `DeviceManagementRBAC.Read.All`, `RoleManagement.Read.Directory`, `DeviceLocalCredential.ReadBasic.All`, `RoleManagement.Read.Defender`, `NetworkAccess.Read.All`.
 
 SharePoint requires your own PnP PowerShell application ID in this mode. See the troubleshooting section of the [User Guide](USER-GUIDE.md).
 
@@ -24,8 +24,6 @@ Certificate-based application-only authentication. Requires `-appID` and either 
 * `-CertificatePath` loads a PKCS#12 (.pfx) file and works on every platform, Windows included. `-CertificatePassword` is prompted for when omitted.
 * When both are supplied, `-CertificatePath` wins.
 * The .pfx must contain a private key. 365*Inspect* throws if it does not.
-
-Using `-CertificatePath` disables Power Platform even on Windows, because the Power Apps modules read the signing certificate from the Windows store.
 
 ### `ALREADY_AUTHED`
 
@@ -58,7 +56,6 @@ The detected type selects every per-service endpoint:
 | Exchange Online | `O365USGovGCCHigh` | `O365USGovDoD` | `O365China` | `O365Default` |
 | PnP / SharePoint | `USGovernmentHigh` | `USGovernmentDoD` | `China` | `Production` |
 | Teams | `TeamsGCCH` | `TeamsDoD` | `TeamsChina` | default |
-| Power Platform | `usgovhigh` | `dod` | `china` | `prod` |
 
 The same command therefore works everywhere:
 
@@ -73,7 +70,7 @@ At minimum the authenticating identity needs:
 * **Global Administrator** or **Global Reader**
 * **Exchange Administrator**
 * **SharePoint Administrator**
-* **Teams Administrator**
+* **Teams Reader**
 
 Global Reader is supported in place of Global Administrator, at the cost of a small number of inspectors that read surfaces Global Reader cannot.
 
@@ -103,19 +100,40 @@ Recommended order:
 
     .\Create-365InspectApp.ps1 -appName 365Inspect
 
+For a tenant outside the commercial cloud, pass the matching Graph environment. Run `Get-MgEnvironment` for the names your module supports:
+
+    .\Create-365InspectApp.ps1 -appName 365Inspect -Environment USGov
+
 It prompts for a certificate password, then:
 
 * Creates a self-signed certificate with a **one-year lifetime** and exports `<appName>.pfx` and `<appName>.cer` into the current directory.
 * Creates or updates the application registration with the full `requiredResourceAccess` set across 10 resource applications, including Microsoft Graph, Exchange, SharePoint, Yammer, and the Office 365 Management APIs.
 * Creates the service principal and uploads the certificate as a key credential.
-* Assigns the service principal to Global Administrator, SharePoint Administrator, Exchange Administrator, and Teams Administrator.
+* Assigns the service principal to Global Administrator, SharePoint Administrator, Exchange Administrator, and Teams Reader. A role that has never been assigned in the tenant is activated from its template first.
 * Prints the application ID and an admin consent URL.
 
 **Admin consent is not granted programmatically.** Open the consent URL it prints and grant consent before the first run.
 
+### Sovereign and national cloud tenants
+
+`-Environment` selects the cloud. Every Graph URI the script issues is built from that environment's own service root, taken from `Get-MgEnvironment`, so the module is the source of truth and newly added clouds work without a change here:
+
+| `-Environment` | Graph service root |
+| --- | --- |
+| `Global` | `https://graph.microsoft.com` |
+| `USGov` | `https://graph.microsoft.us` |
+| `USGovDoD` | `https://dod-graph.microsoft.us` |
+| `China` | `https://microsoftgraph.chinacloudapi.cn` |
+
+GCC tenants stay on `Global`. Only GCC High uses `USGov`.
+
+**An application must be registered separately in each cloud.** Microsoft requires this: cloud instances are isolated, each with its own portal, and a registration created in the commercial cloud cannot be used against a GCC High, DoD, or 21Vianet tenant. Tokens are not interchangeable across clouds either. Run the script once per cloud you assess, and keep the resulting application IDs and certificates separate.
+
+Changing the endpoint is necessary but not sufficient. The permission payload declares access to 10 first-party resource applications, and not all of them are published in every national cloud. The script therefore checks which of those resource applications exist in the tenant, requests permissions only against those, and warns for each one it omits. An omitted resource means the inspectors that depend on it return no results, so read those warnings. If none of the resources are found, the script stops rather than creating a useless application, which usually means `-Environment` does not match the tenant's cloud.
+
 Two things to be aware of:
 
-* The script is hardcoded to `graph.microsoft.com` and cannot provision an application in a sovereign tenant. Create the application manually there.
+* The admin consent link is emitted for the commercial, US Gov, DoD, and China clouds. For the regional sovereign clouds, Microsoft has not published a portal host, so the script prints the application ID and instructions instead of guessing a URL.
 * Keep the exported .pfx. It is the only way to authenticate from Linux or macOS, through `-CertificatePath`.
 
 See also:
@@ -123,6 +141,8 @@ See also:
 * [Tutorial: Register an app with Microsoft Entra ID](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/walkthrough-register-app-azure-active-directory)
 * [App-only authentication for unattended scripts in Exchange Online PowerShell](https://docs.microsoft.com/en-us/powershell/exchange/app-only-auth-powershell-v2)
 * [Application and service principal objects in Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity-platform/app-objects-and-service-principals?tabs=browser)
+* [Microsoft Entra authentication and national clouds](https://learn.microsoft.com/en-us/entra/identity-platform/authentication-national-cloud)
+* [Microsoft Graph national cloud deployments](https://learn.microsoft.com/en-us/graph/deployments)
 
 ## Required API permissions
 
@@ -161,7 +181,9 @@ See also:
 * DelegatedAdminRelationship.Read.All
 * DelegatedPermissionGrant.Read.All
 * Device.Read.All
+* DeviceLocalCredential.ReadBasic.All
 * DeviceManagementApps.Read.All
+* DeviceManagementCloudCA.Read.All
 * DeviceManagementConfiguration.Read.All
 * DeviceManagementManagedDevices.Read.All
 * DeviceManagementRBAC.Read.All
@@ -194,6 +216,7 @@ See also:
 * Mail.ReadBasic.All
 * MailboxSettings.Read
 * Member.Read.Hidden
+* NetworkAccess.Read.All
 * Notes.Read.All
 * OnlineMeetingArtifact.Read.All
 * OnlineMeetingRecording.Read.All
@@ -220,6 +243,7 @@ See also:
 * Reports.Read.All
 * RoleManagement.Read.All
 * RoleManagement.Read.CloudPC
+* RoleManagement.Read.Defender
 * RoleManagement.Read.Directory
 * RoleManagementAlert.Read.Directory
 * Schedule.Read.All

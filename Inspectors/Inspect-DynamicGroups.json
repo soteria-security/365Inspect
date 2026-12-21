@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Dynamic Membership Groups Found",
-  "Description": "Dynamic Membership groups can be an excellent way to ease the burden of user, device, and group management. Processes like onboarding and offboarding accounts, license management, and access provisioning become easily manageable through the use of dynamic groups, however these membership rules are also easy to misconfigure. Dynamic group memberships should be regularly audited to ensure all license and access assignments are appropriate.",
-  "Remediation": "Review the list of members for groups identified in the Client Deliverables\\AADDynamicGroupDetails.json file. Determine if these assignments are appropriate for the Tenant and modify membership rules to remove any unexpected assignments.",
+  "Description": "Dynamic Membership groups can be an excellent way to ease the burden of user, device, and group management. Processes like onboarding and offboarding accounts, license management, and access provisioning become easily manageable through the use of dynamic groups, however these membership rules are also easy to misconfigure. Dynamic group memberships should be regularly audited to ensure all license and access assignments are appropriate.\n\nDynamic membership groups were found in the tenant and have been exported for review.",
+  "Remediation": "<p>Review the list of members for groups identified in the Client Deliverables\\AADDynamicGroupDetails.json file. Determine if these assignments are appropriate for the Tenant and modify membership rules to remove any unexpected assignments.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> A user gains or loses membership (and any access or licensing it carries) only if a dynamic membership rule is changed so they no longer match; otherwise there is no change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review dynamic group membership and refine the rules to remove unexpected members; because rules can drive access and licensing, validate rule changes so legitimate members are not inadvertently dropped or added.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Targeted users, groups, or devices",
   "ReturnedValue": "",
   "PowerShellRemediation": "Update-MgGroup -GroupId <GroupId> -MembershipRule '<MembershipRule>'",

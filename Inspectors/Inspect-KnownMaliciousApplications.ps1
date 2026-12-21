@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-KnownMaliciousApplications {
     Try {
@@ -113,6 +113,7 @@ Function Inspect-KnownMaliciousApplications {
             if ($app.web.redirectUris -and ($app.web.redirectUris -match ($maliciousURIs -join '|'))) { $matchedProperties.Add("Web Redirect URL") }
             if ($app.replyUrls -and ($app.replyUrls -match ($maliciousURIs -join '|'))) { $matchedProperties.Add("Reply URLs") }
 
+            $errorMark = $Error.Count
             Try {
                 $appOwners = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/applications/$($app.AppID)/owners").value
             }
@@ -120,14 +121,18 @@ Function Inspect-KnownMaliciousApplications {
                 If ($_.Exception.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                     $appOwners = ''
                 }
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
+
+            $ownerNames = ($appOwners.displayName | Where-Object { -NOT [string]::IsNullOrWhiteSpace($_) }) -join ", "
+            If ([string]::IsNullOrWhiteSpace($ownerNames)) { $ownerNames = 'None' }
 
             $result = [PSCustomObject]@{
                 Name  = "Registered Application"
                 Prop  = [PSCustomObject]@{
                     ApplicationName  = $app.displayName
                     AppID            = $app.AppID
-                    ApplicationOwner = $appOwners.displayName -join ", "
+                    ApplicationOwner = $ownerNames
                     Matched          = $matchedProperties -join ", "
                 }
                 State = ''
@@ -154,7 +159,7 @@ Function Inspect-KnownMaliciousApplications {
         
         $finding.AffectedObjects = $final
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -169,9 +174,9 @@ Function Inspect-KnownMaliciousApplications {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

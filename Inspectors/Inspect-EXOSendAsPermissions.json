@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Mailboxes with SendAs Delegates Found",
-  "Description": "Exchange Online mailboxes can delegate SendAs permissions to another account.",
-  "Remediation": "This finding refers to individual mailboxes that have SendAs delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Remove-RecipientPermission -Identity $mailbox -AccessRights SendAs -Confirm:$false -Trustee $member. A list of affected email addresses is included in this report.",
+  "Description": "Exchange Online mailboxes can delegate SendAs permissions to another account.\n\nOne or more Exchange Online mailboxes were found to have delegated SendAs permissions to another account.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have SendAs delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Remove-RecipientPermission -Identity $mailbox -AccessRights SendAs -Confirm:$false -Trustee $member. A list of affected email addresses is included in this report.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A delegate who could send as another mailbox loses that ability if the permission is removed, so recipients no longer see mail appearing to come directly from the shared identity via that delegate unless it is retained.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review SendAs delegations and remove those that are unexpected or against policy; validate shared-mailbox and executive-assistant scenarios before removing, since SendAs is commonly used legitimately.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-RecipientPermission -Identity <Mailbox> -Trustee <Delegate> -AccessRights SendAs -Confirm:$false",

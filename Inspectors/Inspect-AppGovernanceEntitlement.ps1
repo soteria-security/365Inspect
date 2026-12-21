@@ -1,13 +1,18 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-AppGovernanceEntitlement {
     Try {
-        $skus = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/v1.0/subscribedSkus").Value
+        $skus = @(Get-TenantSubscribedSkusCached)
+        If (-not $skus.Count) { Return $null }
 
         $appGovPlanIds   = @("0a5f63c0-b750-4f38-a71c-4fc0d58b89e2")
         $appGovPlanNames = @("Microsoft 365 Defender App Governance", "MICROSOFT_DEFENDER_APP_GOVERNANCE")
@@ -36,7 +41,7 @@ Function Inspect-AppGovernanceEntitlement {
 
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -51,9 +56,9 @@ Function Inspect-AppGovernanceEntitlement {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

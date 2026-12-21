@@ -1,12 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
-
+$path = @($global:deliverables_path)
 
 Function Inspect-AADRoles {
     Try {
@@ -15,24 +14,46 @@ Function Inspect-AADRoles {
 
         $definitions = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleDefinitions").Value
 
+        $allAssignments = @((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleAssignments").Value)
+        $principalCache = @{}
+
         Foreach ($definition in $definitions) {
-            $assignments = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleAssignments").Value | Where-Object { $_.roleDefinitionId -eq $definition.id }
+            $assignments = $allAssignments | Where-Object { $_.roleDefinitionId -eq $definition.id }
 
             foreach ($assignment in $assignments) {
-                $objects = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$($assignment.principalId)")
+                $principalId = "$($assignment.principalId)"
 
-                $results = [System.Collections.Generic.List[Object]]::new()
-                Foreach ($object in $objects) {
-                    $result = [PSCustomObject]@{
+                # A role assignment can outlive its principal (deleted user or group, removed
+                # service principal). Graph answers 404 for that principal, which is a finding
+                # about the assignment and not a reason to abandon every other one. Any other
+                # failure still throws.
+                if (-not $principalCache.ContainsKey($principalId)) {
+                    try {
+                        $principalCache[$principalId] = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$principalId")
+                    }
+                    catch {
+                        if ("$($_.ToString()) $($_.Exception.Message)" -notmatch 'Request_ResourceNotFound|NotFound') { throw }
+                        $principalCache[$principalId] = $null
+                    }
+                }
+                $object = $principalCache[$principalId]
+
+                if ($null -eq $object) {
+                    $roleAssignments.Add([PSCustomObject]@{
+                            'Directory Role' = $definition.displayName
+                            'Member Type'    = 'orphanedPrincipal'
+                            'Member Names'   = "Orphaned principal $principalId"
+                            'Member ID'      = $principalId
+                        })
+                    continue
+                }
+
+                $roleAssignments.Add([PSCustomObject]@{
                         'Directory Role' = $definition.displayName
                         'Member Type'    = (($object.'@odata.type') -split ('graph.'))[1]
                         'Member Names'   = $object.displayName
                         'Member ID'      = If ($object.userPrincipalName) { $object.userPrincipalName }Else { $object.id }
-                    }
-                    $results.Add($result)
-                }
-
-                if ($results.Count -gt 0) { $roleAssignments.AddRange($results) }
+                    })
             }
         }
 
@@ -57,8 +78,7 @@ Function Inspect-AADRoles {
 
         $finding.AffectedObjects = $messages
 
-
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -73,9 +93,9 @@ Function Inspect-AADRoles {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

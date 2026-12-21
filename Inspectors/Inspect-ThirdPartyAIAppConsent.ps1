@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -47,6 +47,7 @@ Function Inspect-ThirdPartyAIAppConsent {
 
         function Invoke-PagedGraph ($uri) {
             $items = [System.Collections.Generic.List[Object]]::new()
+            $errorMark = $Error.Count
             Try {
                 $response = Invoke-GraphRequest -Method GET -Uri $uri
             }
@@ -56,9 +57,11 @@ Function Inspect-ThirdPartyAIAppConsent {
                     $response = Invoke-GraphRequest -Method GET -Uri $uri
                 }
                 Else { Throw }
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
             if ($null -ne $response.Value) { $items.AddRange($response.Value) }
             while ($null -ne $response.'@odata.nextlink') {
+                $errorMark2 = $Error.Count
                 Try {
                     $response = Invoke-GraphRequest -Method GET -Uri "$($response.'@odata.nextlink')"
                 }
@@ -68,6 +71,7 @@ Function Inspect-ThirdPartyAIAppConsent {
                         $response = Invoke-GraphRequest -Method GET -Uri "$($response.'@odata.nextlink')"
                     }
                     Else { Throw }
+                    While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                 }
                 if ($null -ne $response.Value) { $items.AddRange($response.Value) }
             }
@@ -123,6 +127,7 @@ Function Inspect-ThirdPartyAIAppConsent {
         }
 
         $appRolesByPrincipal = @{}
+        $errorMark = $Error.Count
         Try {
             foreach ($assignment in (Invoke-PagedGraph "https://$(@($global:graphURI))/beta/servicePrincipals/$($graphSp.id)/appRoleAssignedTo")) {
                 if ("$($assignment.principalType)" -ne 'ServicePrincipal') { continue }
@@ -134,7 +139,10 @@ Function Inspect-ThirdPartyAIAppConsent {
                 }
             }
         }
-        Catch { $appRolesByPrincipal = @{} }
+        Catch {
+            $appRolesByPrincipal = @{}
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+        }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
         $vendorCount = 0

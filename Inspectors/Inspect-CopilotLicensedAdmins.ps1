@@ -1,10 +1,10 @@
 $ErrorActionPreference = "Stop"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-CopilotLicensedAdmins {
     Try {
@@ -320,124 +320,178 @@ Function Inspect-CopilotLicensedAdmins {
             }
         }
 
-        $allSites = Get-PnPTenantSite
+        $affected = [System.Collections.Generic.List[object]]::new()
+        $adminContexts = [System.Collections.Generic.List[object]]::new()
 
+        ForEach ($user in $copilotUsers) {
+            $groupMemberships = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/Users/$($user.id)/memberOf").value
+            $adminRoles = @($groupMemberships | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.directoryRole' })
+            $memberGroups = @($groupMemberships | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.group' })
 
-        If ($copilotUsers) {
-            ForEach ($user in $copilotUsers) {
-                $groupMemberships = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/Users/$($user.id)/memberOf").value
-                $adminRoles = $groupMemberships | Where-Object { $_.'@odata.type' -eq '#microsoft.graph.directoryRole' }
+            $userRoles = [System.Collections.Generic.List[object]]::new()
 
-                $userRoles = [System.Collections.Generic.List[object]]::new()
+            ForEach ($role in $adminRoles) {
+                $roleInfo = $roleRiskDescriptions[$role.displayName]
+                $userRoles.Add([PSCustomObject]@{
+                        Role        = "$($role.displayName)"
+                        Risk        = If ($roleInfo) { $roleInfo.Risk } Else { 'Unclassified' }
+                        Description = If ($roleInfo) { $roleInfo.Description } Else { 'This role is not in the risk catalog. Review its permissions and the data Copilot can reach through it.' }
+                    }) | Out-Null
+            }
 
-                ForEach ($role in $adminRoles) {
-                    $roleInfo = $roleRiskDescriptions[$role.displayName]
-                    $userRoles.Add($role.displayName) | Out-Null
-                    $userRoles.Add($roleInfo.Description) | Out-Null
-                    $userRoles.Add($roleInfo.Risk) | Out-Null
+            $customAssignments = @($roleAssignments | Where-Object { $_.principalId -eq $user.id })
+            ForEach ($assignment in $customAssignments) {
+                $customRole = $roleDefinitions | Where-Object { ($_.id -eq $assignment.roleDefinitionId) -or ($_.templateId -eq $assignment.roleDefinitionId) } | Select-Object -First 1
+                If ($customRole -and ($userRoles.Role -notcontains "$($customRole.displayName)")) {
+                    $userRoles.Add([PSCustomObject]@{
+                            Role        = "$($customRole.displayName)"
+                            Risk        = 'Unclassified'
+                            Description = If (-not [string]::IsNullOrWhiteSpace("$($customRole.description)")) { "Custom directory role. $($customRole.description)" } Else { 'Custom directory role. Review its permissions and the data Copilot can reach through it.' }
+                        }) | Out-Null
                 }
+            }
 
-                If ($roleAssignments.principalId -eq $user.id) {
-                    $assignment = $roleAssignments | Where-Object { $_.principalId -eq $user.id }
-                    $roleInfo = $roleDefinitions | Where-Object { $_.templateId -eq $assignment.roleDefinitionId }
-                    $roleInfo | Add-Member -MemberType NoteProperty -Name "Risk" -Value "Unknown"
-                    $userRoles.Add($roleInfo.Description) | Out-Null
-                    $userRoles.Add($roleInfo.Risk) | Out-Null
+            If ($userRoles.Count -eq 0) { Continue }
+
+            $adminContexts.Add([PSCustomObject]@{
+                    User             = $user
+                    GroupMail        = @($groupMemberships.mail)
+                    MemberGroups     = $memberGroups
+                    Roles            = $userRoles
+                    Sites            = [System.Collections.Generic.List[object]]::new()
+                    Mailboxes        = [System.Collections.Generic.List[object]]::new()
+                    Teams            = [System.Collections.Generic.List[object]]::new()
+                }) | Out-Null
+        }
+
+        If ($adminContexts.Count -gt 0) {
+            $contextByUpn = @{}
+            ForEach ($ctx in $adminContexts) {
+                $key = "$($ctx.User.userPrincipalName)"
+                If (-not [string]::IsNullOrWhiteSpace($key)) { $contextByUpn[$key] = $ctx }
+            }
+            $adminUpns = @($contextByUpn.Keys)
+
+            $mailboxDelegation = @{}
+            ForEach ($upn in $adminUpns) { $mailboxDelegation[$upn] = [System.Collections.Generic.List[object]]::new() }
+
+            $allMailboxes = @(Get-EXOMailbox -ResultSize Unlimited -ErrorAction Stop)
+
+            ForEach ($mbx in $allMailboxes) {
+                $smtp = "$($mbx.PrimarySmtpAddress)"
+                If ([string]::IsNullOrWhiteSpace($smtp)) { Continue }
+
+                $permissions = @(Get-MailboxPermission -Identity $smtp -ErrorAction SilentlyContinue | Where-Object { ($adminUpns -contains "$($_.User)") -and ($_.AccessRights -ne "None") })
+                $calendarPerms = @(Get-MailboxFolderPermission -Identity "$($smtp):\Calendar" -ErrorAction SilentlyContinue | Where-Object { ($adminUpns -contains "$($_.User)") -and ($_.AccessRights -ne "None") })
+
+                If (($permissions.Count -eq 0) -and ($calendarPerms.Count -eq 0)) { Continue }
+
+                ForEach ($upn in $adminUpns) {
+                    $userPerms = @($permissions | Where-Object { "$($_.User)" -eq $upn })
+                    $userCalendar = @($calendarPerms | Where-Object { "$($_.User)" -eq $upn })
+                    If (($userPerms.Count -eq 0) -and ($userCalendar.Count -eq 0)) { Continue }
+
+                    $mailboxDelegation[$upn].Add([PSCustomObject]@{
+                            Mailbox        = $smtp
+                            User           = $upn
+                            MailboxAccess  = If ($userPerms.Count -gt 0) { ($userPerms.AccessRights -join ', ') } Else { 'None' }
+                            CalendarAccess = If ($userCalendar.Count -gt 0) { ($userCalendar.AccessRights -join ', ') } Else { 'None' }
+                            CalendarFolder = If ($userCalendar.Count -gt 0) { "$($smtp):\Calendar" } Else { $null }
+                        }) | Out-Null
                 }
+            }
 
-                $sites = [System.Collections.Generic.List[object]]::new()
-                $mailboxes = [System.Collections.Generic.List[object]]::new()
-                $teams = [System.Collections.Generic.List[object]]::new()
+            ForEach ($upn in $adminUpns) {
+                If ($mailboxDelegation[$upn].Count -gt 0) { $contextByUpn[$upn].Mailboxes.AddRange($mailboxDelegation[$upn]) | Out-Null }
+            }
 
-                Function Inspect-SiteAccess {
-                    [string]$client = @($global:appID)
-                    [string]$cert = (Get-MgContext).CertificateThumbprint
-                    [string]$org = @($global:tenantDomain)
+            [string]$client = @($global:appID)
+            [string]$cert = (Get-MgContext).CertificateThumbprint
+            [string]$org = @($global:tenantDomain)
 
-                    foreach ($site in $allSites) {
-                        Connect-PnPOnline -Url $site.Url -ClientId $client -Thumbprint $cert -Tenant $org
-    
-                        $userAccess = Get-PnPUser | Where-Object { 
-                            $_.LoginName -like "*$($user.UserPrincipalName)*" -or 
-                            $_.Email -in $groupMemberships.mail 
-                        }
+            ForEach ($site in @(Get-PnPTenantSite)) {
+                Connect-PnPOnline -Url $site.Url -ClientId $client -Thumbprint $cert -Tenant $org
+                $siteUsers = @(Get-PnPUser)
 
-                        if ($userAccess) {
-                            # Aggregate at the site level
-                            $siteAccess = [PSCustomObject]@{
+                ForEach ($ctx in $adminContexts) {
+                    $upn = "$($ctx.User.userPrincipalName)"
+                    $groupMail = $ctx.GroupMail
+                    $userAccess = @($siteUsers | Where-Object { $_.LoginName -like "*$upn*" -or $_.Email -in $groupMail })
+
+                    If ($userAccess.Count -gt 0) {
+                        $ctx.Sites.Add([PSCustomObject]@{
                                 SiteName    = $site.Url
                                 IsSiteAdmin = ($userAccess.IsSiteAdmin -contains $true)
-                                Group       = ($userAccess | Where-Object { $_.PrincipalType -eq 'SecurityGroup' }).Count -gt 0
-                            }
-        
-                            $sites.Add($siteAccess) | Out-Null
-                        }
-                    }            
-                }
-
-                Function Inspect-MailboxAccess {
-                    $mbxAccess = Get-Mailbox | ForEach-Object {
-                        $permissions = Get-MailboxPermission $_.Identity -ErrorAction SilentlyContinue |
-                        Where-Object { $_.User -eq $user.UserPrincipalName -and $_.AccessRights -ne "None" }
-
-                        $calendarPerms = Get-MailboxFolderPermission -Identity "$($_.PrimarySmtpAddress):\Calendar" -ErrorAction SilentlyContinue |
-                        Where-Object { $_.User -eq $user.userPrincipalName -and $_.AccessRights -ne "None" }
-
-                        if ($permissions -or $calendarPerms) {
-                            [PSCustomObject]@{
-                                Mailbox        = $_.Identity
-                                User           = $user.userPrincipalName
-                                MailboxAccess  = if ($permissions) { ($permissions.AccessRights -join ', ') } else { 'None' }
-                                CalendarAccess = if ($calendarPerms) { ($calendarPerms.AccessRights -join ', ') } else { 'None' }
-                                CalendarFolder = if ($calendarPerms) { "$($_.PrimarySmtpAddress):\Calendar" } else { $null }
-                            }
-                        }
+                                Group       = (@($userAccess | Where-Object { $_.PrincipalType -eq 'SecurityGroup' }).Count -gt 0)
+                            }) | Out-Null
                     }
-
-                    $mailboxes.Add($mbxAccess) | Out-Null
                 }
+            }
 
-                Function Inspect-TeamsAccess {
-                    $teamsAccess = Get-Team | Where-Object { (Get-TeamUser -GroupId $_.GroupId -ErrorAction SilentlyContinue).User -contains $user.UserPrincipalName }
-                
-                    ForEach ($team in $teamsAccess) {
-                        $result = [PSCustomObject]@{
+            ForEach ($team in @(Get-Team)) {
+                ForEach ($member in @(Get-TeamUser -GroupId $team.GroupId -ErrorAction SilentlyContinue)) {
+                    $memberKey = "$($member.User)"
+                    If ([string]::IsNullOrWhiteSpace($memberKey)) { Continue }
+                    If (-not $contextByUpn.ContainsKey($memberKey)) { Continue }
+
+                    $contextByUpn[$memberKey].Teams.Add([PSCustomObject]@{
                             Team   = $team.DisplayName
                             ID     = $team.GroupID
-                            Access = ((Get-TeamUser -GroupId $team.GroupId -ErrorAction SilentlyContinue) | Where-object { $_.User -eq $user.UserPrincipalName }).Role
-                        }
-
-                        $teams.Add($result) | Out-Null
-                    }
+                            Access = $member.Role
+                        }) | Out-Null
                 }
+            }
 
-                Inspect-SiteAccess
-                Inspect-MailboxAccess
-                Inspect-TeamsAccess
+            $copilotAccess = [System.Collections.Generic.List[object]]::new()
 
-                $results = [PSCustomObject]@{
-                    Name              = $user.displayName
-                    UserPrincipalName = $user.userPrincipalName
-                    RoleAssignments   = $userRoles
-                    GroupMemberships  = $groupMemberships | Select-Object displayName, id, groupTypes
-                    MailboxAccess     = $mailboxes
-                    SiteAccess        = $sites
-                    TeamsAccess       = $teams
+            ForEach ($ctx in $adminContexts) {
+                $user = $ctx.User
+                $userRoles = $ctx.Roles
+                $memberGroups = $ctx.MemberGroups
+                $sites = $ctx.Sites
+                $mailboxes = $ctx.Mailboxes
+                $teams = $ctx.Teams
+
+                $copilotAccess.Add([PSCustomObject]@{
+                        Name              = $user.displayName
+                        UserPrincipalName = $user.userPrincipalName
+                        RoleAssignments   = $userRoles
+                        GroupMemberships  = @($memberGroups | ForEach-Object { [PSCustomObject]@{ displayName = "$($_.displayName)"; id = "$($_.id)"; groupTypes = @($_.groupTypes) } })
+                        MailboxAccess     = $mailboxes
+                        SiteAccess        = $sites
+                        TeamsAccess       = $teams
+                    }) | Out-Null
+
+                $prop = [ordered]@{
+                    'UserPrincipalName' = "$($user.userPrincipalName)"
                 }
+                ForEach ($r in $userRoles) { $prop["Role: $($r.Role)"] = "$($r.Risk) risk. $($r.Description)" }
+                $prop['Group Memberships'] = "$($memberGroups.Count) groups (full access map exported to Client Deliverables\CoPilotAccess.json)"
+                $adminSites = @($sites | Where-Object { $_.IsSiteAdmin -eq $true } | ForEach-Object { $_.SiteName })
+                $prop['SharePoint Site Access'] = "$($sites.Count) sites (full list exported to Client Deliverables\CoPilotAccess.json)"
+                $prop['SharePoint Site Administrator'] = If ($adminSites.Count -gt 0) { $adminSites -join ', ' } Else { 'None' }
+                $prop['Delegated Mailbox Access'] = If ($mailboxes.Count -gt 0) { @($mailboxes | ForEach-Object { "$($_.Mailbox) (mailbox: $($_.MailboxAccess); calendar: $($_.CalendarAccess))" }) -join '; ' } Else { 'None found' }
+                $ownerTeams = @($teams | Where-Object { "$($_.Access)" -eq 'owner' } | ForEach-Object { $_.Team })
+                $memberTeams = @($teams | Where-Object { "$($_.Access)" -ne 'owner' } | ForEach-Object { $_.Team })
+                $prop['Teams Owner'] = If ($ownerTeams.Count -gt 0) { $ownerTeams -join ', ' } Else { 'None' }
+                $prop['Teams Member'] = If ($memberTeams.Count -gt 0) { $memberTeams -join ', ' } Else { 'None' }
 
-                $copilotAccess.Add($results) | Out-Null
+                $affected.Add([PSCustomObject]@{
+                        Name  = "$($user.displayName) ($($user.userPrincipalName))"
+                        Prop  = [PSCustomObject]$prop
+                        State = ''
+                    }) | Out-Null
             }
-        
-            If ($copilotAccess) {
-                $copilotAccess | ConvertTo-Json -Depth 10 | Out-File (Join-Path $path 'CoPilotAccess.json')
-            }
+
+            $copilotAccess | ConvertTo-Json -Depth 10 | Out-File (Join-Path $path 'CoPilotAccess.json')
         }
 
-        $finding.AffectedObjects = $results
-
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If ($affected.Count -gt 0) {
+            $finding.AffectedObjects = $affected
             Return $finding
         }
+
+        Return $null
     }
     Catch {
         Write-Warning "Error message: $_"
@@ -450,8 +504,9 @@ Function Inspect-CopilotLicensedAdmins {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

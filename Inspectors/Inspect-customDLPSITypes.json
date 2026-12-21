@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "No Custom DLP Sensitive Information Types Defined",
-  "Description": "Organizations have sensitive information under their control such as financial data, proprietary data, credit card numbers, health records, or social security numbers. Default configurations may not meet the business needs, or compliance requirements of the organization. Custom-defined information types may be configured to mitigate any gaps that default settings do not address.",
-  "Remediation": "Determine if there is a need for custom DLP Sensitive Information types and add as needed.",
+  "Description": "Organizations have sensitive information under their control such as financial data, proprietary data, credit card numbers, health records, or social security numbers. Default configurations may not meet the business needs, or compliance requirements of the organization. Custom-defined information types may be configured to mitigate any gaps that default settings do not address.\n\nNo custom DLP sensitive information types are defined in the tenant.",
+  "Remediation": "<p>Determine if there is a need for custom DLP Sensitive Information types and add as needed.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Once custom sensitive information types are used by a policy, content matching the organization specific data patterns is detected, which can trigger policy tips or blocks where it previously went unnoticed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators create custom sensitive information types to match organization-specific data; these take effect only when referenced by a policy, so validate match accuracy to avoid over- or under-detection.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "New-DlpSensitiveInformationType -FileData <RulePackBytes> -Name '<TypeName>'",

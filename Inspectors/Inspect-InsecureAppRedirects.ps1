@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-InsecureAppRedirects {
     Try {
@@ -19,6 +19,7 @@ Function Inspect-InsecureAppRedirects {
 
         $affectedApps = [System.Collections.Generic.List[Object]]::new()
         $exportData   = [System.Collections.Generic.List[Object]]::new()
+        $nonLocalhostFlagged = $false
 
         ForEach ($app in $apps) {
             $allUris = @()
@@ -32,13 +33,15 @@ Function Inspect-InsecureAppRedirects {
 
             ForEach ($uri in $allUris) {
                 If ($uri -match '\*') {
-                    $flaggedUris.Add([PSCustomObject]@{ Uri = $uri; Reason = "Wildcard — allows authorization code interception" })
+                    $flaggedUris.Add([PSCustomObject]@{ Uri = $uri; Reason = "Wildcard - allows authorization code interception" })
+                    $nonLocalhostFlagged = $true
                 }
                 ElseIf ($uri -match '^http://' -and $uri -notmatch '^http://(localhost|127\.0\.0\.1)') {
-                    $flaggedUris.Add([PSCustomObject]@{ Uri = $uri; Reason = "HTTP (non-HTTPS) — tokens transmitted unencrypted" })
+                    $flaggedUris.Add([PSCustomObject]@{ Uri = $uri; Reason = "HTTP (non-HTTPS) - tokens transmitted unencrypted" })
+                    $nonLocalhostFlagged = $true
                 }
                 ElseIf ($uri -match '^https?://(localhost|127\.0\.0\.1)') {
-                    $flaggedUris.Add([PSCustomObject]@{ Uri = $uri; Reason = "Localhost — verify this is not a production application" })
+                    $flaggedUris.Add([PSCustomObject]@{ Uri = $uri; Reason = "Localhost - verify this is not a production application" })
                 }
             }
 
@@ -69,7 +72,7 @@ Function Inspect-InsecureAppRedirects {
             $finding.AffectedObjects = $affectedApps
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -84,9 +87,9 @@ Function Inspect-InsecureAppRedirects {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

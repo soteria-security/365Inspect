@@ -1,71 +1,54 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-MSIncreasedProtectionAttachmentsFilter {
     Try {
-        # These file types are from Microsoft's default definition of the common attachment types filter.
-        $common_file_types = @("ade", "adp", "ani", "bas", "bat", "chm", "cmd", "com", "cpl", "crt", "hlp", "ht", "hta", "inf", "ins", "isp", "job", "js", "jse", "lnk", "mda", "mdb", "mde", "mdz", "msc", "msi", "msp", "mst", "pcd", "reg", "scr", "sct", "shs", "url", "vb", "vbe", "vbs", "wsc", "wsf", "wsh", "exe", "pif")
-        
-        $unfiltered_file_types = [System.Collections.Generic.List[Object]]::new()
-        #$filtered_policies = @()
+        $common_file_types = @('ade', 'adp', 'ani', 'bas', 'bat', 'chm', 'cmd', 'com', 'cpl', 'exe', 'hlp', 'ht', 'hta', 'inf', 'ins', 'isp', 'job', 'js', 'jse', 'lnk', 'mda', 'mdb', 'mde', 'mdz', 'msc', 'msi', 'msp', 'mst', 'pcd', 'pif', 'reg', 'scr', 'sct', 'shs', 'url', 'vb', 'vbe', 'vbs', 'wsc', 'wsf', 'wsh')
         $results = [System.Collections.Generic.List[Object]]::new()
-        $malware_filters = Get-MalwareFilterPolicy | Where-Object { $_.Name -notlike "*Preset Security Policy" }
 
-        If ($malware_filters.count -gt 1) {
-            ForEach ($filter in $malware_filters) {
-                $unfiltered_file_types = [System.Collections.Generic.List[Object]]::new()
-                ForEach ($common_file_type in $common_file_types) {
-                    If (($filter.FileTypes -notcontains $common_file_type) -and ($filter.EnableFileFilter -eq $true)) {
-                        $unfiltered_file_types.Add($common_file_type)
-                    }
-                }
-                if ($unfiltered_file_types.count -gt 0) {
-                    $result = [PSCustomObject]@{
-                        Name  = "Filter Name: $($filter.name)"
+        $transportBlocked = [System.Collections.Generic.List[string]]::new()
+        ForEach ($rule in @(Get-TransportRule)) {
+            $hasBlockingAction = ($rule.DeleteMessage -eq $true) -or
+                                 ($rule.Quarantine -eq $true) -or
+                                 (-NOT [string]::IsNullOrWhiteSpace($rule.RejectMessageReasonText)) -or
+                                 (-NOT [string]::IsNullOrWhiteSpace($rule.RejectMessageEnhancedStatusCode))
+
+            If ((-NOT $hasBlockingAction) -or ($rule.State -eq 'Disabled') -or ($rule.Mode -in @('Audit', 'AuditAndNotify'))) {
+                Continue
+            }
+
+            ForEach ($word in @($rule.AttachmentExtensionMatchesWords | Where-Object { -NOT [string]::IsNullOrWhiteSpace($_) })) {
+                $transportBlocked.Add($word.ToString().Trim().TrimStart('.').ToLower())
+            }
+        }
+
+        $policies = @(Get-MalwareFilterPolicy)
+        $enabledRulePolicies = @(Get-MalwareFilterRule | Where-Object { $_.State -eq 'Enabled' } | ForEach-Object { "$($_.MalwareFilterPolicy)" })
+        $malware_filters = @($policies | Where-Object { ($_.Name -eq 'Default') -or ($enabledRulePolicies -contains $_.Name) -or ($enabledRulePolicies -contains "$($_.Identity)") })
+
+        ForEach ($filter in $malware_filters) {
+            $fileTypes = @(If ($filter.EnableFileFilter -eq $true) { $filter.FileTypes | ForEach-Object { "$_" } })
+            $unfiltered_file_types = @($common_file_types | Where-Object { ($fileTypes -notcontains $_) -and ($transportBlocked -notcontains $_) })
+
+            If ($unfiltered_file_types.Count -gt 0) {
+                $results.Add([PSCustomObject]@{
+                        Name  = "Filter Name: $($filter.Name)"
                         Prop  = [PSCustomObject]@{
-                            UnfilteredFileType = ($unfiltered_file_types -join ',')
+                            FileFilterEnabled  = ($filter.EnableFileFilter -eq $true)
+                            UnfilteredFileType = ($unfiltered_file_types -join ', ')
                         }
                         State = ''
-                    }
-
-                    $results.Add($result)
-                }
-                Elseif (($unfiltered_file_types.count -eq 0)) {
-                    If ($filter.EnableFileFilter -eq $false) {
-                        $result = [PSCustomObject]@{
-                            Name  = "Filter Name: $($filter.name)"
-                            Prop  = [PSCustomObject]@{
-                                Enabled      = $filter.EnableFileFilter
-                                FilterStatus = "Policy targets all file types, but filtering is disabled."
-                            }
-                            State = ''
-                        }
-
-                        $results.Add($result)
-                    }
-                    Else {
-                        $result = [PSCustomObject]@{
-                            Name  = "Filter Name: $($filter.name)"
-                            Prop  = [PSCustomObject]@{
-                                Enabled      = $filter.EnableFileFilter
-                                FilterStatus = "Policy targets all file types - ensure proper assignments."
-                            }
-                            State = ''
-                        }
-
-                        $results.Add($result)
-                    }
-                }
+                    })
             }
         }
 
         $finding.AffectedObjects = $results
 
-        If ($null -ne $finding.AffectedObjects) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -80,9 +63,9 @@ Function Inspect-MSIncreasedProtectionAttachmentsFilter {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

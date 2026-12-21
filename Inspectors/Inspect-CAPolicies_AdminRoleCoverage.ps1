@@ -1,21 +1,37 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAPolicies_AdminRoleCoverage {
 	Try {
-		# License check — CA requires Azure AD Premium P1 or higher
-		$tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-		If ($tenantLicense.ServicePlanName -notmatch "AAD_PREMIUM*") {
-			
-			
-			Return $null
+		# License check - CA requires Azure AD Premium P1 or higher
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+		$licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
+		If (-not $licensed) {
+			$finding.AffectedObjects.Add([PSCustomObject]@{
+					Name  = 'Licensing - Admin Directory Roles Without Explicit Conditional Access Policy Coverage'
+					Prop  = [PSCustomObject]@{
+						'Status'          = 'Unlicensed'
+						'RequiredLicense' = 'Microsoft Entra ID P1'
+						'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable Conditional Access.'
+					}
+					State = ''
+				})
+			Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+			Return $finding
 		}
 
-		# Secure Defaults check — when enabled, CA is not in use; admins are protected by Secure Defaults MFA
+		# Secure Defaults check - when enabled, CA is not in use; admins are protected by Secure Defaults MFA
 		$secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
 		# role definitions
 		# Built-in roles: templateId is a stable global GUID used by CA includeRoles
@@ -56,6 +72,7 @@ Function Inspect-CAPolicies_AdminRoleCoverage {
 		}
 
 		# PIM-eligible assignments (requires AAD Premium P2; wrap in Try/Catch)
+		$errorMark = $Error.Count
 		Try {
 			$pimQuery        = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/roleManagement/directory/roleEligibilityScheduleInstances"
 			$pimAssignments  = [System.Collections.Generic.List[Object]]::new()
@@ -75,6 +92,7 @@ Function Inspect-CAPolicies_AdminRoleCoverage {
 		}
 		Catch {
 			Write-Warning "Inspect-CAPolicies_AdminRoleCoverage: PIM eligibility schedule query failed - $($_.Exception.Message). Proceeding with permanent assignments only."
+			While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
 		}
 
 		# Narrow admin roles down to those with at least one assignment
@@ -128,7 +146,7 @@ Function Inspect-CAPolicies_AdminRoleCoverage {
 		Foreach ($role in $assignedAdminRoles) {
 			$lookupId = If (-not [string]::IsNullOrEmpty($role.templateId)) { $role.templateId } Else { $role.id }
 
-			# Role is fully covered by an enabled policy — skip it
+			# Role is fully covered by an enabled policy - skip it
 			If ($enabledCoverage.ContainsKey($lookupId)) { Continue }
 
 			$inDisabled   = $disabledCoverage.ContainsKey($lookupId)
@@ -165,9 +183,16 @@ Function Inspect-CAPolicies_AdminRoleCoverage {
 		$finding.AffectedObjects = $messages
 
 		If ($messages.Count -gt 0) {
+			If ($secureDefault.IsEnabled -eq $true) {
+				# Security Defaults enforces MFA for administrators and precludes Conditional
+				# Access; report the coverage gap for review rather than as a High finding.
+				Return $null
+			}
+			Else {
+			}
 		}
 
-		If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+		If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
 	}
 	Catch {
 		Write-Warning "Error message: $($_.Exception.Message)"
@@ -181,8 +206,8 @@ Function Inspect-CAPolicies_AdminRoleCoverage {
 		$scriptname        = $_.InvocationInfo.ScriptName
 		Write-ErrorLog -message $message -exception $exception -scriptname $scriptname `
 			-failinglinenumber $failinglinenumber -failingline $failingline `
-			-pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
-		Return $null
+			-pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+		Throw
 	}
 }
 

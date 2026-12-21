@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -48,27 +48,26 @@ Function Get-ConditionalAccessPolicyList {
 
 Function Inspect-CA_AuthenticationContextEnforcement {
     Try {
-        $licensed = Test-LicenseRequirement -Requirement "$($finding.LicenseRequirement)" -Catalog @(Get-TenantLicenseCatalog)
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         If (-not $licensed) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - authentication context enforcement could not be evaluated'
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Detail'          = "$(Get-LicenseGateDetail -Requirement 'Microsoft Entra ID P1')"
                         'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable Conditional Access and authentication context values, then re-run this inspector.'
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
         $contexts = @(Get-AuthenticationContextList)
         If ($contexts.Count -eq 0) { Return $null }
 
-        # Only a published context can be selected by a consuming resource, so only a published one
-        # can create the false assurance this finding is about. An unpublished context is carried as
-        # evidence further down but never drives the outcome.
         $published = @($contexts | Where-Object { $_.isAvailable -eq $true })
         If ($published.Count -eq 0) { Return $null }
 
@@ -139,12 +138,13 @@ Function Inspect-CA_AuthenticationContextEnforcement {
                     Name  = 'Licensing - authentication context enforcement could not be evaluated'
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
                         'Detail'          = "$($_.Exception.Message)"
                         'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable Conditional Access and authentication context values, then re-run this inspector.'
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

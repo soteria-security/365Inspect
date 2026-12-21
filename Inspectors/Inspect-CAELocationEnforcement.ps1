@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -53,7 +53,7 @@ Function Get-CleSessionMode {
 
 Function Inspect-CAELocationEnforcement {
     Try {
-        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - continuous access evaluation location enforcement'
                     Prop  = [PSCustomObject]@{
@@ -63,6 +63,7 @@ Function Inspect-CAELocationEnforcement {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -202,7 +203,7 @@ Function Inspect-CAELocationEnforcement {
                         State = ''
                     })
             }
-            Return $finding
+            Return $null
         }
 
         Return $null
@@ -219,6 +220,7 @@ Function Inspect-CAELocationEnforcement {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

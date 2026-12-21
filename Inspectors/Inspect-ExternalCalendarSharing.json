@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Calendar Sharing with External Users Enabled",
-  "Description": "It is not recommended to allow calendar sharing to users outside the organization as the data in calendar entries may reveal sensitive information about the organization or users.",
-  "Remediation": "Modify the affected sharing policies and disable calendar sharing. This is possible from the Microsoft 365 Admin Center, in the Exchange > Organization > Sharing screen. The Set-SharingPolicy PowerShell commandlets can also be used to perform this remediation.",
+  "Description": "It is not recommended to allow calendar sharing to users outside the organization as the data in calendar entries may reveal sensitive information about the organization or users.\n\nOne or more enabled sharing policies permit the organization's users to share their Office 365 Calendars with external people.",
+  "Remediation": "<p>Modify the affected sharing policies and disable calendar sharing. This is possible from the Microsoft 365 Admin Center, in the Exchange &gt; Organization &gt; Sharing screen. The Set-SharingPolicy PowerShell commandlets can also be used to perform this remediation.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users can no longer share their calendars with anyone outside the organization (or sharing is limited to free/busy), so existing broad external calendar shares may stop and external parties lose detailed calendar visibility.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators modify the sharing policy to disable or restrict external calendar sharing (admin center or Set-SharingPolicy); communicate the change, since users who shared calendars with external partners will need an approved alternative.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Set-SharingPolicy -Identity '<PolicyName>' -Domains 'Anonymous:CalendarSharingFreeBusySimple'",

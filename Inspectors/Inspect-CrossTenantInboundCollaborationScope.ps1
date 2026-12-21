@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -11,12 +11,14 @@ Function Inspect-CrossTenantInboundCollaborationScope {
 
         function Test-InboundSetting ($container, $settingName, $scopeLabel, $tenantId) {
             $setting = $null
+            $errorMark = $Error.Count
             Try { $setting = $container.$settingName } Catch {}
 
             $accessType = $null
             Try { $accessType = $setting.accessType } Catch {}
             $applications = @()
             Try { $applications = @($setting.applications) } Catch {}
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
 
             # Configuration considered tight when accessType is 'blocked' (no inbound)
             # or 'allowed' but scoped to a defined application list. 'allowed' with no
@@ -27,7 +29,7 @@ Function Inspect-CrossTenantInboundCollaborationScope {
 
             if ($isBroad) {
                 $rows.Add([PSCustomObject]@{
-                        Name  = if ($null -eq $tenantId) { "$scopeLabel — $settingName" } else { "Partner $tenantId — $settingName" }
+                        Name  = if ($null -eq $tenantId) { "$scopeLabel - $settingName" } else { "Partner $tenantId - $settingName" }
                         Prop  = [PSCustomObject]@{
                             'PolicyScope'  = $scopeLabel
                             'TenantId'     = if ($null -eq $tenantId) { 'Default' } else { $tenantId }
@@ -47,10 +49,15 @@ Function Inspect-CrossTenantInboundCollaborationScope {
 
         # 1. Default policy.
         $default = $null
+        $errorMark = $Error.Count
         Try {
             $default = Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/crossTenantAccessPolicy/default"
         }
-        Catch { }
+        Catch {
+            Write-Warning "Inspect-CrossTenantInboundCollaborationScope: Invoke-GraphRequest failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+        }
 
         if ($null -ne $default) {
             Test-InboundSetting $default 'appServiceConnectSetting' 'Default' $null
@@ -59,6 +66,7 @@ Function Inspect-CrossTenantInboundCollaborationScope {
 
         # 2. Partner-specific policies.
         $partners = [System.Collections.Generic.List[Object]]::new()
+        $errorMark2 = $Error.Count
         Try {
             $partnerQuery = Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/crossTenantAccessPolicy/partners"
             if ($null -ne $partnerQuery.Value) { $partners.AddRange($partnerQuery.Value) }
@@ -67,7 +75,11 @@ Function Inspect-CrossTenantInboundCollaborationScope {
                 if ($null -ne $partnerQuery.Value) { $partners.AddRange($partnerQuery.Value) }
             }
         }
-        Catch { }
+        Catch {
+            Write-Warning "Inspect-CrossTenantInboundCollaborationScope: Invoke-GraphRequest failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
+        }
 
         foreach ($p in $partners) {
             Test-InboundSetting $p 'appServiceConnectSetting' 'Partner' $p.tenantId
@@ -78,7 +90,7 @@ Function Inspect-CrossTenantInboundCollaborationScope {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -93,9 +105,9 @@ Function Inspect-CrossTenantInboundCollaborationScope {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

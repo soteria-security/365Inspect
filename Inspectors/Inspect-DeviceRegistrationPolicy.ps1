@@ -1,13 +1,13 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-DeviceRegistrationPolicy {
     Try {
-        $policy = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/deviceRegistrationPolicy"
+        $policy = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/v1.0/policies/deviceRegistrationPolicy"
 
         $caPolicy = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value | Where-Object { $_.conditions.applications.includeUserActions -eq 'urn:user:registerdevice' }
 
@@ -148,7 +148,7 @@ Function Inspect-DeviceRegistrationPolicy {
 
         $finding.AffectedObjects = $message
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -163,9 +163,9 @@ Function Inspect-DeviceRegistrationPolicy {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

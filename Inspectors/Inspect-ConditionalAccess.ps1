@@ -1,12 +1,15 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
 
+. $licenseGate
+
+$path = @($out_path)
 
 Function Inspect-DomainFromTenantID ($tenantId) {
     If (Get-MgContext) {
@@ -14,14 +17,17 @@ Function Inspect-DomainFromTenantID ($tenantId) {
     }
 }
 
-
 Function Inspect-CAPolicies {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-20: resolved through the shared rule table. The former
+        # -match "AAD_PREMIUM*" read /subscribedSkus raw and flattened every service plan, so a
+        # cancelled or zero-seat subscription still counted as held and this inspector contradicted
+        # every gated one in the same run. The rule table applies capabilityStatus and prepaidUnits.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If ($licensed) {
 
             $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
 
@@ -67,6 +73,7 @@ Function Inspect-CAPolicies {
                     Elseif ($policy.conditions.users.includeusers) {
                         $IncludedUsers = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($user in $policy.conditions.users.includeusers) {
+                            $errorMark = $Error.Count
                             Try {
                                 $IncludedUsers.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$user").DisplayName)
                             }
@@ -76,6 +83,7 @@ Function Inspect-CAPolicies {
                                 If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                                     $IncludedUsers.Add($user)
                                 }
+                                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                             }
                         }
                     }
@@ -89,6 +97,7 @@ Function Inspect-CAPolicies {
                     Elseif ($policy.conditions.users.excludeusers) {
                         $ExcludedUsers = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($user in $policy.conditions.users.excludeusers) {
+                            $errorMark2 = $Error.Count
                             Try {
                                 $ExcludedUsers.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$user").DisplayName)
                             }
@@ -98,6 +107,7 @@ Function Inspect-CAPolicies {
                                 If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                                     $ExcludedUsers.Add($user)
                                 }
+                                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                             }
                         }
                     }
@@ -108,6 +118,7 @@ Function Inspect-CAPolicies {
                     Elseif ($policy.conditions.users.includegroups) {
                         $IncludedGroups = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($group in $policy.conditions.users.includegroups) {
+                            $errorMark3 = $Error.Count
                             Try {
                                 $IncludedGroups.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$group").DisplayName)
                             }
@@ -117,6 +128,7 @@ Function Inspect-CAPolicies {
                                 If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                                     $IncludedGroups.Add($group)
                                 }
+                                While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
                             }
                         }
                     }
@@ -127,6 +139,7 @@ Function Inspect-CAPolicies {
                     Elseif ($policy.conditions.users.excludegroups) {
                         $ExcludedGroups = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($group in $policy.conditions.users.excludegroups) {
+                            $errorMark4 = $Error.Count
                             Try {
                                 $ExcludedGroups.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$group").DisplayName)
                             }
@@ -136,6 +149,7 @@ Function Inspect-CAPolicies {
                                 If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                                     $ExcludedGroups.Add($group)
                                 }
+                                While ($Error.Count -gt $errorMark4) { $Error.RemoveAt(0) }
                             }
                         }
                     }
@@ -146,6 +160,7 @@ Function Inspect-CAPolicies {
                     Elseif ($policy.conditions.users.includeroles) {
                         $IncludedRoles = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($role in $policy.conditions.users.includeroles) {
+                            $errorMark5 = $Error.Count
                             Try {
                                 $IncludedRoles.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$role").DisplayName)
                             }
@@ -155,6 +170,7 @@ Function Inspect-CAPolicies {
                                 If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                                     $IncludedRoles.Add($role)
                                 }
+                                While ($Error.Count -gt $errorMark5) { $Error.RemoveAt(0) }
                             }
                         }
                     }
@@ -165,6 +181,7 @@ Function Inspect-CAPolicies {
                     Elseif ($policy.conditions.users.excluderoles) {
                         $ExcludedRoles = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($role in $policy.conditions.users.excluderoles) {
+                            $errorMark6 = $Error.Count
                             Try {
                                 $ExcludedRoles.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$role").DisplayName)
                             }
@@ -174,6 +191,7 @@ Function Inspect-CAPolicies {
                                 If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
                                     $ExcludedRoles.Add($role)
                                 }
+                                While ($Error.Count -gt $errorMark6) { $Error.RemoveAt(0) }
                             }
                         }
                     }
@@ -220,6 +238,7 @@ Function Inspect-CAPolicies {
                         IncludedLocations        = $policy.conditions.locations.includelocations
                         ExcludedLocations        = $policy.conditions.locations.excludelocations
                         IncludedSignInRisk       = $policy.conditions.SignInRiskLevels
+                        IncludedUserRiskLevels   = $policy.conditions.userRiskLevels
                         ClientAppTypes           = $policy.conditions.ClientAppTypes
                         GrantConditions          = $policy.grantcontrols.builtincontrols
                         ApplicationRestrictions  = $sessioncontrols.ApplicationEnforcedRestrictions
@@ -243,14 +262,16 @@ Function Inspect-CAPolicies {
                     $results.Add($result.Name)
                 }
 
-                $finding.AffectedObjects = $results
+                Return $null
             }
         }
         Else {
             $finding.AffectedObjects = "Tenant is not licensed for Conditional Access."
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -265,9 +286,9 @@ Function Inspect-CAPolicies {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

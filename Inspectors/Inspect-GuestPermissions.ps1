@@ -1,23 +1,12 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-GuestPermissions {
     Try {
-        $env = (Get-MgContext).Environment
-
-        If ($env -eq 'Global') {
-            $finding.DefaultValue = "Guest role - Limited Access (10dae51f-b6af-4016-8d66-8c2a99b929b3), Guest invite - everyone"
-            $finding.ExpectedValue = "Guest role - Limited Access (10dae51f-b6af-4016-8d66-8c2a99b929b3), Guest invite - adminsGuestInvitersAndAllMembers"
-        }
-        ElseIf ($env -like "USGov*" ) {
-            $finding.DefaultValue = "Guest role - Limited Access  (10dae51f-b6af-4016-8d66-8c2a99b929b3), Guest invite - none"
-            $finding.ExpectedValue = "Guest role - Limited Access  (10dae51f-b6af-4016-8d66-8c2a99b929b3), Guest invite - none"
-        }
-
         $permissions = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").Value
 
         $messages = [System.Collections.Generic.List[Object]]::new()
@@ -47,7 +36,19 @@ Function Inspect-GuestPermissions {
 
         $finding.AffectedObjects = $messages
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        $discriminator = If (($permissions).GuestUserRoleId -eq 'a0b1b346-4d3e-4e8b-98f8-753987be4970' -and ($permissions).AllowInvitesFrom -eq 'everyone') {
+            'LeastRestrictive'
+        }
+        ElseIf (($permissions).GuestUserRoleId -eq '2af84b1e-32c8-42b7-82bc-daa82404023b' -and ($permissions).AllowInvitesFrom -ne 'everyone') {
+            'MostRestrictive'
+        }
+        Else {
+            'ReviewRequired'
+        }
+
+        If ($discriminator -in @('MostRestrictive', 'ReviewRequired')) { Return $null }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -62,9 +63,9 @@ Function Inspect-GuestPermissions {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

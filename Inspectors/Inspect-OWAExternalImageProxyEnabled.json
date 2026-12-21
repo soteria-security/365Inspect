@@ -8,8 +8,8 @@
     "LastModifiedDate": "2026.20.07"
   },
   "FindingName": "External Image Proxy Not Enabled in OWA",
-  "Description": "The ExternalImageProxyEnabled parameter specifies whether to load all external images through the Outlook external image proxy.When set to false, all external images are loaded through the web browser. This is potentially unsafe, as the images could have mixed content or malformed images that ask for user credentials.",
-  "Remediation": "It is recommended to review the reason for the non-default setting and determine if this configuration is necessary and any associated risks are acceptable to the organization.",
+  "Description": "The ExternalImageProxyEnabled parameter specifies whether to load all external images through the Outlook external image proxy.When set to false, all external images are loaded through the web browser. This is potentially unsafe, as the images could have mixed content or malformed images that ask for user credentials.\n\nOne or more Outlook on the web mailbox policies do not have the external image proxy enabled.",
+  "Remediation": "<p>It is recommended to review the reason for the non-default setting and determine if this configuration is necessary and any associated risks are acceptable to the organization.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> When the external image proxy is enabled, external images in mail load through a privacy-protecting proxy rather than directly, reducing tracking and IP exposure; users see images load normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review and, where appropriate, enable the OWA external image proxy (Set-OwaMailboxPolicy); this reduces sender tracking with little user-visible change, though confirm any dependency before altering a non-default setting.</span>",
   "DefaultValue": "True",
   "ExpectedValue": "True",

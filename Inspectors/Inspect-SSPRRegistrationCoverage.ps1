@@ -2,18 +2,25 @@ $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-SSPRRegistrationCoverage {
     Try {
         # The user registration details report requires Entra ID P1/P2 (Usage and insights). Gate on
         # premium licensing so the report call is only made where it is available, matching the pattern
         # used by Inspect-DefaultSMSMFAMethods.
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-        If (-not ($tenantLicense.ServicePlanName -match "AAD_PREMIUM")) {
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
+        If (-not $licensed) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - Users Missing Registered SSPR Authentication Methods'
                     Prop  = [PSCustomObject]@{
@@ -23,10 +30,11 @@ Function Inspect-SSPRRegistrationCoverage {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If ($licensed) {
             # Page through userRegistrationDetails. The at-risk population for MC1325414 is users who are
             # enabled for SSPR by policy (isSsprEnabled) but have not registered the required methods
             # (isSsprRegistered is false) -- these lose the directory-attribute fallback at enforcement.
@@ -59,10 +67,9 @@ Function Inspect-SSPRRegistrationCoverage {
 
             If ($results.Count -gt 0) {
                 $finding.AffectedObjects = $results
-                $key = If ($adminAtRisk) { 'AdminsAtRisk' } Else { 'UsersAtRisk' }
             }
 
-            If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            If (@($finding.AffectedObjects).Count -gt 0) {
                 Return $finding
             }
         }
@@ -78,9 +85,9 @@ Function Inspect-SSPRRegistrationCoverage {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

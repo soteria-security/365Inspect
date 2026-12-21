@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -90,6 +90,12 @@ Function Inspect-ExchangeConnectorConflicts {
         If ($flagged.Count -eq 0) { Return $null }
 
         $finding.AffectedObjects = $flagged
+
+        $precedence = @('ShadowedAllowConnector', 'MixedRestrictionConnector')
+
+        $key = @($precedence | Where-Object { $observed.Contains($_) })[0]
+
+        $matched = @($flagged | Where-Object { "$($_.Prop.Conflict)" -eq $key })
 
         Return $finding
     }

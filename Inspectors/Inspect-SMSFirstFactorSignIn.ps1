@@ -1,19 +1,14 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-SMSFirstFactorSignIn {
     Try {
-        $configurations = [System.Collections.Generic.List[Object]]::new()
-        $query = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/v1.0/policies/authenticationMethodsPolicy/authenticationMethodConfigurations")
-        if ($null -ne $query.Value) { $configurations.AddRange($query.Value) }
-        while ($null -ne $query.'@odata.nextlink') {
-            $query = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')")
-            if ($null -ne $query.Value) { $configurations.AddRange($query.Value) }
-        }
+        $policy = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/v1.0/policies/authenticationMethodsPolicy")
+        $configurations = @($policy.authenticationMethodConfigurations)
 
         $sms = @($configurations | Where-Object { "$($_.'@odata.type')" -eq '#microsoft.graph.smsAuthenticationMethodConfiguration' })[0]
 
@@ -22,6 +17,21 @@ Function Inspect-SMSFirstFactorSignIn {
 
         $includeTargets = @($sms.includeTargets)
         $firstFactorTargets = @($includeTargets | Where-Object { $_.isUsableForSignIn -eq $true })
+
+        # SOTERIA-VERIFIED 2026-11-02: telecomProviderSettings is documented on Graph v1.0 as a
+        # property of smsAuthenticationMethodConfiguration but is absent from the published v1.0 and
+        # beta CSDL as refreshed the same day, so an absent value is unknown rather than "none".
+        # https://learn.microsoft.com/en-us/graph/api/resources/telecomprovidersettings?view=graph-rest-1.0
+        $providerSettings = $sms.telecomProviderSettings
+        $providerState = if ($null -eq $providerSettings) {
+            'Unknown - no telecom provider settings were returned, which Microsoft does not document for an unconfigured tenant'
+        }
+        ElseIf ($providerSettings.isEvaluationModeEnabled -eq $true) {
+            "Configured, evaluation mode, routing $($providerSettings.migrationPercentage) percent"
+        }
+        Else {
+            "Configured, routing $($providerSettings.migrationPercentage) percent"
+        }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
 
@@ -54,6 +64,9 @@ Function Inspect-SMSFirstFactorSignIn {
                         'Target Type'             = "$($target.targetType)"
                         'Usable For Sign-In'      = 'True'
                         'Registration Required'   = "$($target.isRegistrationRequired)"
+                        'Telephony Provider'      = $providerState
+                        'Cloud'                   = "$(@($global:TenantType))"
+                        'Retirement'              = 'Microsoft states the retirement of Microsoft-provided SMS and voice includes SMS first-factor sign-in, and names passkeys or a customer-managed telecom provider as the paths that avoid sign-in disruption. The dates are 2027-02-01 for most users and 2027-07-01 for Global Administrators and external users, public cloud only.'
                         'Effect'                  = 'Users in this target can sign in with a phone number and an SMS one-time passcode, with no username and no password. Microsoft states this sign-in method does not enforce multifactor authentication.'
                     }
                     State = ''

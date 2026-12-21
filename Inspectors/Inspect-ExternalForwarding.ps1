@@ -1,15 +1,19 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$exchangeHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Exchange-Helpers.ps1')
+
+. $exchangeHelper
+
+$path = @($global:deliverables_path)
 
 Function Inspect-ExternalForwarding {
     Try {
-        $mailboxes = Get-Mailbox -ResultSize Unlimited
+        $mailboxes = @(Get-ExchangeMailboxInventory)
 
         $knownDomains = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization?`$select=verifiedDomains").Value.verifiedDomains.name
 
@@ -25,7 +29,7 @@ Function Inspect-ExternalForwarding {
         foreach ($mailbox in $mailboxes) {
             $externalFWD = [System.Collections.Generic.List[Object]]::new()
 
-            $rulesEnabled = Get-InboxRule -Mailbox $mailbox.UserPrincipalName | Where-Object { ($null -ne $_.ForwardTo) -or ($null -ne $_.ForwardAsAttachmentTo) -or ($null -ne $_.RedirectTo) } | Select-Object MailboxOwnerId, RuleIdentity, Name, ForwardTo, RedirectTo, ForwardAsAttachmentTo
+            $rulesEnabled = (Get-ExchangeInboxRuleSet -Mailbox $mailbox.UserPrincipalName).Visible | Where-Object { Test-ForwardingInboxRule $_ } | Select-Object MailboxOwnerId, RuleIdentity, Name, ForwardTo, RedirectTo, ForwardAsAttachmentTo
 
             if (($rulesEnabled | Measure-Object).Count -gt 0) {
                 $fwdTo = [System.Collections.Generic.List[Object]]::new()
@@ -56,9 +60,17 @@ Function Inspect-ExternalForwarding {
 
                 #$externalFWD  | Export-Excel "$($path)\ExchangeMailboxeswithExternalForwardingRules.xlsx" -Append
 
-                $mboxIds = $externalFWD
+                $mboxIds = $externalFWD | Sort-Object RuleIdentity -Unique
 
                 Foreach ($id in $mboxIds) {
+                    # A rule typically sets only one of the three recipient collections; coalesce unset ones to 'None'.
+                    $fwdToValue = ($id.ForwardTo | Where-Object { -NOT [string]::IsNullOrWhiteSpace($_) }) -join ', '
+                    If ([string]::IsNullOrWhiteSpace($fwdToValue)) { $fwdToValue = 'None' }
+                    $redirectToValue = ($id.RedirectTo | Where-Object { -NOT [string]::IsNullOrWhiteSpace($_) }) -join ', '
+                    If ([string]::IsNullOrWhiteSpace($redirectToValue)) { $redirectToValue = 'None' }
+                    $fwdAttachmentValue = ($id.ForwardAsAttachmentTo | Where-Object { -NOT [string]::IsNullOrWhiteSpace($_) }) -join ', '
+                    If ([string]::IsNullOrWhiteSpace($fwdAttachmentValue)) { $fwdAttachmentValue = 'None' }
+
                     If ($id.MailboxOwnerID -match '[A-Za-z0-9]{8}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{12}') {
                         $result = [PSCustomObject]@{
                             Name  = $mailbox.DisplayName
@@ -66,9 +78,9 @@ Function Inspect-ExternalForwarding {
                                 MailboxOwnerId        = $id.MailboxOwnerId
                                 RuleIdentity          = $id.RuleIdentity
                                 RuleName              = $id.Name
-                                ForwardTo             = $id.ForwardTo
-                                RedirectTo            = $id.RedirectTo
-                                ForwardAsAttachmentTo = $id.ForwardAsAttachmentTo
+                                ForwardTo             = $fwdToValue
+                                RedirectTo            = $redirectToValue
+                                ForwardAsAttachmentTo = $fwdAttachmentValue
                             }
                             State = ''
                         }
@@ -77,14 +89,14 @@ Function Inspect-ExternalForwarding {
                     }
                     Else {
                         $result = [PSCustomObject]@{
-                            Name  = $mailbox.Identity
+                            Name  = $mailbox.Name
                             Prop  = [PSCustomObject]@{
                                 MailboxOwnerId        = $id.MailboxOwnerId
                                 RuleIdentity          = $id.RuleIdentity
                                 RuleName              = $id.Name
-                                ForwardTo             = [string]$id.ForwardTo
-                                RedirectTo            = [string]$id.RedirectTo
-                                ForwardAsAttachmentTo = [string]$id.ForwardAsAttachmentTo
+                                ForwardTo             = $fwdToValue
+                                RedirectTo            = $redirectToValue
+                                ForwardAsAttachmentTo = $fwdAttachmentValue
                             }
                             State = ''
                         }
@@ -97,7 +109,7 @@ Function Inspect-ExternalForwarding {
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -112,9 +124,9 @@ Function Inspect-ExternalForwarding {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

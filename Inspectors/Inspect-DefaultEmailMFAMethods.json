@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Users with Email Default MFA Authentication Method",
-  "Description": "This finding reviews the default multifactor authentication methods configured for users in the tenant.",
-  "Remediation": "Ensure that all methods in use are appropriate and expected. It is recommended to avoid using the insecure SMS or email methods as a second form of authentication.",
+  "Description": "This finding reviews the default multifactor authentication methods configured for users in the tenant.\n\nThe identified users are using insecure MFA options and have email as their currently configured default MFA authentication method.",
+  "Remediation": "<p>Ensure that all methods in use are appropriate and expected. It is recommended to avoid using the insecure SMS or email methods as a second form of authentication.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users who default to email-based MFA are guided to register and use a stronger method such as an authenticator app or security key; until they switch, they may be prompted to set one up.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators discourage or disable email as a default MFA method and drive affected users to stronger methods; identify the listed users and run a registration push before removing email to avoid lockouts.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Configured MFA method",
   "ReturnedValue": "",
   "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'Email' -State 'disabled'",

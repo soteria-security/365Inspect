@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Do Not Bypass the Safe Attachments Filter",
-  "Description": "In Exchange, it is possible to create mail transport rules that bypass the Safe Attachments detection capability. The rules listed above bypass the Safe Attachments capability. Consider reviewing these rules, as bypassing the Safe Attachments capability even for a subset of senders could be considered insecure depending on the context or may be an indicator of compromise.",
-  "Remediation": "Navigate to the Mail Flow > Rules screen in the Exchange Admin Center. Look for the offending rules and begin the process of assessing who created them and whether they are necessary to the continued function of the organization. If they are not, remove the rules.",
+  "Description": "In Exchange, it is possible to create mail transport rules that bypass the Safe Attachments detection capability. The rules listed above bypass the Safe Attachments capability. Consider reviewing these rules, as bypassing the Safe Attachments capability even for a subset of senders could be considered insecure depending on the context or may be an indicator of compromise.\n\nOne or more mail transport rules that bypass the Safe Attachments capability were found. The rules are listed in the affected objects for review.",
+  "Remediation": "<p>Navigate to the Mail Flow &gt; Rules screen in the Exchange Admin Center. Look for the offending rules and begin the process of assessing who created them and whether they are necessary to the continued function of the organization. If they are not, remove the rules.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> For senders or recipients previously exempted, attachments are again detonated and scanned before delivery, which can add a short delivery delay and may quarantine messages carrying malicious attachments.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators remove or narrow the transport rules that bypass Safe Attachments, restoring scanning for the affected mail flow; confirm no legitimate workflow relied on the bypass, and expect a small increase in scanning latency and detections.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-TransportRule -Identity 'Rule Name'",

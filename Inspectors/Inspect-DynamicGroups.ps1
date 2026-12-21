@@ -1,12 +1,29 @@
 $ErrorActionPreference = "Stop"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-DynamicGroups {
     Try {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = "Acquire $('Microsoft Entra ID P1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
+        }
         $dynamicGroups = [System.Collections.Generic.List[Object]]::new()
 
         $query = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/groups?`$filter=groupTypes/any(i:i eq 'DynamicMembership')")
@@ -63,7 +80,7 @@ Function Inspect-DynamicGroups {
             $allDynamicGroups.Add($result)
         }
 
-        $allDynamicGroups | ConvertTo-Json -Depth 10 | Out-File (Join-Path @($out_path) 'AADDynamicGroupDetails.json')
+        $allDynamicGroups | ConvertTo-Json -Depth 10 | Out-File (Join-Path $global:deliverables_path 'AADDynamicGroupDetails.json')
 
         $stats = [System.Collections.Generic.List[Object]]::new()
 
@@ -72,11 +89,11 @@ Function Inspect-DynamicGroups {
         $stats.Add("Role-Assignable Dynamic Groups: $(($allDynamicGroups | Where-Object {$_.IsRoleAssignable -eq $true}).Count)")
         $stats.Add("Dynamic Groups Assigned Roles: $(($allDynamicGroups | Where-Object {($_.IsRoleAssignable -eq $true) -and (($_.AssignedRoles | Measure-Object).Count -gt 0)}).Count)")
         $stats.Add("Number of Dynamic Groups with Licensing Errors: $(($licenseErrorGroups | Measure-Object).Count)")
-        $stats.Add("See supplemental document AADDynamicGroupDetails.json for additional details.")
+        $stats.Add("See supplemental document Client Deliverables\AADDynamicGroupDetails.json for additional details.")
 
         $finding.AffectedObjects = $stats
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -91,9 +108,9 @@ Function Inspect-DynamicGroups {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

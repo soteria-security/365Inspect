@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -14,9 +14,6 @@ Function Inspect-BrowserAIUsage {
         $huntingUri = "https://$(@($global:graphURI))/v1.0/security/runHuntingQuery"
         $lookbackDays = 30
 
-        # Consumer and enterprise generative AI service domains. Non-exhaustive and intended to be
-        # extended per engagement. Matching is on RemoteUrl, so a domain listed here is matched as
-        # a substring and subdomains are covered.
         $aiDomains = @(
             'chatgpt.com', 'chat.openai.com', 'openai.com', 'claude.ai', 'anthropic.com',
             'gemini.google.com', 'bard.google.com', 'copilot.microsoft.com', 'perplexity.ai',
@@ -41,6 +38,7 @@ Function Inspect-BrowserAIUsage {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement '' -Reason Cloud
             Return $finding
         }
 
@@ -72,6 +70,7 @@ Function Inspect-BrowserAIUsage {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Defender for Endpoint Plan 2'
             Return $finding
         }
 

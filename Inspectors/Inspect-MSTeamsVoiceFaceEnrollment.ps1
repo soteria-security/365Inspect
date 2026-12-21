@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -9,11 +9,6 @@ Function Inspect-MSTeamsVoiceFaceEnrollment {
     Try {
         $rows = [System.Collections.Generic.List[Object]]::new()
 
-        # Microsoft states voice and face enrollment is available only up to GCC and is not
-        # available in GCC High or DoD. GCC moderate rides the global Graph endpoint, so a
-        # non-global endpoint identifies the clouds that cannot hold the capability at all.
-        # This is an entitlement fact, not a tenant misconfiguration, so it is gated exactly
-        # like a licensing outcome rather than scored.
         $graphHost = "$(@($global:graphURI))"
 
         If ($graphHost -ne 'graph.microsoft.com') {
@@ -28,6 +23,7 @@ Function Inspect-MSTeamsVoiceFaceEnrollment {
                     State = ''
                 })
             $finding.AffectedObjects = $rows
+            Add-LicenseGateEvidence -Finding $finding -Requirement '' -Reason Cloud
             Return $finding
         }
 
@@ -45,8 +41,6 @@ Function Inspect-MSTeamsVoiceFaceEnrollment {
             @{ Name = 'PassiveVoiceEnrollment'; Meaning = 'Express voice enrollment. Builds a voice profile from in-meeting audio rather than a deliberate enrollment session.' },
             @{ Name = 'SpeakerAttributionBYOD'; Meaning = 'Speaker attribution in bring-your-own-device room scenarios.' }
         )
-
-        $totalEnabled = 0
 
         Foreach ($policy in $policies) {
             $prop = [PSCustomObject]@{}
@@ -68,8 +62,6 @@ Function Inspect-MSTeamsVoiceFaceEnrollment {
                 $prop | Add-Member -NotePropertyName $name -NotePropertyValue $reported
                 $prop | Add-Member -NotePropertyName "$($name)_Purpose" -NotePropertyValue $t.Meaning
             }
-
-            $totalEnabled += $enabledCount
 
             $prop | Add-Member -NotePropertyName 'DocumentedDefault' -NotePropertyValue 'All four settings default to Enabled on the Teams AI policy. The predecessor setting, EnrollUserOverride on the Teams meeting policy, defaulted to Disabled.'
             $prop | Add-Member -NotePropertyName 'SettingsAtEnabled' -NotePropertyValue "$enabledCount of 4 returned settings read as Enabled."

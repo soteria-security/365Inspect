@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Safe Attachments Not Enabled",
-  "Description": "The Microsoft Office 365 Safe Attachments feature is not enabled on one or more custom Safe Attachments policies. Safe Attachments uses behavioral analysis and detonation in a virtual environment to add another layer of defense against malware on top of existing Exchange Online anti-malware policies. The built-in protection policy (enabled by Microsoft for all users and not disableable by tenant administrators) is excluded from this check. This finding reports only custom Safe Attachments policies that have explicitly disabled scanning, overriding the built-in baseline for the users those policies target.",
-  "Remediation": "Safe Attachments can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first reference below is a detailed guide to configuring ATP Safe Attachments.",
+  "Description": "The Microsoft Office 365 Safe Attachments feature is not enabled on one or more custom Safe Attachments policies. Safe Attachments uses behavioral analysis and detonation in a virtual environment to add another layer of defense against malware on top of existing Exchange Online anti-malware policies. The built-in protection policy (enabled by Microsoft for all users and not disableable by tenant administrators) is excluded from this check. This finding reports only custom Safe Attachments policies that have explicitly disabled scanning, overriding the built-in baseline for the users those policies target.\n\nOne or more custom Safe Attachments policies were found that are not the built-in protection policy and do not have Safe Attachments scanning enabled. The affected policies have been exported for review.",
+  "Remediation": "<p>Safe Attachments can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first reference below is a detailed guide to configuring ATP Safe Attachments.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Email attachments are detonated and scanned in a sandbox before delivery, which can add a short delivery delay and quarantine messages carrying malicious files; legitimate attachments arrive normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable Safe Attachments in the relevant policies; expect a small increase in delivery latency and occasional quarantines, and tune dynamic-delivery settings to minimize delay for users.</span>",
   "DefaultValue": "True",
   "ExpectedValue": "True",
@@ -36,6 +36,10 @@
     {
       "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/set-up-safe-attachments-policies?view=o365-worldwide",
       "Text": "Set Up Safe Attachments Policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/safe-attachments-about",
+      "Text": "Safe Attachments in Microsoft Defender for Office 365"
     }
   ],
   "Frameworks": [

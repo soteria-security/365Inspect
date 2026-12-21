@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -124,7 +124,7 @@ Function Inspect-ApplicationOwners {
                 })
         }
 
-        # 2. Service principals (Application type only — exclude Microsoft first-party).
+        # 2. Service principals (Application type only - exclude Microsoft first-party).
         $servicePrincipals = Invoke-PagedGraph "https://$($global:graphURI)/beta/servicePrincipals?`$filter=servicePrincipalType eq 'Application'&`$select=id,appId,displayName,publisherName,appOwnerOrganizationId,verifiedPublisher"
 
         foreach ($sp in $servicePrincipals) {
@@ -167,10 +167,12 @@ Function Inspect-ApplicationOwners {
         }
 
         if ($rows.Count -gt 0) {
+            $hasGuestOwner = $rows | Where-Object { $_.Prop.IssueCategories -match 'GuestOrExternalOwner' }
+            $hasOrphaned = $rows | Where-Object { $_.Prop.IssueCategories -match 'Orphaned' -or $_.Prop.IssueCategories -match 'DisabledAccountOwner' }
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -185,9 +187,9 @@ Function Inspect-ApplicationOwners {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

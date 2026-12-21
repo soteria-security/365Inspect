@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$dnsHelpers = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1'
+$dnsHelpers = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1')
 
 . $dnsHelpers
 
@@ -20,16 +20,16 @@ Function Inspect-DomainsNoMXRecord {
         #Process mailboxes to determine what domains are not in use
         Foreach ($domain in $acceptedDomains) {
             #Ensure the domain has MX records, if not skip the domain
-            $mx_records = $null
-
+            $mx_record = @()
+            $errorMark = $Error.Count
             Try {
-                $mx_records = @(Resolve-DnsRecordValue -Name $domain.DomainName -Type MX)
+                $mx_record = @(Resolve-DnsRecordValue -Name $domain.DomainName -Type MX)
             }
             Catch {
-                $mx_records = $null
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
-            If (-NOT $mx_records) {
+            If ($mx_record.Count -eq 0) {
                 $Domains.Add($domain)
             }
         }
@@ -38,7 +38,7 @@ Function Inspect-DomainsNoMXRecord {
             $finding.AffectedObjects = $Domains.DomainName
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -53,9 +53,9 @@ Function Inspect-DomainsNoMXRecord {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

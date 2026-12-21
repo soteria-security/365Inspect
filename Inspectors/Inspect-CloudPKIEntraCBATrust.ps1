@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -18,12 +18,13 @@ Function Inspect-CloudPKIEntraCBATrust {
                     Name  = "Licensing - $($finding.FindingName)"
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
                         'GraphResponse'   = (Get-CloudPkiValueOrDefault -Value $pki.Detail)
                         'Recommendation'  = 'Acquire Microsoft Intune Suite or the standalone Microsoft Cloud PKI add-on, then re-run this inspector.'
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
             Return $finding
         }
 
@@ -110,6 +111,7 @@ Function Inspect-CloudPKIEntraCBATrust {
 
         ForEach ($row in $rows) { $finding.AffectedObjects.Add($row) | Out-Null }
 
+        If ($key -in @('TrustedCbaDisabled')) { Return $null }
         Return $finding
     }
     Catch {

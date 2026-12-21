@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-function Export-SharepointSiteDetails {
+function Inspect-SharepointSiteDetails {
     Try {
         $sites = Get-PnPTenantSite | Where-Object { $_.Url -notmatch 'sharepoint\.com(/)?$' }
 
@@ -18,7 +18,7 @@ function Export-SharepointSiteDetails {
                 Name  = $site.Title
                 Prop  = [PSCustomObject]@{
                     Url                    = $site.Url
-                    Description            = $site.Description
+                    Description            = if ([string]::IsNullOrWhiteSpace($site.Description)) { 'None' } else { $site.Description }
                     SharingCapability      = $null
                     SiteTemplate           = $null
                     DefaultLinkPermission  = $site.DefaultLinkPermission
@@ -60,7 +60,7 @@ function Export-SharepointSiteDetails {
             }
 
             # Add site to the collection for export
-            #$siteInfo | Export-Csv -Path "$(@($out_path))\Export-SharepointSiteDetails.csv" -NoTypeInformation -Append
+            #$siteInfo | Export-Csv -Path "$($global:deliverables_path)\Export-SharepointSiteDetails.csv" -NoTypeInformation -Append
 
             $allSites.Add($siteInfo) | Out-Null
         }
@@ -80,11 +80,11 @@ function Export-SharepointSiteDetails {
             $objects.Add($result) | Out-Null
         }
 
-        $objects | Export-Excel -Path (Join-Path @($out_path) 'Export-SharepointSiteDetails.xlsx') -AutoSize -AutoFilter -WorksheetName "SharePoint Sites" -TableName "SharePointSites" -TableStyle Medium16
+        $objects | Export-Excel -Path (Join-Path $global:deliverables_path 'Export-SharepointSiteDetails.xlsx') -AutoSize -AutoFilter -WorksheetName "SharePoint Sites" -TableName "SharePointSites" -TableStyle Medium16
 
         $finding.AffectedObjects = $allSites
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -101,9 +101,10 @@ function Export-SharepointSiteDetails {
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Warning $message
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 
-return Export-SharepointSiteDetails
+return Inspect-SharepointSiteDetails

@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Device Registration Policy",
-  "Description": "Device Registration Policy exported for review. Designed to enable Bring-Your-Own-Device (BYOD) workflows, Microsoft default settings may be more permissive than necessary for many organizations.",
-  "Remediation": "Navigate to Microsoft Entra > Devices > All devices > Device settings and configure to desired values.",
+  "Description": "Device Registration Policy exported for review. Designed to enable Bring-Your-Own-Device (BYOD) workflows, Microsoft default settings may be more permissive than necessary for many organizations.\n\nThe current device registration policy settings have been exported for review.",
+  "Remediation": "<p>Navigate to Microsoft Entra &gt; Devices &gt; All devices &gt; Device settings and configure to desired values.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users notice a change only if device registration or join behavior is tightened (for example restricting who can join devices), which could add an approval or block self-registration.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the device registration policy and tighten permissive BYOD defaults as appropriate; changes affect how and whether users can register or join devices, so align with the device management strategy.</span>",
   "DefaultValue": "Users may join devices to Microsoft Entra : All Users may register their devices with Microsoft Entra: All Require Multi-Factor Authentication to register or join devices with Microsoft Entra: False Maximum number of devices: 50",
   "ExpectedValue": "Not Applicable",

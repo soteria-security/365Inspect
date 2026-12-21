@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 $msftApplications = @{
     '0cb7b9ec-5336-483b-bc31-b15b5788de71' = 'ASM Campaign Servicing'
@@ -137,14 +137,14 @@ Function Inspect-AppsUnverifiedPublishers {
         $sPrincipals = [System.Collections.ArrayList]::new()
 
         $query = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/serviceprincipals")
-        $sPrincipals.AddRange(($query).Value) | Out-Null
+        If ($null -ne $query.Value) { $sPrincipals.AddRange([object[]]@($query.Value)) | Out-Null }
 
         if ($query.'@odata.nextlink') {
             $request = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')")
-            $sPrincipals.AddRange($request.Value) | Out-Null
+            If ($null -ne $request.Value) { $sPrincipals.AddRange([object[]]@($request.Value)) | Out-Null }
             while ($null -ne $request.'@odata.nextlink') {
                 $request = (Invoke-GraphRequest -Method GET -Uri "$($request.'@odata.nextlink')")
-                $sPrincipals.AddRange($request.Value) | Out-Null
+                If ($null -ne $request.Value) { $sPrincipals.AddRange([object[]]@($request.Value)) | Out-Null }
             }
         }
 
@@ -216,8 +216,7 @@ Function Inspect-AppsUnverifiedPublishers {
 
         $finding.AffectedObjects.Add($uniqueResults) | Out-Null
 
-
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -232,9 +231,9 @@ Function Inspect-AppsUnverifiedPublishers {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

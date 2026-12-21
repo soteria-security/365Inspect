@@ -1,17 +1,17 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 <#
 NOTE - Not all directory roles will be returned. Directory roles must be enabled, either directly or by user assignment, to be returned in the query.
-This is not problematic, as the role cannot be (ab)used if it is not enabled - mostly a reminder for me, and to satisfy anyone who runs the Get-AzureADDirectoryRole cmdlet and doesn't get the expected results.
+This is not problematic, as the role cannot be (ab)used if it is not enabled. It is recorded so that an unexpectedly short directory role list is not mistaken for a collection failure.
 Reference - https://github.com/Azure/azure-docs-powershell-azuread/issues/245
 #>
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 $licenseMapping = @{
     'd2dea78b-507c-4e56-b400-39447f4738f8' = 'AI Builder Capacity add-on'
@@ -106,7 +106,7 @@ $licenseMapping = @{
     'c393e9bd-2335-4b46-8b88-9e2a86a85ec1' = 'Dynamics 365 for Marketing Additional Non-Prod Application'
     '85430fb9-02e8-48be-9d7e-328beb41fa29' = 'Dynamics 365 for Marketing Attach'
     '4b32a493-9a67-4649-8eb9-9fc5a5f75c12' = 'Dynamics 365 for Marketing USL'
-    'b75074f1-4c54-41bf-970f-c9ac871567f5' = 'Dynamics 365 Operations – Activity'
+    'b75074f1-4c54-41bf-970f-c9ac871567f5' = 'Dynamics 365 Operations - Activity'
     'af739e8e-dd11-4eb5-a986-5908f595c603' = 'Dynamics 365 Project Operations Attach'
     '1ec19b5f-7542-4b20-b01f-fb5d3f040e2d' = 'Dynamics 365 for Project Service Automation Enterprise Edition for Government'
     '8edc2cf8-6438-4fa9-b6e3-aa1660c640cc' = 'Dynamics 365 for Sales and Customer Service Enterprise Edition'
@@ -441,7 +441,7 @@ $licenseMapping = @{
     '4b74a65c-8b4a-4fc8-9f6b-5177ed11ddfa' = 'Power Virtual Agent User License'
     'f1de227b-f1bd-4959-bd80-b80547095e6d' = 'Power Virtual Agent User License for GCC'
     '606b54a9-78d8-4298-ad8b-df6ef4481c80' = 'Power Virtual Agents Viral Trial'
-    'e42bc969-759a-4820-9283-6b73085b68e6' = 'Privacy Management – risk'
+    'e42bc969-759a-4820-9283-6b73085b68e6' = 'Privacy Management - risk'
     'dcdbaae7-d8c9-40cb-8bb1-62737b9e5a86' = 'Privacy Management - risk for EDU'
     '046f7d3b-9595-4685-a2e8-a2832d2b26aa' = 'Privacy Management - risk GCC'
     '83b30692-0d09-435c-a455-2ab220d504b9' = 'Privacy Management - risk_USGOV_DOD'
@@ -580,7 +580,14 @@ Function Inspect-LicensedAdmins {
         $results = [System.Collections.Generic.List[Object]]::new()
 
         ForEach ($assignment in $adminRolesAssigned) {
-            $entity = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$($assignment.principalId)")
+            $entity = $null
+            Try {
+                $entity = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$($assignment.principalId)")
+            }
+            Catch {
+                If ("$($_.ToString()) $($_.Exception.Message)" -notmatch 'Request_ResourceNotFound|NotFound') { Throw }
+            }
+            If ($null -eq $entity) { Continue }
 
             If ($entity.'@odata.type' -eq '#microsoft.graph.user') {
                 $licensed = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/users/$($entity.Id)?`$select=assignedLicenses").assignedLicenses.skuId
@@ -648,7 +655,7 @@ Function Inspect-LicensedAdmins {
 
         $finding.AffectedObjects = $results | Sort-Object Name
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -663,9 +670,9 @@ Function Inspect-LicensedAdmins {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

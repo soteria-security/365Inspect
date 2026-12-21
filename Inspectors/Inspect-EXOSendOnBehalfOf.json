@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Mailboxes with SendOnBehalfOf Delegates Found",
-  "Description": "Exchange Online mailboxes can delegate SendOnBehalfOf permissions to another account.",
-  "Remediation": "This finding refers to individual mailboxes that have SendOnBehalfOf delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Set-Mailbox \"[Identity]\" -GrantSendOnBehalfTo @{remove=\"[User]\"}. A list of affected email addresses is included in this report.",
+  "Description": "Exchange Online mailboxes can delegate SendOnBehalfOf permissions to another account.\n\nOne or more Exchange Online mailboxes were found to have delegated SendOnBehalfOf permissions to another account.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have SendOnBehalfOf delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Set-Mailbox \"[Identity]\" -GrantSendOnBehalfTo @{remove=\"[User]\"}. A list of affected email addresses is included in this report.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A delegate loses the ability to send on behalf of another mailbox if the permission is removed, so recipients no longer see on-behalf-of messages from that delegate unless the access is retained.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review SendOnBehalfOf delegations and remove unexpected ones; confirm assistant and shared-mailbox workflows before removing to avoid disrupting legitimate delegated sending.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Set-Mailbox -Identity <Mailbox> -GrantSendOnBehalfTo @{remove='<Delegate>'}",

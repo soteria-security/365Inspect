@@ -6,7 +6,7 @@ Further the state of Microsoft 365 security by authoring a PowerShell script tha
 
 # What 365Inspect Does
 
-365*Inspect* runs 393 read-only inspectors against a Microsoft 365 tenant and produces a self-contained report of what it found.
+365*Inspect* runs 392 read-only inspectors against a Microsoft 365 tenant and produces a self-contained report of what it found.
 
 * **Breadth.** Inspectors cover Microsoft Entra ID, Exchange Online, SharePoint Online and OneDrive, Microsoft Teams, Intune, Microsoft Purview and the Security and Compliance Center, Defender, Power Platform, and tenant-wide settings.
 * **Framework mapping.** Inspectors that evidence a CIS Microsoft 365 Foundations Benchmark v7.0.0 recommendation carry that mapping, and the report rolls them up into a verdict per recommendation.
@@ -27,9 +27,24 @@ Soteria Inspect for Microsoft 365 is available directly through [Soteria](https:
 See all of our [Soteria Inspect for Microsoft 365 offers](https://azuremarketplace.microsoft.com/en-us/marketplace/apps?search=Soteria&page=1)
 
 <details>
-<summary>See the feature comparison!</summary>
+<summary>See the feature comparison</summary>
 
-![365Inspect Community Edition vs Soteria Inspect for Microsoft 365](Images/365InspectvsSoteriaInspect.png)
+All three run the same inspector library across the same Microsoft 365 services. They differ in how each result is evaluated, what it is mapped to, and how the assessment is delivered.
+
+| Capability | 365Inspect (Community) | Soteria Assessments | [Soteria Inspect for Microsoft 365](https://soteria.io/inspect365) |
+| --- | --- | --- | --- |
+| **Delivery** | PowerShell script you run yourself | Point-in-time assessment performed by Soteria | Hosted SaaS with a client portal |
+| **Severity** | One static rating per inspector | Rated for the specific result found | Rated for the specific result found |
+| **Finding content** | One title, description, and remediation per inspector | Written for the specific result found | Written for the specific result found |
+| **Framework mapping** | CIS Microsoft 365 Foundations Benchmark v7.0.0 | CIS Microsoft 365 Foundations plus 12 additional control frameworks | CIS Microsoft 365 Foundations plus 12 additional control frameworks |
+| **Attack path analysis** | Not included | Included | Not included |
+| **Comparison with a previous assessment** | Not included | Included | Changes to each finding's affected objects tracked over time |
+| **Remediation tracking** | Not included | Not included | Included |
+| **Scheduled scans** | Not included | Not included | Included |
+| **Multi-tenant management for MSPs and parent organizations** | Not included | Not included | Included |
+| **Threat modeling** | Not included | Optional add-on | Not included |
+| **Remediation services** | Not included | Optional add-on | Not included |
+| **Availability** | Free and open source under the MIT License | Engaged through Soteria | Through Soteria or the Azure Marketplace |
 
 </details>
 
@@ -42,14 +57,15 @@ Install the required modules:
     Install-Module -Name ExchangeOnlineManagement -AllowClobber -Force
     Install-Module -Name Microsoft.Graph -AllowClobber -Force
     Install-Module -Name Microsoft.Graph.Beta -AllowClobber -Force
-    Install-Module -Name PnP.PowerShell -AllowClobber -Force
+    Install-Module -Name PnP.PowerShell -AllowClobber -Force -RequiredVersion 3.3.0
     Install-Module -Name MicrosoftTeams -AllowClobber -Force
     Install-Module -Name ImportExcel -AllowClobber -Force
 
-On Windows, add the Power Platform module. On Linux and macOS, add DnsClient-PS instead, because `Resolve-DnsName` is unavailable there:
+PnP.PowerShell is pinned on purpose. Releases 3.4.0 and later crash the PowerShell process during the SharePoint connection, so 365*Inspect* caps it at 3.3.0. See [Version caps](docs/USER-GUIDE.md#version-caps).
 
-    Install-Module -Name Microsoft.PowerApps.Administration.PowerShell -AllowClobber -Force   # Windows
-    Install-Module -Name DnsClient-PS -AllowClobber -Force                                    # Linux and macOS
+On Linux and macOS, add DnsClient-PS, because `Resolve-DnsName` is unavailable there:
+
+    Install-Module -Name DnsClient-PS -AllowClobber -Force
 
 Clone or download the repository, then run from the repository root:
 
@@ -75,7 +91,7 @@ Clone or download the repository, then run from the repository root:
 * **Global Administrator** or **Global Reader**
 * **Exchange Administrator**
 * **SharePoint Administrator**
-* **Teams Administrator**
+* **Teams Reader**
 
 These are permissive roles. Because of the way Microsoft Graph delegates consent, lesser privileges are not sufficient for the full inspector suite. Application and Cloud Application Administrator roles are restricted from granting permissions for the Microsoft Graph PowerShell modules. See [Microsoft Docs: Application Administrator](https://docs.microsoft.com/en-us/azure/active-directory/roles/permissions-reference#application-administrator).
 

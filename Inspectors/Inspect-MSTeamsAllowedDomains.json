@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Microsoft Teams External Domain Communication Policies",
-  "Description": "Microsoft Teams External Domain Communication Policies.",
-  "Remediation": "Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.",
+  "Description": "Microsoft Teams External Domain Communication Policies.\n\nAll external domains are allowed for Teams federation, and federated user communication is enabled.",
+  "Remediation": "<p>Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users may find that chatting or meeting with people at certain external domains is restricted, depending on the allow or block configuration; communication with permitted domains is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review Teams external access domain policies and restrict to trusted domains; communicate which external organizations are reachable, since tightening can block previously-working external Teams communication.</span>",
   "DefaultValue": "All Domains Allowed",
   "ExpectedValue": "Not Applicable",

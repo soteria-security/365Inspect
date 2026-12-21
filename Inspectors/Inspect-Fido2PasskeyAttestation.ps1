@@ -1,35 +1,20 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-Fido2PasskeyAttestation {
     Try {
-        # License gate: Authentication Methods Policy / FIDO2 require Entra ID P1+.
-        $skus = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/subscribedSkus").Value
-        $hasPremium = $false
-        foreach ($sku in $skus) {
-            foreach ($plan in $sku.servicePlans) {
-                if (($plan.servicePlanName -eq 'AAD_PREMIUM' -or $plan.servicePlanName -eq 'AAD_PREMIUM_P2') -and $plan.provisioningStatus -eq 'Success') {
-                    $hasPremium = $true; break
-                }
-            }
-            if ($hasPremium) { break }
-        }
-        if (-not $hasPremium) {
-            $finding.AffectedObjects.Add([PSCustomObject]@{
-                    Name  = 'Licensing - FIDO2 / Passkey Authentication Method Lacks Attestation Enforcement or Profile Restrictions'
-                    Prop  = [PSCustomObject]@{
-                        'Status'          = 'Unlicensed'
-                        'RequiredLicense' = 'Microsoft Entra ID P1'
-                        'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable this capability.'
-                    }
-                    State = ''
-                })
-            Return $finding
-        }
+        # SOTERIA-VERIFIED 2026-10-17: deliberately NO license gate. Passkeys (FIDO2) are available
+        # in every Microsoft Entra ID edition, including Microsoft Entra ID Free, and attestation
+        # enforcement and AAGUID key restrictions are configured in the passkey profile at that same
+        # tier. The previous Entra ID P1 gate suppressed this finding in every tenant without a
+        # premium plan, which is precisely the set of tenants that could have remediated it for free.
+        # Source: https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-passkeys-fido2
+        # "Passkeys (FIDO2) are available in all Microsoft Entra ID editions, including Microsoft
+        # Entra ID Free. No extra licenses are required."
 
         # Read the FIDO2 method configuration.
         $config = $null
@@ -64,7 +49,6 @@ Function Inspect-Fido2PasskeyAttestation {
             $issues.Add('passkeyTypes is unset (recommended: restrict to deviceBound where organizational policy requires hardware-backed keys)')
         }
         elseif ($passkeyTypes -contains 'synced' -and $passkeyTypes -notcontains 'deviceBound') {
-            # Allowing only synced is unusual for an enterprise — flag it for review.
             $issues.Add("passkeyTypes is restricted to '$($passkeyTypes -join ', ')' (review: synced-only excludes device-bound hardware keys)")
         }
 
@@ -100,7 +84,8 @@ Function Inspect-Fido2PasskeyAttestation {
         # profile or type restrictions only.
         $discriminator = if ([string]::IsNullOrEmpty($attestation) -or $attestation -ne 'enforced') { 'AttestationGap' } else { 'ProfileRestrictionGap' }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            If ($discriminator -eq 'Unlicensed') { Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'; Return $finding }
             Return $finding
         }
     }
@@ -115,9 +100,9 @@ Function Inspect-Fido2PasskeyAttestation {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

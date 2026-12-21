@@ -29,9 +29,6 @@
     .PARAMETER PnpPowerShellApplicationId
     The application (client) ID of the app registration used by PnP.PowerShell for the SharePoint connection. Prompted for when omitted under delegated authentication.
 
-    .PARAMETER NoPowerPlatform
-    When present, 365Inspect skips the Power Platform connection. The inspectors that read Power Platform admin surfaces are skipped with it.
-
     .PARAMETER UserPrincipalName
     UserPrincipalName of the assessor, this is included to reduce the number of times you need to enter credentials in supported modules.
 
@@ -51,7 +48,7 @@
     The name or names of the inspector or inspectors you wish to prevent from running with 365Inspect. If multiple inspectors are selected they must be comma separated. All other modules will be run.
 
     .PARAMETER NoSecurityCompliance
-    When present, 365Inspect skips connecting to the Security & Compliance Center (IPPS). By default 365Inspect connects to it, the same as every other service. Several inspectors (audit-log retention, retention and label policies, eDiscovery admins) require Security & Compliance PowerShell. For app-only (certificate) auth, the app service principal must be authorized for Security & Compliance; otherwise the connection is skipped with a warning and those inspectors are skipped.
+    When present, 365Inspect skips connecting to the Security & Compliance Center (IPPS). By default 365Inspect connects to it, the same as every other service. Several inspectors (audit-log retention, retention and label policies, eDiscovery admins) require Security & Compliance PowerShell. For app-only (certificate) auth, the app service principal must be authorized for Security & Compliance; otherwise the connection is skipped with a warning. Whenever no Security & Compliance session exists, whether from this switch or a failed connection, the 14 inspectors that depend on it are excluded from the run, the report, and the assessment score, and the console lists them.
 
     .INPUTS
     None. You cannot pipe objects to 365Inspect.ps1.
@@ -85,8 +82,6 @@ param (
     [switch] $SkipModuleCheck,
     [Parameter(Mandatory = $false, HelpMessage = 'Skip Update Check')]
     [switch] $SkipUpdateCheck,
-    [Parameter(Mandatory = $false, HelpMessage = 'Skip Power Platform Checks')]
-    [switch] $NoPowerPlatform,
     [Parameter(Mandatory = $true, HelpMessage = 'Auth type')]
     [ValidateSet('ALREADY_AUTHED', 'MFA', 'APP', IgnoreCase = $false)]
     [string] $Auth = 'MFA',
@@ -186,6 +181,7 @@ $severitySortBlock = {
 # Soteria report ordering keys on the assessed RiskRating (falling back to the static Impact when
 # an inspector leaves RiskRating blank); the legacy reports keep the Impact-only sort above.
 $assessedSortBlock = {
+    if (($_.PSObject.Properties.Name -contains 'LicenseGated') -and $_.LicenseGated) { return 6 }
     $rating = if ([string]::IsNullOrWhiteSpace([string]$_.RiskRating)) { $_.Impact } else { $_.RiskRating }
     switch -Regex ($rating) {
         'Critical' { 1 }
@@ -259,6 +255,7 @@ Environment: $($tenantInfo.TenantType)
 
 $global:graphURI = $tenantInfo.GraphEndpoint
 $global:TenantId = $tenantInfo.TenantId
+$global:TenantType = $tenantInfo.TenantType
 
 $environmentType = switch ($tenantInfo.tenant_region_scope) {
     { $_ -in @('USG', 'USGov') } { $tenantInfo.TenantType }
@@ -277,11 +274,28 @@ $global:Thumbprint = $thumbprint
 $global:AppId = $appID
 $global:AppCertificate = $appCertificate
 
-$canUsePowerPlatform = $onWindows -and -not $CertificatePath
+$sccDependentInspectors = @(
+    'Inspect-customDLPPolicies'
+    'Inspect-customDLPSITypes'
+    'Inspect-DisabledUALRetentionPolicies'
+    'Inspect-DLPExternalDomainBlock'
+    'Inspect-DLPPolicyState'
+    'Inspect-LabelPolicy'
+    'Inspect-OWADLPDataClassification'
+    'Inspect-OWADLPMigrationReadiness'
+    'Inspect-PurviewDLPExternalEmailCopilot'
+    'Inspect-PurviewRetentionInsights'
+    'Inspect-RetentionCompliancePolicy'
+    'Inspect-SPOSiteRetentionPolicies'
+    'Inspect-UALRetentionDuration'
+    'Inspect-UALRetentionPolicy'
+)
 
 
 # ── Service connections ───────────────────────────────────────────────────────
 function Connect-Services {
+    # MicrosoftTeams ships the newest Microsoft.Identity.Client (MSAL). A process loads one MSAL version, so Teams must import before Graph, Exchange Online, and PnP load an older build.
+    Import-Module -Name MicrosoftTeams -ErrorAction Stop
     $graphEnv = switch ($Environment) {
         'USGovGCCHigh' { 'USGov' } 'USGovDoD' { 'USGovDoD' } 'China' { 'China' } default { 'Global' }
     }
@@ -300,9 +314,6 @@ function Connect-Services {
     $teamsEnv = switch ($Environment) {
         'USGovGCCHigh' { 'TeamsGCCH' } 'USGovDoD' { 'TeamsDoD' } 'China' { 'TeamsChina' } default { $null }
     }
-    $paEnv = switch ($Environment) {
-        'GCC' { 'usgov' } 'USGovGCCHigh' { 'usgovhigh' } 'USGovDoD' { 'dod' } 'China' { 'china' } default { 'prod' }
-    }
 
     if ($Auth -eq 'MFA') {
         try {
@@ -315,7 +326,10 @@ function Connect-Services {
                 'DeviceManagementManagedDevices.Read.All', 'DeviceManagementApps.Read.All',
                 'UserAuthenticationMethod.ReadWrite.All', 'DeviceManagementServiceConfig.Read.All',
                 'DeviceManagementConfiguration.Read.All', 'SharePointTenantSettings.Read.All',
-                'CrossTenantInformation.ReadBasic.All'
+                'CrossTenantInformation.ReadBasic.All', 'DeviceManagementCloudCA.Read.All',
+                'DeviceManagementRBAC.Read.All', 'RoleManagement.Read.Directory',
+                'DeviceLocalCredential.ReadBasic.All', 'RoleManagement.Read.Defender',
+                'NetworkAccess.Read.All'
             ) -NoWelcome
             $global:orgInfo = Get-MgOrganization
             $global:tenantDomain = ($global:orgInfo.VerifiedDomains | Where-Object { $_.IsInitial }).Name
@@ -349,23 +363,12 @@ function Connect-Services {
 
         try {
             Write-Output 'Connecting to Microsoft Teams'
+            Import-Module -Name MicrosoftTeams -ErrorAction Stop
             $teamsParams = @{}
             if ($teamsEnv) { $teamsParams.TeamsEnvironmentName = $teamsEnv }
             Connect-MicrosoftTeams @teamsParams
         }
         catch { Write-Output 'Connecting to Microsoft Teams Failed.'; Write-Error $_.Exception.Message; break }
-
-        if (-not $NoPowerPlatform -and $canUsePowerPlatform) {
-            try {
-                Add-PowerAppsAccount -Endpoint $paEnv -Username $UserPrincipalName
-            }
-            catch {
-                Write-Host 'Error connecting to ' -NoNewLine -ForegroundColor Red
-                Write-Host 'Microsoft Power Platform'
-                $_.Exception
-                break
-            }
-        }
     }
     elseif ($Auth -eq 'APP') {
         if ($Domain -like '*@*') { $Domain = ($Domain -split '@')[1] }
@@ -410,24 +413,13 @@ function Connect-Services {
         catch { Write-Host 'Error connecting to ' -NoNewLine -ForegroundColor Red; Write-Host 'PnP/SharePoint'; $_.Exception; break }
 
         try {
+            Import-Module -Name MicrosoftTeams -ErrorAction Stop
             $teamsParams = @{ ApplicationId = $appID; TenantId = $global:TenantId }
             if ($appCertificate) { $teamsParams.Certificate = $appCertificate } else { $teamsParams.CertificateThumbprint = $thumbprint }
             if ($teamsEnv) { $teamsParams.TeamsEnvironmentName = $teamsEnv }
             Connect-MicrosoftTeams @teamsParams
         }
         catch { Write-Host 'Error connecting to ' -NoNewLine -ForegroundColor Red; Write-Host 'Microsoft Teams'; $_.Exception; break }
-
-        if (-not $NoPowerPlatform -and $canUsePowerPlatform) {
-            try {
-                Write-Output 'Connecting to Microsoft Power Platform'
-                Add-PowerAppsAccount -Endpoint $paEnv -ApplicationId $appID -TenantId $global:TenantId -CertificateThumbprint $thumbprint | Out-Null
-            }
-            catch {
-                Write-Host 'Error connecting to ' -NoNewLine -ForegroundColor Red
-                Write-Host 'Microsoft Power Platform'
-                $_.Exception
-            }
-        }
     }
     else {
         # ALREADY_AUTHED
@@ -522,18 +514,43 @@ function Remove-DupeModules([string]$moduleName, [Version]$latestVersion) {
     }
 }
 
+function Get-UsableModuleVersion([hashtable]$module) {
+    # Highest installed version inside the module's MinimumVersion/MaximumVersion window, or $null when
+    # nothing installed qualifies. MaximumVersion is optional and exists so a module whose newest release
+    # is known-broken can be held back without failing the dependency check.
+    $minimumVersion = [Version]$module.MinimumVersion
+    $maximumVersion = if ($module.ContainsKey('MaximumVersion')) { [Version]$module.MaximumVersion } else { $null }
+
+    $installed = @(Get-InstalledModule -Name $module.Name -AllVersions -ErrorAction SilentlyContinue)
+    if ($installed.Count -eq 0) { return $null }
+
+    $usable = @(
+        $installed |
+        ForEach-Object { [Version](($_.Version -split '-')[0]) } |
+        Where-Object { $_ -ge $minimumVersion -and ($null -eq $maximumVersion -or $_ -le $maximumVersion) } |
+        Sort-Object -Descending
+    )
+
+    if ($usable.Count -eq 0) { return $null }
+    return $usable[0]
+}
+
 function Confirm-InstalledModules {
     $coreModules = @(
+        @{ Name = 'MicrosoftTeams'; MinimumVersion = '4.4.1' }
         @{ Name = 'ExchangeOnlineManagement'; MinimumVersion = '3.9.0' }
         @{ Name = 'Microsoft.Graph'; MinimumVersion = '2.1.0' }
         @{ Name = 'Microsoft.Graph.Beta'; MinimumVersion = '2.1.0' }
-        @{ Name = 'PnP.PowerShell'; MinimumVersion = '1.10.0' }
-        @{ Name = 'MicrosoftTeams'; MinimumVersion = '4.4.1' }
+        @{
+            Name             = 'PnP.PowerShell'
+            MinimumVersion   = '1.10.0'
+            MaximumVersion   = '3.3.0'
+            VersionCapReason = 'PnP.PowerShell 3.4.0 and later crash the host process with a stack overflow in Connect-PnPOnline when an older Microsoft.Identity.Client is already loaded, which is always the case here because Graph and Exchange Online connect first. See https://github.com/pnp/powershell/issues/5480. Lift this cap once a fixed stable release ships.'
+        }
         @{ Name = 'ImportExcel'; MinimumVersion = '7.8.4' }
     )
     $winModules = @(
         @{ Name = 'PowerShellGet'; MinimumVersion = '2.2.5' }
-        @{ Name = 'Microsoft.PowerApps.Administration.PowerShell'; MinimumVersion = '2.0.178' }
     )
     $unixModules = @(
         @{ Name = 'DnsClient-PS'; MinimumVersion = '1.1.1' }
@@ -559,30 +576,49 @@ function Confirm-InstalledModules {
     $count = 0
 
     foreach ($module in $modules) {
-        try {
-            $installed = Get-InstalledModule -Name $module.Name -ErrorAction Stop
-            $installedVersion = [Version](($installed.Version -split '-')[0])
-        }
-        catch {
-            $installedVersion = $null
-        }
+        $maximumVersion = if ($module.ContainsKey('MaximumVersion')) { $module.MaximumVersion } else { $null }
+        $installedVersion = Get-UsableModuleVersion -module $module
 
-        if ($null -ne $installedVersion -and $installedVersion -ge [Version]$module.MinimumVersion) {
+        if ($null -ne $installedVersion) {
             Write-Host "`t[+] " -NoNewLine -ForegroundColor Green
             Write-Output "$($module.Name) is installed (v$installedVersion)."
-            Update-Check -moduleName $module.Name -installedVersion $installedVersion
 
-            Import-Module -Name $module.Name
+            if ($maximumVersion) {
+                # Capped modules deliberately skip Update-Check. Remove-DupeModules keeps only the
+                # gallery-latest build, which would uninstall the very version this cap selects.
+                Write-ColorOutput Yellow "`t    Held at or below v$($maximumVersion): $($module.VersionCapReason)"
+                Import-Module -Name $module.Name -RequiredVersion $installedVersion
+            }
+            else {
+                Update-Check -moduleName $module.Name -installedVersion $installedVersion
+                Import-Module -Name $module.Name
+            }
+
             $count++
         }
         else {
-            Write-ColorOutput Red "`n$($module.Name) is not installed or below minimum version $($module.MinimumVersion)."
-            Write-ColorOutput Yellow "Install with: Install-Module -Name $($module.Name) -AllowClobber -Scope CurrentUser -Force -MinimumVersion $($module.MinimumVersion)"
+            if ($maximumVersion) {
+                Write-ColorOutput Red "`n$($module.Name) has no installed version between v$($module.MinimumVersion) and v$($maximumVersion)."
+                Write-ColorOutput Yellow $module.VersionCapReason
+                $installCommand = "Install-Module -Name $($module.Name) -AllowClobber -Scope CurrentUser -Force -RequiredVersion $maximumVersion"
+            }
+            else {
+                Write-ColorOutput Red "`n$($module.Name) is not installed or below minimum version $($module.MinimumVersion)."
+                $installCommand = "Install-Module -Name $($module.Name) -AllowClobber -Scope CurrentUser -Force -MinimumVersion $($module.MinimumVersion)"
+            }
+
+            Write-ColorOutput Yellow "Install with: $installCommand"
             $install = Read-Host -Prompt 'Would you like to attempt installation now? (Y|N)'
             if ($install -eq 'y') {
                 try {
-                    Install-Module -Name $module.Name -AllowClobber -Scope CurrentUser -Force -MinimumVersion $module.MinimumVersion
-                    Import-Module -Name $module.Name -MinimumVersion $module.MinimumVersion
+                    if ($maximumVersion) {
+                        Install-Module -Name $module.Name -AllowClobber -Scope CurrentUser -Force -RequiredVersion $maximumVersion
+                        Import-Module -Name $module.Name -RequiredVersion $maximumVersion
+                    }
+                    else {
+                        Install-Module -Name $module.Name -AllowClobber -Scope CurrentUser -Force -MinimumVersion $module.MinimumVersion
+                        Import-Module -Name $module.Name -MinimumVersion $module.MinimumVersion
+                    }
                     $count++
                 }
                 catch {
@@ -620,19 +656,6 @@ $org_name = $global:tenantDomain -replace '\.onmicrosoft\.com.*'
 $tenantDisplayName = $global:orgInfo.DisplayName
 
 # ── Inspector discovery ───────────────────────────────────────────────────────
-# Inspectors that call a Power Apps cmdlet need an Add-PowerAppsAccount session. Derive the set
-# from what each inspector actually calls: an inspector named for Power Apps may still read only
-# through Graph, and one named for something else may still reach the Power Platform surface.
-$powerAppsInspectors = [string[]]@(
-    Get-ChildItem (Join-Path $inspectorRoot '*.ps1') |
-        Where-Object { (Get-Content $_.FullName -Raw) -match '(?m)(Get|Add|Set|New|Remove)-(Admin)?Power(App|Apps|Platform)[A-Za-z]*' } |
-        ForEach-Object { $_.BaseName }
-)
-
-if (($NoPowerPlatform -or -not $canUsePowerPlatform) -and $powerAppsInspectors.Count) {
-    Write-Warning "No Power Platform session is available here, so the Power Platform data policy context reported by $($powerAppsInspectors -join ', ') reads 'Not assessed'. No inspector is skipped: the Power Platform admin surface is supporting context only."
-}
-
 if ($Auth -eq 'MFA' -or ($Auth -eq 'ALREADY_AUTHED' -and (Get-MgContext).AuthType -ne 'AppOnly')) {
     $incompatible_inspectors.AddRange(@(
             'Inspect-OneDriveSiteAdmins', 'Inspect-OneDriveVersionLimit',
@@ -640,6 +663,13 @@ if ($Auth -eq 'MFA' -or ($Auth -eq 'ALREADY_AUTHED' -and (Get-MgContext).AuthTyp
         ))
 }
 
+if (-not (Get-Command Get-RetentionCompliancePolicy -ErrorAction SilentlyContinue)) {
+    $excluded_inspectors.AddRange([string[]]$sccDependentInspectors)
+    Write-Output ''
+    Write-ColorOutput Yellow 'No Security & Compliance PowerShell session. The following inspectors will NOT be assessed and are excluded from the report and the assessment score:'
+    $sccDependentInspectors | ForEach-Object { Write-Output "  - $_" }
+    Write-Output ''
+}
 
 if ($Auth -eq 'MFA') { $excluded_inspectors.AddRange($incompatible_inspectors) }
 
@@ -680,6 +710,7 @@ else {
     Remove-Item -Path (Join-Path $jsonPath '*.json') -Force -ErrorAction SilentlyContinue
     Write-Output "$jsonPath already exists, cleared old files."
 }
+$global:deliverables_path = $OutPath
 
 Test-RequiredRoles
 
@@ -687,6 +718,7 @@ Test-RequiredRoles
 # Per-inspector execution results feed the assessment score: clean passes and errored inspectors
 # are otherwise invisible in the findings data, and the score needs a trustworthy denominator.
 $inspectorRuns = [System.Collections.Generic.List[object]]::new()
+. "$PSScriptRoot${sep}Resolve-LicenseGate.ps1"
 
 foreach ($inspector in $inspectors) {
     Write-Output "Invoking Inspector: $inspector"
@@ -695,7 +727,7 @@ foreach ($inspector in $inspectors) {
     try {
         # Split-contract: hydrate the finding metadata from the paired Inspectors\<name>.json. The
         # inspector .ps1 reads this $finding from the enclosing scope (Invoke-Expression runs here),
-        # dynamically mutates it (RiskRating, Impact, Description, AffectedObjects, ...) and returns it.
+        # populates AffectedObjects, and returns it. Every other field stays as declared in the JSON.
         $metaFile = Join-Path $inspectorRoot "$inspector.json"
         if (-not (Test-Path -LiteralPath $metaFile)) {
             Write-Warning "Inspector $inspector skipped: metadata file not found ($metaFile)"
@@ -789,11 +821,15 @@ catch {
 # procurement decision, not a misconfiguration. See Resolve-LicenseGate.ps1 for the requirement
 # vocabulary and matching rules; gating fails open (no catalog or unrecognized requirement gates
 # nothing).
-. "$PSScriptRoot${sep}Resolve-LicenseGate.ps1"
 $tenantLicenseCatalog = @(Get-TenantLicenseCatalog)
 foreach ($f in @($findings)) {
     $req = if ($f.PSObject.Properties.Name -contains 'LicenseRequirement') { "$($f.LicenseRequirement)" } else { '' }
-    if ($tenantLicenseCatalog.Count -and -not (Test-LicenseRequirement -Requirement $req -Catalog $tenantLicenseCatalog)) {
+    $selfGate = Test-LicenseGateEvidence $f.AffectedObjects
+    if ($selfGate) {
+        $req = "$(@($f.AffectedObjects)[0].LicenseGate)"
+        Add-Member -InputObject $f -NotePropertyName 'LicenseGateRequirement' -NotePropertyValue $req -Force
+    }
+    if ($selfGate -or ($tenantLicenseCatalog.Count -and -not (Test-LicenseRequirement -Requirement $req -Catalog $tenantLicenseCatalog))) {
         Add-Member -InputObject $f -NotePropertyName 'LicenseGated' -NotePropertyValue $true -Force
         Write-Output "License gated (requires $($req)): $($f.FindingName)"
     }
@@ -841,7 +877,7 @@ function New-CSVReport {
             'Default Value'         = ($finding.DefaultValue -join ' ')
             'Expected Value'        = ($finding.ExpectedValue -join ' ')
             'Potential Severity'    = $finding.Impact
-            'Assessed Severity'     = ' '
+            'Assessed Severity'     = if (($finding.PSObject.Properties.Name -contains 'LicenseGated') -and $finding.LicenseGated) { 'Informational' } elseif ([string]::IsNullOrWhiteSpace([string]$finding.RiskRating)) { $finding.Impact } else { $finding.RiskRating }
             'Applicable Frameworks' = ($finding.Frameworks -join ' ')
             Remediation             = ($finding.Remediation -join ' ')
             'User Impact'           = (($finding.UserImpact -join ' ') -replace '<[^>]+>', '')
@@ -877,7 +913,7 @@ function New-XMLReport {
             'Default Value'      = $finding.DefaultValue
             'Expected Value'     = $finding.ExpectedValue
             'Potential Severity' = $finding.Impact
-            'Assessed Severity'  = ' '
+            'Assessed Severity'  = if (($finding.PSObject.Properties.Name -contains 'LicenseGated') -and $finding.LicenseGated) { 'Informational' } elseif ([string]::IsNullOrWhiteSpace([string]$finding.RiskRating)) { $finding.Impact } else { $finding.RiskRating }
             Frameworks           = ($finding.Frameworks | Out-String)
             Remediation          = $finding.Remediation
             'User Impact'        = ($finding.UserImpact -replace '<[^>]+>', '')
@@ -908,7 +944,7 @@ function New-JSONReport {
             'Default Value'      = $finding.DefaultValue
             'Expected Value'     = $finding.ExpectedValue
             'Potential Severity' = $finding.Impact
-            'Assessed Severity'  = ' '
+            'Assessed Severity'  = if (($finding.PSObject.Properties.Name -contains 'LicenseGated') -and $finding.LicenseGated) { 'Informational' } elseif ([string]::IsNullOrWhiteSpace([string]$finding.RiskRating)) { $finding.Impact } else { $finding.RiskRating }
             Remediation          = $finding.Remediation
             'User Impact'        = ($finding.UserImpact -replace '<[^>]+>', '')
             'Remediation Effort' = if ([string]::IsNullOrWhiteSpace($finding.RemediationEffort)) { 'MEDIUM' } else { $finding.RemediationEffort }
@@ -941,7 +977,17 @@ function ConvertTo-SoteriaServiceList($value) {
 function ConvertTo-SoteriaValueString($v) {
     if ($null -eq $v) { return 'null' }
     if ($v -is [bool]) { return $v.ToString().ToLower() }
-    if (($v -is [System.Array]) -or (($v -is [System.Collections.IList]) -and ($v -isnot [string]))) { return (@($v) -join ', ') }
+    if (($v -is [System.Array]) -or (($v -is [System.Collections.IList]) -and ($v -isnot [string]))) {
+        return (@(foreach ($e in @($v)) { ConvertTo-SoteriaValueString $e }) -join ', ')
+    }
+    # Structured leaves are inspector contract violations, but render them as readable key=value
+    # pairs instead of letting ToString() collapse them into bare commas.
+    if ($v -is [System.Collections.IDictionary]) {
+        return (@(foreach ($k in @($v.Keys)) { "$($k)=$(ConvertTo-SoteriaValueString $v[$k])" }) -join '; ')
+    }
+    if ($v -is [System.Management.Automation.PSCustomObject]) {
+        return (@(foreach ($p in $v.PSObject.Properties) { "$($p.Name)=$(ConvertTo-SoteriaValueString $p.Value)" }) -join '; ')
+    }
     return "$v"
 }
 
@@ -1110,7 +1156,7 @@ function New-SoteriaHTMLReport {
             user_impact         = "$($finding.UserImpact)"
             remediation_effort  = if ([string]::IsNullOrWhiteSpace([string]$finding.RemediationEffort)) { 'MEDIUM' } else { ([string]$finding.RemediationEffort).ToUpper() }
             license_gated       = [bool]$isGated
-            license_requirement = "$($finding.LicenseRequirement)"
+            license_requirement = if (($finding.PSObject.Properties.Name -contains 'LicenseGateRequirement') -and "$($finding.LicenseRequirement)" -in @('', 'Not Applicable', 'None')) { "$($finding.LicenseGateRequirement)" } else { "$($finding.LicenseRequirement)" }
             affected_entities   = $entities.ToArray()
             frameworks          = (ConvertTo-SoteriaFrameworks $finding.Frameworks)
             references          = (ConvertTo-SoteriaReferences $finding.References)

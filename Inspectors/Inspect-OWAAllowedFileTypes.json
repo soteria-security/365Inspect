@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Allowed File Types in OWA",
-  "Description": "List of all file types allowed in OWA.",
-  "Remediation": "It is recommended to review these values for any unexpected items, and periodically review the allowed file types to ensure technical and company policies are enforced.",
+  "Description": "List of all file types allowed in OWA.\n\nThe allowed file types configured on each Outlook on the web mailbox policy have been exported for review.",
+  "Remediation": "<p>It is recommended to review these values for any unexpected items, and periodically review the allowed file types to ensure technical and company policies are enforced.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct change from the review; users are affected only if the allowed file-type list is later tightened, which could block attaching or previewing certain file types in OWA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators review the OWA allowed file-type list for unexpected entries and adjust via Set-OwaMailboxPolicy; tightening can block previously-allowed attachment types, so validate against business needs.</span>",
   "DefaultValue": ".rpmsg, .xlsx, .xlsm, .xlsb, .tiff, .pptx, .pptm, .ppsx, .ppsm, .docx, .docm, .zip, .xls, .wmv, .wma, .wav, .vsd, .txt, .tif, .rtf, .pub, .ppt, .png, .pdf, .one, .mp3, .jpg, .gif, .doc, .bmp, .avi",
   "ExpectedValue": "Not Applicable",

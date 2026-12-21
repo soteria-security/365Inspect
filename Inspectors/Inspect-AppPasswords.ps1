@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-AppPasswords {
     Try {
@@ -14,28 +14,26 @@ Function Inspect-AppPasswords {
         $apps = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/applications").value | Where-Object { $null -ne $_.passwordCredentials.KeyId }
 
         ForEach ($app in $apps) {
-            $result = [PSCustomObject]@{
-                Name  = $app.displayName
-                Prop  = [PSCustomObject]@{
-                    CredentialName = $null
-                    KeyID          = $null
-                    ValidFrom      = $null
-                    ValidTo        = $null
-                    ExpiringIn     = $null
-                    Hint           = $null
-                }
-                State = ''
+            # Prop is an array of per-credential groups (labeled by CredentialName in the report
+            # and diff engine) so apps with multiple client secrets report every credential;
+            # a single mutated Prop object previously kept only the last secret.
+            $credentialProps = [System.Collections.Generic.List[Object]]::new()
+
+            Foreach ($credential in $app.passwordCredentials) {
+                $credentialProps.Add([PSCustomObject]@{
+                        CredentialName = if ([string]::IsNullOrWhiteSpace($credential.displayName)) { 'None' } else { $credential.displayName }
+                        KeyID          = $credential.keyId
+                        ValidFrom      = $credential.startDateTime
+                        ValidTo        = $credential.endDateTime
+                        ExpiringIn     = "$(($credential.endDateTime - (Get-Date)).Days) days"
+                        Hint           = if ([string]::IsNullOrWhiteSpace($credential.hint)) { 'None' } else { $credential.hint }
+                    }) | Out-Null
             }
 
-            $credentials = $app.passwordCredentials
-
-            Foreach ($credential in $credentials) {
-                $result.Prop.CredentialName = $credential.displayName
-                $result.Prop.KeyID = $credential.keyId
-                $result.Prop.ValidFrom = $credential.startDateTime
-                $result.Prop.ValidTo = $credential.endDateTime
-                $result.Prop.ExpiringIn = "$(($credential.endDateTime - (Get-Date)).Days) days"
-                $result.Prop.Hint = $credential.hint
+            $result = [PSCustomObject]@{
+                Name  = $app.displayName
+                Prop  = $credentialProps.ToArray()
+                State = ''
             }
 
             $results.Add($result)
@@ -45,7 +43,7 @@ Function Inspect-AppPasswords {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -60,9 +58,9 @@ Function Inspect-AppPasswords {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

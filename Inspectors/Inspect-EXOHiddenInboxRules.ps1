@@ -1,26 +1,40 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$exchangeHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Exchange-Helpers.ps1')
+
+. $exchangeHelper
+
 Function Inspect-EXOHiddenInboxRules {
     Try {
-        $mailboxes = Get-EXOMailbox -ResultSize Unlimited -PropertySets Minimum
+        $mailboxes = @(Get-ExchangeMailboxInventory | Where-Object { "$($_.RecipientTypeDetails)" -in 'UserMailbox', 'SharedMailbox' })
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
+        $mailboxIndex = 0
+
         foreach ($mailbox in $mailboxes.UserPrincipalName) {
-            Write-Host "Processing mailbox: $mailbox" -ForegroundColor Yellow
+            $mailboxIndex++
+            Write-Host "Inspect-EXOHiddenInboxRules: [$mailboxIndex/$($mailboxes.Count)] $mailbox" -ForegroundColor Yellow
 
-            $rules = Get-InboxRule -Mailbox $mailbox
+            $ruleSet = Get-ExchangeInboxRuleSet -Mailbox $mailbox
 
-            $hiddenrules = Get-InboxRule -Mailbox $mailbox -IncludeHidden | Where-Object { ($rules.RuleIdentity -notcontains $_.RuleIdentity) -and ($_.Name -ne 'Junk E-Mail Rule') -and ($_.Name -notmatch 'Microsoft.Exchange.OOF') -and ($_.Name -ne 'MSFT:TDX OOF Rules') }
+            $candidateRules = @($ruleSet.Relevant | Where-Object { -NOT (Test-SystemInboxRule $_) })
 
-            If ($hiddenRules) {
-                $outpath = (Join-Path (Join-Path @($out_path) 'Exchange') 'HiddenInboxRules')
+            If ($candidateRules.Count -eq 0) { Continue }
 
+            $visibleIds = @($ruleSet.Visible | ForEach-Object { $_.RuleIdentity })
+
+            $hiddenRules = @($candidateRules | Where-Object { $visibleIds -notcontains $_.RuleIdentity })
+
+            If ($hiddenRules.Count -gt 0) {
+                $outpath = (Join-Path (Join-Path $global:deliverables_path 'Exchange') 'HiddenInboxRules')
+
+                $errorMark = $Error.Count
                 Try {
                     New-Item -ItemType Directory -Force -Path $outpath | Out-Null
                     If ((Test-Path $outpath) -eq $true) {
@@ -30,6 +44,7 @@ Function Inspect-EXOHiddenInboxRules {
                 }
                 Catch {
                     Write-Host "Directory not created. Please check permissions." -ForegroundColor Yellow
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 }
 
                 $hiddenRules | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $outpath "$(($mailbox -split '@')[0])_HiddenRules.json") 
@@ -56,7 +71,7 @@ Function Inspect-EXOHiddenInboxRules {
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -71,9 +86,9 @@ Function Inspect-EXOHiddenInboxRules {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

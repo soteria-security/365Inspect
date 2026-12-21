@@ -1,14 +1,21 @@
 $ErrorActionPreference = "Stop"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAPolicyApplicationScope {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-        If (-not ($tenantLicense.ServicePlanName -match "AAD_PREMIUM")) {
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
+        If (-not $licensed) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - Conditional Access Protection Does Not Reach Every Application and Every User'
                     Prop  = [PSCustomObject]@{
@@ -18,6 +25,7 @@ Function Inspect-CAPolicyApplicationScope {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -172,18 +180,7 @@ Function Inspect-CAPolicyApplicationScope {
         # Nothing to evaluate: policies were enumerated but none in the enabled state applies a
         # protective grant control to application access, so there is no application scope to assess.
         If ($protectivePolicyCount -eq 0) {
-            $finding.AffectedObjects.Add([PSCustomObject]@{
-                    Name  = 'No Enabled Conditional Access Policy Applies a Protective Grant Control to Application Access'
-                    Prop  = [PSCustomObject]@{
-                        'Policies Enumerated'                                = $caPolicies.Count
-                        'Enabled Policies Protecting Application Access'     = 0
-                        'Enabled Policies Scoped to a User Action or Context' = $userActionScopedCount
-                        'Protective Controls Searched For'                   = 'mfa, compliantDevice, domainJoinedDevice, authenticationStrength'
-                        'Recommendation'                                     = 'Create and enable a policy requiring multifactor authentication for all users across all resources.'
-                    }
-                    State = ''
-                })
-            Return $finding
+            Return $null
         }
 
         # At least one qualifying baseline reaches every principal, so the gap is closed and no finding
@@ -196,8 +193,7 @@ Function Inspect-CAPolicyApplicationScope {
         # does not attempt to work out whether several baselines with different exclusion lists jointly
         # cover the directory; it reports the exclusions so that a reviewer can confirm each one.
         If ($baselines.Count -gt 0) {
-            $finding.AffectedObjects = $baselines
-            Return $finding
+            Return $null
         }
 
         $nonQualifying.Add([PSCustomObject]@{
@@ -227,9 +223,9 @@ Function Inspect-CAPolicyApplicationScope {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

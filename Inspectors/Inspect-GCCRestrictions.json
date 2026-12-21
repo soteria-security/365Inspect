@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "GCC Restrictions Not Enabled",
-  "Description": "The OutlookMobileGCCRestrictionsEnabled parameter specifies whether to enable or disable features within Outlook for iOS and Android that are not FedRAMP compliant for Microsoft 365 US Government Community Cloud (GCC) customers.",
-  "Remediation": "This finding is only relevant to organizations who must adhere to FEDRAMP compliance. Review configurations to ensure that compliance requirements are met.",
+  "Description": "The OutlookMobileGCCRestrictionsEnabled parameter specifies whether to enable or disable features within Outlook for iOS and Android that are not FedRAMP compliant for Microsoft 365 US Government Community Cloud (GCC) customers.\n\nOutlook mobile GCC restrictions are disabled on this US Government Community Cloud tenant, so features within Outlook for iOS and Android that are not FedRAMP compliant are not restricted.",
+  "Remediation": "<p>This finding is only relevant to organizations who must adhere to FEDRAMP compliance. Review configurations to ensure that compliance requirements are met.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> For US Government tenants, users of Outlook for iOS and Android lose access to features that are not FedRAMP compliant, so certain non-compliant capabilities disappear from the mobile app; commercial tenants are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators subject to FedRAMP enable Outlook mobile GCC restrictions to meet compliance; confirm the requirement applies before enabling, because it disables non-compliant Outlook mobile features for all affected users.</span>",
   "DefaultValue": "True",
   "ExpectedValue": "True",

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -11,11 +11,13 @@ Function Inspect-DMARCPolicyAction {
         $domains_without_actions = [System.Collections.Generic.List[Object]]::new()
 
         ForEach ($domain in $domains.Id) {
+            $errorMark = $Error.Count
             Try {
                 ($dmarc_record = ((nslookup -querytype=txt _dmarc.$domain 2>&1 | Select-String "DMARC1") -replace "`t", "")) | Out-Null
             }
             Catch {
                 $exception = $_.Exception
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
             If ($dmarc_record -Match "p=none;") {
@@ -27,7 +29,7 @@ Function Inspect-DMARCPolicyAction {
             $finding.AffectedObjects = $domains_without_actions
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -42,9 +44,9 @@ Function Inspect-DMARCPolicyAction {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

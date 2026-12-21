@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$dnsHelpers = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1'
+$dnsHelpers = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1')
 
 . $dnsHelpers
 
@@ -15,16 +15,16 @@ Function Inspect-SPFSoftFail {
         $domains_with_soft_fail = [System.Collections.Generic.List[Object]]::new()
 
         ForEach ($domain in $domains.Id) {
-            $spf_record = $null
-
+            $spf_record = @()
+            $errorMark = $Error.Count
             Try {
-                $spf_record = @(Resolve-DnsRecordValue -Name $domain -Type TXT | Where-Object { $_ -match "spf" })
+                $spf_record = @(Resolve-DnsRecordValue -Name $domain -Type TXT | Where-Object { $_ -match 'spf' })
             }
             Catch {
-                $spf_record = $null
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
-            If (($spf_record) -and (-NOT ($spf_record -Match "-all"))) {
+            If ($spf_record.Count -gt 0 -and (-NOT ($spf_record -Match "-all"))) {
                 $domains_with_soft_fail.Add($domain)
             }
         }
@@ -33,7 +33,7 @@ Function Inspect-SPFSoftFail {
             $finding.AffectedObjects = $domains_with_soft_fail
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -48,9 +48,9 @@ Function Inspect-SPFSoftFail {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

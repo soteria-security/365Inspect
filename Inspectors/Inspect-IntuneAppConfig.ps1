@@ -1,25 +1,41 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-IntuneAppConfig {
     Try {
-        $Licenses = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-        $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $results = [System.Collections.ArrayList]::new()
 
-        If ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365"))) {
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Intune App Configuration Policies'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Intune Plan 1'
+                        'Recommendation'  = 'Acquire Microsoft Intune Plan 1 (standalone or via Microsoft 365 E3/E5 or EMS) to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
+            Return $finding
+        }
+
+        If ($licensed) {
             $policies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/deviceAppManagement/targetedManagedAppConfigurations").Value
 
             If ($policies.count -ne 0) {
-                $path = New-Item -ItemType Directory -Force -Path (Join-Path (Join-Path @($out_path) 'Intune') 'App-Config-Policies')
+                $path = New-Item -ItemType Directory -Force -Path (Join-Path (Join-Path $global:deliverables_path 'Intune') 'App-Config-Policies')
                 ForEach ($policy in $policies) {
                     $result = [PSCustomObject]@{
                         Name  = $policy.DisplayName
@@ -48,23 +64,31 @@ Function Inspect-IntuneAppConfig {
                     $apps.AddRange($query.Value) | Out-Null
 
                     if ($query.'@odata.nextlink') {
+                        $errorMark = $Error.Count
                         Try {
                             $request = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')" )
                         }
                         Catch {
                             If ($_.Exception.Message -match "(429)") {
+                                Start-Sleep -Seconds 5
                                 $request = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')" )
+                                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                             }
+                            Else { Throw }
                         }
                         $apps.AddRange($request.Value) | Out-Null
                         while ($null -ne $request.'@odata.nextlink') {
+                            $errorMark2 = $Error.Count
                             Try {
-                                $request = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')" )
+                                $request = (Invoke-GraphRequest -Method GET -Uri "$($request.'@odata.nextlink')" )
                             }
                             Catch {
                                 If ($_.Exception.Message -match "(429)") {
-                                    $request = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')" )
+                                    Start-Sleep -Seconds 5
+                                    $request = (Invoke-GraphRequest -Method GET -Uri "$($request.'@odata.nextlink')" )
+                                    While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                                 }
+                                Else { Throw }
                             }
                             $apps.AddRange($request.Value) | Out-Null
                         }
@@ -105,7 +129,7 @@ Function Inspect-IntuneAppConfig {
             $finding.AffectedObjects.Add($results) | Out-Null
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -120,9 +144,9 @@ Function Inspect-IntuneAppConfig {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

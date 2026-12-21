@@ -1,17 +1,21 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$exchangeHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Exchange-Helpers.ps1')
+
+. $exchangeHelper
+
+$path = @($global:deliverables_path)
 
 Function Inspect-InternalMailboxForwarding {
     Try {
-        $mailboxes = Get-Mailbox -ResultSize Unlimited
+        $mailboxes = @(Get-ExchangeMailboxInventory)
 
-        $knownDomains = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization?$select=verifiedDomains").Value.verifiedDomains.name
+        $knownDomains = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization?`$select=verifiedDomains").Value.verifiedDomains.name
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
@@ -27,17 +31,17 @@ Function Inspect-InternalMailboxForwarding {
         }
 
         foreach ($mailbox in $mailboxes) {
+            $errorMark = $Error.Count
             Try {
-                $rules = Get-InboxRule -Mailbox $mailbox.UserPrincipalName | Where-Object { ($null -ne $_.ForwardTo) -or ($null -ne $_.ForwardAsAttachmentTo) -or ($null -ne $_.RedirectTo) }
+                $rules = @((Get-ExchangeInboxRuleSet -Mailbox $mailbox.UserPrincipalName).Visible | Where-Object { Test-ForwardingInboxRule $_ })
 
                 if ($rules.Count -gt 0) {
-                    foreach ($domain in $knownDomains) {
-                        $filtered = @($rules | Where-Object { ($_.ForwardTo -match "EX:/o=") -or ($_.ForwardAsAttachmentTo -match "EX:/o=") -or ($_.RedirectTo -match "EX:/o=") -or ($_.ForwardTo -like "*$domain") -or ($_.ForwardAsAttachmentTo -like "*$domain") -or ($_.RedirectTo -like "*$domain") })
-                        if ($filtered.Count -gt 0) { $internalRulesEnabled.AddRange($filtered) }
-                    }
+                    $filtered = @($rules | Where-Object { @(@($_.ForwardTo) + @($_.ForwardAsAttachmentTo) + @($_.RedirectTo) | Where-Object { $t = "$_"; $t -and ($t -match 'EX:/o=' -or @($knownDomains | Where-Object { $_ -and $t -match "@$([regex]::Escape($_))\]?$" }).Count -gt 0) }).Count -gt 0 })
+                    if ($filtered.Count -gt 0) { $internalRulesEnabled.AddRange($filtered) }
                 }
             }
             Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 Continue
             }
         }
@@ -45,9 +49,10 @@ Function Inspect-InternalMailboxForwarding {
         if ($internalRulesEnabled.count -gt 0) {
             $internalRulesEnabled | Export-Csv (Join-Path $path 'ExchangeMailboxeswithInternalForwardingRules.csv') -NoTypeInformation -Append
 
-            $internalForwarding = $internalRulesenabled | Sort-Object -Unique
+            $internalForwarding = $internalRulesEnabled
 
             ForEach ($rule in $internalForwarding) {
+                $errorMark2 = $Error.Count
                 Try {
                     $name = $rule.MailboxOwnerId
                     $guidPattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
@@ -79,6 +84,7 @@ Function Inspect-InternalMailboxForwarding {
                 }
                 Catch {
                     Write-Output "Error processing rule $($rule.Name) for mailbox $($rule.MailboxOwnerId): $($_.Exception.Message)"
+                    While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                     Continue
                 }
             }
@@ -86,7 +92,7 @@ Function Inspect-InternalMailboxForwarding {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -101,9 +107,9 @@ Function Inspect-InternalMailboxForwarding {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -269,10 +269,14 @@ function Get-IntuneOmaSettingValue {
         the decrypt step a real local-administrator rule is silently invisible, which is the exact
         failure this inspector family exists to prevent.
 
-        The plaintext is fetched with getOmaSettingPlainTextValue, a GET that needs only
-        DeviceManagementConfiguration.Read.All, which the tool already holds. It is called ONLY for
-        the OMA URIs the inspectors care about, never as a blanket decrypt of every custom setting.
-        If it fails, the row is marked unreadable and reported as such rather than dropped.
+        The plaintext is fetched with getOmaSettingPlainTextValue, called ONLY for the OMA URIs
+        the inspectors care about, never as a blanket decrypt of every custom setting. Microsoft
+        documents DeviceManagementConfiguration.Read.All as sufficient for it
+        (https://learn.microsoft.com/en-us/graph/api/intune-deviceconfig-deviceconfiguration-getomasettingplaintextvalue?view=graph-rest-beta),
+        and the service does not honour that: observed 2026-10-26 against a live tenant holding
+        Read.All, the call returns 403 "Application must have one of the following scopes:
+        DeviceManagementConfiguration.ReadWrite.All". A read-only assessment does not request write,
+        so the row is marked unreadable and reported as such rather than dropped.
     #>
     param($OmaSetting, [string] $ProfileId)
 
@@ -282,6 +286,7 @@ function Get-IntuneOmaSettingValue {
     $secretRef = "$(Get-IntuneField -InputObject $OmaSetting -Name 'secretReferenceValueId' -Default '')"
 
     if ($isEncrypted -and -not [string]::IsNullOrWhiteSpace($secretRef) -and -not [string]::IsNullOrWhiteSpace($ProfileId)) {
+        $errorMark = $Error.Count
         Try {
             $root = Get-IntuneGraphRoot
             $plain = Invoke-MgGraphRequest -Method GET -ErrorAction Stop `
@@ -291,12 +296,16 @@ function Get-IntuneOmaSettingValue {
         }
         Catch {
             $status = Get-IntuneHttpStatus -ErrorRecord $_
-            # A 403 is an app-registration defect and must surface as an error. Anything else leaves
-            # the value unreadable, which is reported rather than silently treated as absent.
-            if ($status -eq 403) { Throw }
+            $detail = if ($status -eq 403) {
+                '[encrypted value not readable: getOmaSettingPlainTextValue requires DeviceManagementConfiguration.ReadWrite.All, which this read-only assessment does not request]'
+            }
+            else {
+                "[encrypted value could not be read: HTTP $status]"
+            }
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             return [PSCustomObject]@{
                 Kind     = 'unreadable'
-                Text     = "[encrypted value could not be read: HTTP $status]"
+                Text     = $detail
                 Xml      = $null
                 Readable = $false
             }

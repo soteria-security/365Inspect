@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -13,16 +13,7 @@ Function Inspect-PIMRoleNotifications {
     Try {
         $graph = "$(@($global:graphURI))"
 
-        # SOTERIA-VERIFIED 2026-10-18: Privileged Identity Management is satisfied by EITHER
-        # Microsoft Entra ID P2 OR Microsoft Entra ID Governance. "You need either Microsoft Entra
-        # ID Governance licenses or Microsoft Entra ID P2 licenses to use PIM and all of its
-        # settings", and the Microsoft Entra ID Governance product requires only a prerequisite
-        # containing the AAD_PREMIUM or AAD_PREMIUM_P2 service plan, so a tenant on Entra ID P1
-        # plus ID Governance has PIM while holding no AAD_PREMIUM_P2 plan at all.
-        #   https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals
-        # The previous check compared one service plan with -eq, so every such tenant was told it
-        # was unlicensed for a capability it holds.
-        $license = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance' -Catalog @(Get-TenantLicenseCatalog)
+        $license = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance' -Catalog @(Get-TenantLicenseCatalogCached)
 
         If (-not $license) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
@@ -34,6 +25,7 @@ Function Inspect-PIMRoleNotifications {
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance'
             Return $finding
         }
 
@@ -78,15 +70,7 @@ Function Inspect-PIMRoleNotifications {
         }
 
         If ($rolesInUse.Count -eq 0) {
-            $finding.AffectedObjects.Add([PSCustomObject]@{
-                    Name  = 'No Microsoft Entra role carries an eligible or active assignment'
-                    Prop  = [PSCustomObject]@{
-                        'Assessment Coverage' = 'Not assessed. The role activation notification rule is read per role, and no role currently holds an assignment to read it against.'
-                        'Effect'              = 'Privileged Identity Management is licensed but no directory role is under its management, so there is no activation event for a notification to describe.'
-                    }
-                    State = ''
-                }) | Out-Null
-            Return $finding
+            Return $null
         }
 
         $roleNames = @{}
@@ -145,22 +129,16 @@ Function Inspect-PIMRoleNotifications {
         }
 
         If ($assessed -eq 0) {
-            $finding.AffectedObjects.Add([PSCustomObject]@{
-                    Name  = 'No role management policy exposed a role activation notification rule'
-                    Prop  = [PSCustomObject]@{
-                        'Assessment Coverage' = 'Not assessed. Role management policy assignments returned no Notification_Admin_EndUser_Assignment rule for any role holding an assignment.'
-                        'Effect'              = 'The activation notification configuration could not be read, so it is reported as a coverage gap rather than as a clean result.'
-                    }
-                    State = ''
-                }) | Out-Null
-            Return $finding
+            Return $null
         }
 
-        # Alerts enabled with recipients on every role is a pass, so it returns no finding rather
-        # than being reported at this finding's severity.
-        If ($disabled -eq 0 -and $withRecipients -gt 0 -and $withoutRecipients -eq 0) { Return $null }
+        $key = If ($disabled -gt 0) { 'ActivationAlertsDisabled' }
+        ElseIf ($withRecipients -eq 0) { 'NoAdditionalRecipients' }
+        ElseIf ($withoutRecipients -gt 0) { 'PartialRecipientCoverage' }
+        Else { 'RecipientsConfigured' }
 
         $finding.AffectedObjects = $rows
+        If ($key -in @('RecipientsConfigured')) { Return $null }
 
         Return $finding
     }

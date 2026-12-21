@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "External Recipient Mailtips Not Enabled",
-  "Description": "By default, Exchange Online does not display a warning on messages being sent to external recipients. The MailTip informs the sender that the message will leave the organization, alerting message creators to the external destination of the message and allowing senders to ensure that the message content, tone, and verbiage is appropriate..",
-  "Remediation": "Mitigation of the finding can be achieved by executing the following PowerShell command: Set-OrganizationConfig -MailTipsExternalRecipientsTipsEnabled $true.",
+  "Description": "By default, Exchange Online does not display a warning on messages being sent to external recipients. The MailTip informs the sender that the message will leave the organization, alerting message creators to the external destination of the message and allowing senders to ensure that the message content, tone, and verbiage is appropriate..\n\nMailTips are disabled on the tenant, so the external recipients MailTip is not presented to senders.",
+  "Remediation": "<p>Mitigation of the finding can be achieved by executing the following PowerShell command: Set-OrganizationConfig -MailTipsExternalRecipientsTipsEnabled $true.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> When composing a message to external recipients, users see a brief MailTip noting the message will leave the organization, a passive cue that helps prevent accidental external disclosure; nothing is blocked.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators enable external-recipient MailTips; it is transparent to roll out and adds a non-blocking awareness banner, with no effect on mail delivery.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "True",

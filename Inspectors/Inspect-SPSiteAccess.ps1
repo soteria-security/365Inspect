@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-SPSiteAccess {
     Try {
@@ -18,6 +18,7 @@ Function Inspect-SPSiteAccess {
         [string]$org = @($global:tenantDomain)
 
         Foreach ($site in $Sites) {
+            $errorMark = $Error.Count
             Try {
                 Connect-PnPOnline -Url $site.Url  -ClientId $client -Thumbprint $cert -Tenant $org
 
@@ -30,7 +31,7 @@ Function Inspect-SPSiteAccess {
                         Prop  = [PSCustomObject]@{
                             User              = $member.Title
                             SiteAdmin         = $member.IsSiteAdmin
-                            UserPrincipalName = $member.Email
+                            UserPrincipalName = if ([string]::IsNullOrWhiteSpace($member.Email)) { 'None' } else { $member.Email }
                             PrincipalType     = $member.PrincipalType
                         }
                         State = ''
@@ -43,8 +44,7 @@ Function Inspect-SPSiteAccess {
             }
             Catch {
                 $exception = $_.Exception
-                If ($exception -like "*(403) Forbidden*") {
-                }
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
         }
 
@@ -52,7 +52,7 @@ Function Inspect-SPSiteAccess {
 
         $finding.AffectedObjects = $sitePermissions
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -67,9 +67,9 @@ Function Inspect-SPSiteAccess {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

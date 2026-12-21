@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Microsoft Identity Protection: Risky Users Found",
-  "Description": "Microsoft Identity Protection platform assists administrators and security professionals in identifying risky user behavior.",
-  "Remediation": "Investigate any returned users. Determine the policies that the organization wishes to apply to mitigate risky user actions. It is recommended to configure Conditional Access Policies instead of risk-based Identity Protection policies for more granular controls and options.",
+  "Description": "Microsoft Identity Protection platform assists administrators and security professionals in identifying risky user behavior.\n\nMicrosoft Identity Protection has flagged one or more users with an active risk state in the tenant. The flagged users have been exported for review.",
+  "Remediation": "<p>Investigate any returned users. Determine the policies that the organization wishes to apply to mitigate risky user actions. It is recommended to configure Conditional Access Policies instead of risk-based Identity Protection policies for more granular controls and options.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users flagged as risky may be challenged, required to reset their password, or blocked depending on the policies applied; users not flagged are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators investigate flagged users and apply Identity Protection or Conditional Access policies to remediate risk; tune policies to balance security against false positives that could challenge legitimate users.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Invoke-MgDismissRiskyUser -UserIds <UserId>",

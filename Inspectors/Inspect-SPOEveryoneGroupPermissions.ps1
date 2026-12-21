@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -30,17 +30,76 @@ Function Inspect-SPOEveryoneGroupPermissions {
 
 		$messages = [System.Collections.Generic.List[Object]]::new()
 
+		$siteTotal = @($sites).Count
+		$siteIndex = 0
+
 		Foreach ($site in $sites) {
+			$siteIndex++
+			Write-Host "Inspect-SPOEveryoneGroupPermissions: [$siteIndex/$siteTotal] $($site.Url)"
+			$errorMark = $Error.Count
 			Try {
 				$WarningPreference = 'SilentlyContinue'
 				Connect-PnPOnline -Url $site.Url -ClientId $clientID -Thumbprint $thumbprint -Tenant $org
 				$WarningPreference = 'Continue'
 
 				# Check whether any open principal has rights on this site
-				$usersWithRights = Get-PnPUser -WithRightsAssigned
-				$everyoneGroups  = $usersWithRights | Where-Object {
+				$openPrincipals = @(Get-PnPUser -WithRightsAssigned | Where-Object {
 					$_.LoginName -eq 'c:0(.s|true' -or
 					$_.LoginName -like '*spo-grid-all-users*'
+				})
+
+				If ($openPrincipals.Count -eq 0) { Continue }
+
+				$everyoneGroups = [System.Collections.Generic.List[Object]]::new()
+				Try {
+					$ctx = Get-PnPContext
+					$web = Get-PnPWeb
+					$ctx.Load($web.RoleAssignments)
+					$ctx.ExecuteQuery()
+
+					Foreach ($ra in $web.RoleAssignments) {
+						$ctx.Load($ra.Member)
+						$ctx.Load($ra.RoleDefinitionBindings)
+					}
+					$ctx.ExecuteQuery()
+
+					$grants = [System.Collections.Generic.List[Object]]::new()
+					$groupUsers = @{}
+					Foreach ($ra in $web.RoleAssignments) {
+						$levels = @($ra.RoleDefinitionBindings | Where-Object { $_.Name -notin 'Limited Access', 'Web-Only Limited Access' } | ForEach-Object Name)
+						If ($levels.Count -eq 0) { Continue }
+
+						$grants.Add([PSCustomObject]@{ Member = $ra.Member; PermissionLevel = $levels -join ", " })
+
+						If (($ra.Member.PrincipalType -eq 'SharePointGroup') -and -NOT $groupUsers.ContainsKey($ra.Member.Id)) {
+							$users = $web.SiteGroups.GetById($ra.Member.Id).Users
+							$ctx.Load($users)
+							$groupUsers[$ra.Member.Id] = $users
+						}
+					}
+					If ($groupUsers.Count -gt 0) { $ctx.ExecuteQuery() }
+
+					Foreach ($grant in $grants) {
+						If ($grant.Member.LoginName -eq 'c:0(.s|true' -or
+							$grant.Member.LoginName -like '*spo-grid-all-users*') {
+							$everyoneGroups.Add([PSCustomObject]@{ Title = $grant.Member.Title; GrantedThrough = 'Direct'; PermissionLevel = $grant.PermissionLevel })
+						}
+						ElseIf (($grant.Member.PrincipalType -eq 'SharePointGroup') -and $groupUsers.ContainsKey($grant.Member.Id)) {
+							Foreach ($member in $groupUsers[$grant.Member.Id]) {
+								If ($member.LoginName -eq 'c:0(.s|true' -or
+									$member.LoginName -like '*spo-grid-all-users*') {
+									$everyoneGroups.Add([PSCustomObject]@{ Title = $member.Title; GrantedThrough = $grant.Member.Title; PermissionLevel = $grant.PermissionLevel })
+								}
+							}
+						}
+					}
+				}
+				Catch {
+					$everyoneGroups.Clear()
+					Foreach ($principal in $openPrincipals) {
+						$everyoneGroups.Add([PSCustomObject]@{ Title = $principal.Title; GrantedThrough = 'Unknown'; PermissionLevel = 'Unknown' })
+					}
+					While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
 				}
 
 				If ($everyoneGroups.Count -eq 0) { Continue }
@@ -56,36 +115,6 @@ Function Inspect-SPOEveryoneGroupPermissions {
 
 				If ($inheritingLibs.Count -eq 0) { Continue }
 
-				# Resolve the permission level(s) the open principal holds on the site web
-				$permLevel = "Unknown"
-				Try {
-					$ctx = Get-PnPContext
-					$web = Get-PnPWeb
-					$ctx.Load($web.RoleAssignments)
-					$ctx.ExecuteQuery()
-
-					$permLevels = [System.Collections.Generic.List[string]]::new()
-					Foreach ($ra in $web.RoleAssignments) {
-						$ctx.Load($ra.Member)
-						$ctx.Load($ra.RoleDefinitionBindings)
-						$ctx.ExecuteQuery()
-
-						If ($ra.Member.LoginName -eq 'c:0(.s|true' -or
-							$ra.Member.LoginName -like '*spo-grid-all-users*') {
-							Foreach ($rdb in $ra.RoleDefinitionBindings) {
-								# Skip the implicit Limited Access role that SharePoint adds automatically
-								If ($rdb.Name -ne 'Limited Access') {
-									$permLevels.Add($rdb.Name)
-								}
-							}
-						}
-					}
-					If ($permLevels.Count -gt 0) { $permLevel = $permLevels -join ", " }
-				}
-				Catch {
-					# Permission level resolution failed; site is still reported
-				}
-
 				$libNames = ($inheritingLibs | Select-Object -ExpandProperty Title) -join "; "
 
 				Foreach ($group in $everyoneGroups) {
@@ -94,7 +123,8 @@ Function Inspect-SPOEveryoneGroupPermissions {
 						Prop  = [PSCustomObject]@{
 							Url                 = $site.Url
 							EveryoneGroup       = $group.Title
-							PermissionLevel     = $permLevel
+							GrantedThrough      = $group.GrantedThrough
+							PermissionLevel     = $group.PermissionLevel
 							InheritingLibraries = $libNames
 						}
 						State = ''
@@ -110,13 +140,14 @@ Function Inspect-SPOEveryoneGroupPermissions {
 				Else {
 					Write-Warning "Error processing $($site.Url): $($ex.Message)"
 				}
+				While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
 				Continue
 			}
 		}
 
 		$finding.AffectedObjects = $messages
 
-		If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+		If (@($finding.AffectedObjects).Count -gt 0) {
 			Return $finding
 		}
 	}
@@ -132,8 +163,8 @@ Function Inspect-SPOEveryoneGroupPermissions {
 		$scriptname        = $_.InvocationInfo.ScriptName
 		Write-ErrorLog -message $message -exception $exception -scriptname $scriptname `
 			-failinglinenumber $failinglinenumber -failingline $failingline `
-			-pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
-		Return $null
+			-pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+		Throw
 	}
 }
 

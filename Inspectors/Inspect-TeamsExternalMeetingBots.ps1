@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -45,19 +45,13 @@ Function Inspect-TeamsExternalMeetingBots {
             $finding.AffectedObjects = $disabled
         }
         ElseIf (-NOT $propertyPresent) {
-            $finding.AffectedObjects = @([PSCustomObject]@{
-                    Name  = "External meeting bot handling could not be evaluated"
-                    Prop  = [PSCustomObject]@{
-                        'Detail' = 'The ExternalBotAccessMode setting was not present on the evaluated Teams meeting policies. The feature may not yet be rolled out to this tenant, or the MicrosoftTeams module in use predates the setting. Verify external bot handling manually.'
-                    }
-                    State = ''
-                })
+            Return $null
         }
         ElseIf ($unknown.Count -gt 0) {
-            $finding.AffectedObjects = $unknown
+            Return $null
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -72,9 +66,9 @@ Function Inspect-TeamsExternalMeetingBots {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

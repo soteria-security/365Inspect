@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -15,7 +15,7 @@ $licenseError = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-Lic
 
 Function Inspect-DeviceTpmPosture {
     Try {
-        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Microsoft Intune Plan 1 is not licensed in this tenant'
                     Prop  = [PSCustomObject]@{
@@ -24,6 +24,7 @@ Function Inspect-DeviceTpmPosture {
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
             Return $finding
         }
 
@@ -67,12 +68,14 @@ Function Inspect-DeviceTpmPosture {
         $unreadable = 0
         foreach ($device in $sample) {
             $hardware = $null
+            $errorMark = $Error.Count
             Try {
                 $detail = Invoke-TpmGraph -Uri "https://$graph/beta/deviceManagement/managedDevices/$($device.id)?`$select=id,hardwareInformation"
                 $hardware = $detail.hardwareInformation
             }
             Catch {
                 $unreadable++
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 continue
             }
 
@@ -133,6 +136,7 @@ Function Inspect-DeviceTpmPosture {
         }
 
         $secureScoreRows = @()
+        $errorMark2 = $Error.Count
         Try {
             $profiles = [System.Collections.Generic.List[Object]]::new()
             $scoreQuery = Invoke-TpmGraph -Uri "https://$graph/beta/security/secureScoreControlProfiles?`$top=200"
@@ -155,6 +159,7 @@ Function Inspect-DeviceTpmPosture {
                     }
                     State = ''
                 }) | Out-Null
+            While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
         }
 
         foreach ($control in $secureScoreRows) {
@@ -186,6 +191,7 @@ Function Inspect-DeviceTpmPosture {
                     Prop  = [PSCustomObject]@{ 'Detail' = "$($_.Exception.Message)" }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

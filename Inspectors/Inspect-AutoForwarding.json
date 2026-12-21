@@ -8,10 +8,10 @@
     "LastModifiedDate": "2026.20.07"
   },
   "FindingName": "No Transport Rules to Block Exchange Auto-Forwarding",
-  "Description": "Exchange Online Transport Rules can be used to block email auto forwarding. Cyber adversaries often configure compromised Office 365 accounts to forward emails to external persons. It is therefore advisable to configure an Exchange transport rule that blocks auto-forwarded emails.",
-  "Remediation": "Navigate to the Mail Flow > Rules screen in the Exchange Admin Center. Review the disabled auto-forward blocking rules listed in this finding and enable them, or replace them with an active rule that blocks auto-forwarded messages.",
+  "Description": "Exchange Online Transport Rules can be used to block email auto forwarding. Cyber adversaries often configure compromised Office 365 accounts to forward emails to external persons. It is therefore advisable to configure an Exchange transport rule that blocks auto-forwarded emails.\n\nNo Exchange Online Transport Rule is in place to block email auto forwarding.",
+  "Remediation": "<p>Navigate to the Mail Flow &gt; Rules screen in the Exchange Admin Center. Add a rule that applies when the message is auto-forwarded and takes the action of blocking the message. An article in the References section also describes this process. There are additional steps below that detail how to stop email forwarding.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Mail that users automatically forward to external addresses (through inbox rules, client rules, or mailbox forwarding) stops being delivered to the external destination, so affected users may report that expected messages are no longer arriving in personal or third-party mailboxes.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A new Exchange transport rule or a tightened outbound anti-spam policy blocks external auto-forwarding; blocked messages appear in message trace with the matching rule, and administrators handle exception requests and maintain an allow-list for sanctioned business forwarding.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Configured Transport Rule",
   "ReturnedValue": "",
   "PowerShellRemediation": "ExchangeOnlineManagement - New-TransportRule -Name 'Block Auto-Forwarding to External' -FromScope InOrganization -SentToScope NotInOrganization -MessageTypeMatches AutoForward -RejectMessageReasonText 'External auto-forwarding is not permitted'\nExchangeOnlineManagement - Set-RemoteDomain -Identity Default -AutoForwardEnabled $false",

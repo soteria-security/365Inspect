@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -11,11 +11,6 @@ $licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-Lice
 
 Function Inspect-IntuneMDMAuthority {
     Try {
-        # Back-ported from 365Inspect-Enterprise 2026-10-20. The authority is read once per run and
-        # cached on a global because several Intune inspectors want it and it never changes mid-run.
-        # Memoised once per run, not once per session. The stamp carries tenantDomain and the
-        # per-run SoteriaRunId, as docs/inspector-contract.md requires of any $global: tenant state;
-        # a bare $global: here would answer the next tenant's run with this tenant's authority.
         $mdmStamp = "$($global:tenantDomain)|$($global:SoteriaRunId)|intune-mdm-authority-v1"
         If ($null -eq $global:IntuneMdmAuthority -or "$($global:IntuneMdmAuthority.Stamp)" -ne $mdmStamp) {
             $authority = ''
@@ -41,7 +36,7 @@ Function Inspect-IntuneMDMAuthority {
         # entitlement has no device management to misdirect, so the authority value is not a
         # finding there. Resolved before the service-plan read, which is only needed to name the
         # plans in the report.
-        $intuneLicensed = Test-LicenseRequirement -Requirement "$($finding.LicenseRequirement)" -Catalog @(Get-TenantLicenseCatalog)
+        $intuneLicensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         If (-not $intuneLicensed) {
             Return $null
@@ -70,6 +65,14 @@ Function Inspect-IntuneMDMAuthority {
                 State = ''
             })
 
+        $discriminator = Switch ($mdmAuthority) {
+            'unknown' { 'AuthorityUnset' }
+            'undetermined' { 'AuthorityUndetermined' }
+            default { 'AuthorityNotIntune' }
+        }
+
+        If ($discriminator -in @('AuthorityUndetermined')) { Return $null }
+
         If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
@@ -85,7 +88,7 @@ Function Inspect-IntuneMDMAuthority {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
-        Return $null
+        Throw
     }
 }
 

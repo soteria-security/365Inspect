@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -64,8 +64,16 @@ Function Inspect-BasicAuthConfig {
             }
         }
 
+        If ($methods.Count -eq $authMethods.Count) {
+            $discriminator = 'AllProtocols'
+        }
+        Else {
+            $discriminator = 'SomeProtocols'
+        }
+
         If ($methods.Count -gt 0) {
             $finding.AffectedObjects = $methods
+            If ($discriminator -in @('SomeProtocols')) { Return $null }
         }
 
         If (@($finding.AffectedObjects).Count -gt 0) {
@@ -85,7 +93,7 @@ Function Inspect-BasicAuthConfig {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -1,9 +1,37 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+Function Resolve-RetentionLocationValue {
+    Param($Location)
+
+    Foreach ($entry in @($Location)) {
+        If ($null -eq $entry) { Continue }
+
+        If ($entry -is [string]) {
+            If (-not [string]::IsNullOrWhiteSpace($entry)) { $entry }
+            Continue
+        }
+
+        $value = $null
+        Foreach ($prop in 'Name', 'DisplayName', 'Url', 'Identity') {
+            If ($null -ne $entry.PSObject.Properties[$prop]) {
+                $candidate = "$($entry.$prop)"
+                If (-not [string]::IsNullOrWhiteSpace($candidate)) { $value = $candidate; Break }
+            }
+        }
+
+        If ($null -eq $value) {
+            $fallback = "$entry"
+            If ($fallback -notmatch '^\s*@?\{') { $value = $fallback }
+        }
+
+        If (-not [string]::IsNullOrWhiteSpace($value)) { $value }
+    }
+}
 
 Function Inspect-SPOSiteRetentionPolicies {
     Try {
@@ -27,8 +55,8 @@ Function Inspect-SPOSiteRetentionPolicies {
         $hasOrgWidePolicy = $false
 
         foreach ($policy in $retentionPolicies) {
-            $spLocations = @($policy.SharePointLocation)
-            $spExclusions = @($policy.SharePointLocationException)
+            $spLocations = @(Resolve-RetentionLocationValue -Location $policy.SharePointLocation)
+            $spExclusions = @(Resolve-RetentionLocationValue -Location $policy.SharePointLocationException)
 
             if ($spLocations.Count -eq 0) {
                 continue
@@ -75,7 +103,7 @@ Function Inspect-SPOSiteRetentionPolicies {
 
         $finding.AffectedObjects = $uncoveredSites
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -90,9 +118,9 @@ Function Inspect-SPOSiteRetentionPolicies {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -1,21 +1,37 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-IntuneDeviceConfigs {
     Try {
-        $Licenses = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-
-        $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $results = [System.Collections.ArrayList]::new()
 
-        If ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365"))) {
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Intune Device Configuration Policies'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Intune Plan 1'
+                        'Recommendation'  = 'Acquire Microsoft Intune Plan 1 (standalone or via Microsoft 365 E3/E5 or EMS) to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
+            Return $finding
+        }
+
+        If ($licensed) {
             $policies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/deviceManagement/deviceConfigurations").Value
 
             If (($policies | Measure-Object).count -ne 0) {
@@ -78,24 +94,33 @@ Function Inspect-IntuneDeviceConfigs {
 
                     $invalidChars = [System.IO.Path]::GetInvalidFileNameChars()
 
-                    # Replace each invalid character with underscore
-                    $safeName = $policy.DisplayName
+                    $safeName = [string]$policy.DisplayName
                     foreach ($char in $invalidChars) {
                         $safeName = $safeName -replace [regex]::Escape($char), '_'
                     }
+                    $safeName = $safeName.Trim().TrimEnd('.', ' ')
+                    If ([string]::IsNullOrWhiteSpace($safeName)) { $safeName = [string]$policy.id }
+                    If ($safeName.Length -gt 80) { $safeName = $safeName.Substring(0, 80).TrimEnd('.', ' ') }
 
-                    $result | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $path "$($safeName)_Device-Configuration-Policy_Overview.json")
-                    $policy | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $path "$($safeName)_Device-Configuration-Policy.json")
+                    $exportMark = $Error.Count
+                    Try {
+                        $result | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $path "$($safeName)_Device-Configuration-Policy_Overview.json") -ErrorAction Stop
+                        $policy | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $path "$($safeName)_Device-Configuration-Policy.json") -ErrorAction Stop
+                    }
+                    Catch {
+                        Write-Warning "Inspect-IntuneDeviceConfigs: could not write the artefact for policy '$($policy.displayName)' - $($_.Exception.Message). The finding is unaffected."
+                        While ($Error.Count -gt $exportMark) { $Error.RemoveAt(0) }
+                    }
                 }
 
-                $finding.AffectedObjects.AddRange([object[]]@($results)) | Out-Null
+                Return $null
             }
             Else {
                 $finding.AffectedObjects.Add("No Device Configuration Policies Found") | Out-Null
             }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -110,9 +135,9 @@ Function Inspect-IntuneDeviceConfigs {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

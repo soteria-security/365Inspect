@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -18,12 +18,13 @@ Function Inspect-CloudPKIValidityPeriods {
                     Name  = "Licensing - $($finding.FindingName)"
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
                         'GraphResponse'   = (Get-CloudPkiValueOrDefault -Value $pki.Detail)
                         'Recommendation'  = 'Acquire Microsoft Intune Suite or the standalone Microsoft Cloud PKI add-on, then re-run this inspector.'
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
             Return $finding
         }
 
@@ -46,8 +47,10 @@ Function Inspect-CloudPKIValidityPeriods {
 
             $childEnd = $null
             $parentEnd = $null
+            $errorMark = $Error.Count
             If ($null -ne $authority.validityEndDateTime) { Try { $childEnd = [datetime]$authority.validityEndDateTime } Catch { $childEnd = $null } }
             If ($null -ne $parent.validityEndDateTime) { Try { $parentEnd = [datetime]$parent.validityEndDateTime } Catch { $parentEnd = $null } }
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             If ($null -eq $childEnd -or $null -eq $parentEnd) { Continue }
             If ($childEnd -le $parentEnd) { Continue }
 
@@ -80,7 +83,9 @@ Function Inspect-CloudPKIValidityPeriods {
             If ($null -eq $leafDays) { Continue }
 
             $authorityEnd = $null
+            $errorMark2 = $Error.Count
             If ($null -ne $link.Authority.validityEndDateTime) { Try { $authorityEnd = [datetime]$link.Authority.validityEndDateTime } Catch { $authorityEnd = $null } }
+            While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
             $authorityRemainingDays = $null
             If ($null -ne $authorityEnd) { $authorityRemainingDays = [int]([Math]::Round(($authorityEnd.ToUniversalTime() - $now).TotalDays)) }
 

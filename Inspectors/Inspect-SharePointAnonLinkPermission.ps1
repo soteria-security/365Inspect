@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
-$WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+# Import error log function
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -16,11 +16,21 @@ Function Inspect-SharePointAnonLinkPermission {
 
             # Compliant when both file and folder anonymous links are limited to view only.
             If (($fileLink -ne 'View') -or ($folderLink -ne 'View')) {
-                $finding.AffectedObjects = "Anonymous (Anyone) link permissions are not limited to view only - FileAnonymousLinkType: $($fileLink), FolderAnonymousLinkType: $($folderLink)"
+                $finding.AffectedObjects.Add([PSCustomObject]@{
+                        Name  = 'Anonymous (Anyone) Link Permissions'
+                        Prop  = [PSCustomObject]@{
+                            'SharingCapability'       = $tenant.SharingCapability
+                            'FileAnonymousLinkType'   = if ([string]::IsNullOrWhiteSpace($fileLink)) { 'Not Set' } else { $fileLink }
+                            'FolderAnonymousLinkType' = if ([string]::IsNullOrWhiteSpace($folderLink)) { 'Not Set' } else { $folderLink }
+                            'ExpectedValue'           = 'View'
+                        }
+                        State = ''
+                    })
+
             }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -35,10 +45,10 @@ Function Inspect-SharePointAnonLinkPermission {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 
-return Inspect-SharePointAnonLinkPermission
+Return Inspect-SharePointAnonLinkPermission

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -18,12 +18,13 @@ Function Inspect-CloudPKIKeyPlatform {
                     Name  = "Licensing - $($finding.FindingName)"
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
                         'GraphResponse'   = (Get-CloudPkiValueOrDefault -Value $pki.Detail)
                         'Recommendation'  = 'Acquire Microsoft Intune Suite or the standalone Microsoft Cloud PKI add-on, then re-run this inspector.'
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
             Return $finding
         }
 
@@ -37,6 +38,7 @@ Function Inspect-CloudPKIKeyPlatform {
 
         $softwareBacked = [System.Collections.Generic.List[object]]::new()
         $unknownPlatform = [System.Collections.Generic.List[object]]::new()
+        $cbaTrustedSoftware = $false
 
         ForEach ($authority in $pki.Authorities) {
             $platform = "$($authority.keyPlatform)"
@@ -68,6 +70,7 @@ Function Inspect-CloudPKIKeyPlatform {
 
             If ($platform -match '(?i)^software$') {
                 $softwareBacked.Add($row) | Out-Null
+                If ($isCbaTrusted) { $cbaTrustedSoftware = $true }
             }
             Else {
                 $unknownPlatform.Add($row) | Out-Null

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -20,7 +20,7 @@ $intuneHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Intune-Help
 
 Function Inspect-WindowsRecallGovernance {
     Try {
-        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Microsoft Intune Plan 1 is not licensed in this tenant'
                     Prop  = [PSCustomObject]@{
@@ -29,6 +29,7 @@ Function Inspect-WindowsRecallGovernance {
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
             Return $finding
         }
 
@@ -136,6 +137,7 @@ Function Inspect-WindowsRecallGovernance {
         If ($null -eq $key) { Return $null }
 
         $finding.AffectedObjects = $rows
+        If ($key -in @('RecallEnabledWithDlpProvider')) { Return $null }
 
         Return $finding
     }
@@ -146,6 +148,7 @@ Function Inspect-WindowsRecallGovernance {
                     Prop  = [PSCustomObject]@{ 'Detail' = "$($_.Exception.Message)" }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

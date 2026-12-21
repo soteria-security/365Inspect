@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -29,7 +29,7 @@ Function Inspect-SecureDefaults {
 
             $tenantCreationDate = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization?`$select=createdDateTime").Value.CreatedDateTime
 
-            $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy" -ErrorAction Stop).IsEnabled
+            $secureDefaultEnabled = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy" -ErrorAction Stop).IsEnabled
 
             $disabled = "Secure Defaults Not Enabled on this Tenant."
 
@@ -43,17 +43,24 @@ Function Inspect-SecureDefaults {
                 State = ''
             }
 
-            If (([datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) -and ($secureDefault.IsEnabled -eq $false)) {
-                $result.Prop.SecureDefaultEnabled = $olderThan
-            }
-            elseif ((-NOT [datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) -and $secureDefault.IsEnabled -eq $false) {
-                $result.Prop.SecureDefaultEnabled = $disabled
-            }
+            If ($secureDefaultEnabled -eq $true) {
+                $result.Prop.SecureDefaultEnabled = "Secure Defaults Enabled on this Tenant."
 
-            $finding.AffectedObjects = $result
+                Return $null
+            }
+            Else {
+                If ([datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) {
+                    $result.Prop.SecureDefaultEnabled = $olderThan
+                }
+                Else {
+                    $result.Prop.SecureDefaultEnabled = $disabled
+                }
+
+                $finding.AffectedObjects = $result
+            }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -68,9 +75,9 @@ Function Inspect-SecureDefaults {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

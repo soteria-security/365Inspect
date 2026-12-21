@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -13,17 +13,18 @@ $licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-Lice
 
 Function Inspect-PurviewDLPCopilotLocation {
     Try {
-        $catalog = @(Get-TenantLicenseCatalog)
+        $catalog = @(Get-TenantLicenseCatalogCached)
 
-        If (-not (Test-LicenseRequirement -Requirement "$($finding.LicenseRequirement)" -Catalog $catalog)) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft 365 Copilot' -Catalog $catalog)) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Microsoft 365 Copilot or Copilot Chat is not licensed in this tenant'
                     Prop  = [PSCustomObject]@{
-                        'Required' = "$($finding.LicenseRequirement)"
+                        'Required' = 'Microsoft 365 Copilot'
                         'Effect'   = 'The Microsoft 365 Copilot data loss prevention location cannot be configured without a Copilot seat, so no assessment was performed.'
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft 365 Copilot'
             Return $finding
         }
 
@@ -55,6 +56,7 @@ Function Inspect-PurviewDLPCopilotLocation {
 
         Function Get-CopilotLocationScope {
             Param($Policy)
+            $errorMark = $Error.Count
             Try {
                 $parsed = "$($Policy.Locations)" | ConvertFrom-Json
                 foreach ($entry in @($parsed)) {
@@ -63,7 +65,9 @@ Function Inspect-PurviewDLPCopilotLocation {
                     Return $(if ($inclusions.Count -gt 0) { $inclusions -join ', ' } else { 'No inclusions reported' })
                 }
             }
-            Catch { }
+            Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+            }
             Return 'Scope could not be parsed'
         }
 
@@ -144,6 +148,7 @@ Function Inspect-PurviewDLPCopilotLocation {
                     Prop  = [PSCustomObject]@{ 'Detail' = "$($_.Exception.Message)" }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft 365 Copilot'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

@@ -1,24 +1,38 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAPolicies_signinrisk {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-19: Microsoft Entra ID Protection requires Entra ID P2.
+        # "Using this feature requires Microsoft Entra ID P2 licenses", and the capability table
+        # lists Risk policies, "Users at risk detected alerts", "Weekly digest", and "Microsoft
+        # Graph | All risk reports" as No for Free and No for P1, Yes only for P2 / Entra Suite.
+        #   https://learn.microsoft.com/en-us/entra/id-protection/overview-identity-protection
+        # Routed through the shared resolver rather than comparing one service plan with -eq, so the
+        # satisfying set stays in one place and the catalog is read once per run.
+        # The previous condition matched AAD_PREMIUM, so a P1-only tenant was evaluated against
+        # risk-based Conditional Access, which the table above shows it cannot configure at all.
+        # It now gates on the requirement this inspector already declared in its corpus entry.
+        $tenantLicensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $disabledPolicies = 0
         $reportOnlyPolicies = 0
         $noAction = 0
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If ($tenantLicensed) {
             $results = [System.Collections.Generic.List[Object]]::new()
 
-            $secureDefault = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy").Value)
+            $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
 
-            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value
+            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value
 
             If ($secureDefault.IsEnabled -eq $true) {
                 $secDef = [PSCustomObject]@{
@@ -29,6 +43,7 @@ Function Inspect-CAPolicies_signinrisk {
                 }
 
                 $results.Add($secDef)
+
             }
             ElseIf (($secureDefault.IsEnabled -eq $false) -and (($conditionalAccess | Measure-Object).count -eq 0)) {
                 $secDef = [PSCustomObject]@{
@@ -40,14 +55,17 @@ Function Inspect-CAPolicies_signinrisk {
                 }
 
                 $results.Add($secDef)
+
             }
             else {
                 $policies = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value | Where-Object { ($null -ne $_.conditions.signinRiskLevels) -and (($_.conditions.signinRiskLevels -eq 'high') -or ($_.conditions.signinRiskLevels -eq 'medium')) })
 
-                If (($policies | Measure-Object).Count -gt 0) {
+                $totalCount = ($policies | Measure-Object).Count
+
+                If ($totalCount -gt 0) {
                     $results = [System.Collections.Generic.List[Object]]::new()
 
-                    Foreach ($policy in $conditionalAccess) {
+                    Foreach ($policy in $policies) {
 
                         $result = [PSCustomObject]@{
                             Name  = $policy.DisplayName
@@ -59,50 +77,70 @@ Function Inspect-CAPolicies_signinrisk {
                             State = ''
                         }
 
-                        # Enabled Policies
-                        If (($result.signinRisk -eq 'high') -and ($result.GrantConditions -ne 'block') -and ($result.State -eq 'enabled')) {
+                        # Enabled policies that take no blocking action on risky sign-ins
+                        If (($result.Prop.SigninRisk -eq 'high') -and ($result.Prop.GrantConditions -ne 'block') -and ($result.Prop.State -eq 'enabled')) {
                             $results.Add($result)
                             $noAction += 1
                         }
-                        If (($result.signinRisk -eq 'medium') -and ($result.GrantConditions -ne 'block') -and ($result.State -eq 'enabled')) {
+                        If (($result.Prop.SigninRisk -eq 'medium') -and ($result.Prop.GrantConditions -ne 'block') -and ($result.Prop.State -eq 'enabled')) {
                             $results.Add($result)
                             $noAction += 1
                         }
 
                         # Disabled Policies
-                        If (($result.signinRisk -eq 'high') -and ($result.GrantConditions -eq 'block') -and ($result.State -eq 'disabled')) {
+                        If (($result.Prop.SigninRisk -eq 'high') -and ($result.Prop.State -eq 'disabled')) {
                             $results.Add($result)
                             $disabledPolicies += 1
                         }
-                        If (($result.signinRisk -eq 'medium') -and ($result.GrantConditions -ne 'block') -and ($result.State -eq 'disabled')) {
+                        If (($result.Prop.SigninRisk -eq 'medium') -and ($result.Prop.State -eq 'disabled')) {
                             $results.Add($result)
                             $disabledPolicies += 1
                         }
 
                         # Report Only Policies
-                        If (($result.signinRisk -eq 'high') -and ($result.GrantConditions -eq 'block') -and ($result.State -eq 'enabledForReportingButNotEnforced')) {
+                        If (($result.Prop.SigninRisk -eq 'high') -and ($result.Prop.State -eq 'enabledForReportingButNotEnforced')) {
                             $results.Add($result)
                             $reportOnlyPolicies += 1
                         }
-                        If (($result.signinRisk -eq 'medium') -and ($result.GrantConditions -ne 'block') -and ($result.State -eq 'enabledForReportingButNotEnforced')) {
+                        If (($result.Prop.SigninRisk -eq 'medium') -and ($result.Prop.State -eq 'enabledForReportingButNotEnforced')) {
                             $results.Add($result)
                             $reportOnlyPolicies += 1
                         }
                     }
 
                 }
+                Else {
+                    # No Conditional Access policy targets sign-in risk at all.
+                    $results.Add([PSCustomObject]@{
+                            Name  = "No Conditional Access policies target sign-in risk"
+                            Prop  = [PSCustomObject]@{
+                                'Sign-in Risk Policies Count' = $totalCount
+                            }
+                            State = ''
+                        })
+                }
             }
         }
         Else {
-            # Dead code in the original: the not-licensed branch set Description/RiskRating, but
-            # $results is only initialized inside the licensed block, so AffectedObjects stays $null
-            # here and the finding never surfaces. Assignments removed; behavior (returns $null) is
-            # unchanged. See migration report.
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - No Conditional Access Policies Block Risky Sign-in'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P2'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID P2 to enable risk-based Conditional Access.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P2'
+            Return $finding
         }
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -117,9 +155,9 @@ Function Inspect-CAPolicies_signinrisk {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

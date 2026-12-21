@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Similar User Safety Tips Disabled",
-  "Description": "Microsoft Defender for Office 365 Anti-Phishing policies allow organizations to enable safety tips that alert mail recipients to potential user impersonation attempts. This option is only valid when Impersonation Protection is enabled in the policy.",
-  "Remediation": "Navigate to Security Center > Email & Collaboration > Policies & Rules > Threat policies > Anti-phishing and select the individual policies returned in this finding. Scroll down and select Edit actions, check the box next to Show user impersonation safety tip, click Save. Repeat the process for all returned policies.",
+  "Description": "Microsoft Defender for Office 365 Anti-Phishing policies allow organizations to enable safety tips that alert mail recipients to potential user impersonation attempts. This option is only valid when Impersonation Protection is enabled in the policy.\n\nOne or more anti-phishing policies in the tenant have the similar-user safety tip disabled while impersonation protection is enabled. The affected policies have been exported for review.",
+  "Remediation": "<p>Navigate to Security Center &gt; Email &amp; Collaboration &gt; Policies &amp; Rules &gt; Threat policies &gt; Anti-phishing and select the individual policies returned in this finding. Scroll down and select Edit actions, check the box next to Show user impersonation safety tip, click Save. Repeat the process for all returned policies.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users see a safety tip on messages that appear to impersonate a known internal user, helping them recognize impersonation attempts; the tip is informational and blocks nothing.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators enable the user-impersonation safety tip in the anti-phishing policy; it is transparent to roll out and adds a non-blocking warning to suspected user-impersonation mail.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "True",

@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "No Custom DLP Policies Found",
-  "Description": "Organizations have sensitive information under their control such as financial data, proprietary data, credit card numbers, health records, or social security numbers. To help protect this sensitive data and reduce risk, they need a way to prevent their users from inappropriately sharing it with people who should not have it. Default configurations may not meet the business needs, or compliance requirements of the organization. Custom policies can be configured to address any gaps that default settings do not remediate.",
-  "Remediation": "Determine if a custom DLP policy is beneficial for the Tenant, identify any gaps between desired end state and default policy configurations, and implement any new policies as needed.",
+  "Description": "Organizations have sensitive information under their control such as financial data, proprietary data, credit card numbers, health records, or social security numbers. To help protect this sensitive data and reduce risk, they need a way to prevent their users from inappropriately sharing it with people who should not have it. Default configurations may not meet the business needs, or compliance requirements of the organization. Custom policies can be configured to address any gaps that default settings do not remediate.\n\nNo custom DLP policies are configured in the tenant.",
+  "Remediation": "<p>Determine if a custom DLP policy is beneficial for the Tenant, identify any gaps between desired end state and default policy configurations, and implement any new policies as needed.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> If new DLP policies are enabled, users begin to see policy tips, justification prompts, or blocked actions when handling content that matches (such as financial or health data); without matching content there is no change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators assess gaps and implement custom DLP policies as needed; pilot in test mode first to validate detection before enforcing, limiting false-positive blocks and user friction.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "New-DlpCompliancePolicy -Name '<PolicyName>' -ExchangeLocation All -SharePointLocation All -OneDriveLocation All",

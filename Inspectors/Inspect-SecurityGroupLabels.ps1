@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -11,7 +11,7 @@ $errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-Error
 
 Function Inspect-SecurityGroupLabels {
     Try {
-        If (-not (Test-LicenseRequirement -Requirement "$($finding.LicenseRequirement)" -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Sensitivity labels on cloud security groups require Microsoft Entra ID P1'
                     Prop  = [PSCustomObject]@{
@@ -20,6 +20,7 @@ Function Inspect-SecurityGroupLabels {
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -37,6 +38,7 @@ Function Inspect-SecurityGroupLabels {
 
         $mipLabelsEnabled = $null
         $securitySettingPresent = $false
+        $errorMark = $Error.Count
         Try {
             $settings = @(Get-LabelGroupCollection -Uri "https://$($global:graphURI)/v1.0/groupSettings")
             $securitySetting = @($settings | Where-Object { "$($_.displayName)" -eq 'Group.Security' })[0]
@@ -48,10 +50,11 @@ Function Inspect-SecurityGroupLabels {
         }
         Catch {
             $securitySettingPresent = $false
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $select = 'id,displayName,securityEnabled,mailEnabled,groupTypes,onPremisesSyncEnabled,assignedLabels,membershipRule,visibility'
-        $groups = @(Get-LabelGroupCollection -Uri "https://$($global:graphURI)/v1.0/groups?`$select=$select&`$top=999")
+        $groups = @(Get-LabelGroupCollection -Uri "https://$($global:graphURI)/v1.0/groups?`$select=$select&`$top=100")
 
         $cloudSecurityGroups = @($groups | Where-Object {
                 $types = @($_.groupTypes)
@@ -75,6 +78,7 @@ Function Inspect-SecurityGroupLabels {
                 })
 
             $guests = @()
+            $errorMark2 = $Error.Count
             Try {
                 $members = @(Get-LabelGroupCollection -Uri "https://$($global:graphURI)/v1.0/groups/$($group.id)/members/microsoft.graph.user?`$select=id,userPrincipalName,userType&`$top=999")
                 $guests = @($members | Where-Object { "$($_.userType)" -eq 'Guest' })
@@ -88,6 +92,7 @@ Function Inspect-SecurityGroupLabels {
                         }
                         State = ''
                     }) | Out-Null
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                 continue
             }
 
@@ -113,9 +118,6 @@ Function Inspect-SecurityGroupLabels {
 
         If ($rows.Count -eq 0) { Return $null }
 
-        elseif ($mipLabelsEnabled -ne $true) { 'LabeledGroupsUnenforced' }
-        else { 'LabeledGroupsFound' }
-
         $finding.AffectedObjects = $rows
 
         Return $finding
@@ -127,6 +129,7 @@ Function Inspect-SecurityGroupLabels {
                     Prop  = [PSCustomObject]@{ 'Detail' = "$($_.Exception.Message)" }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

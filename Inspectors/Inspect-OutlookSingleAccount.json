@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Outlook Mobile Single Account Configuration Not Enabled",
-  "Description": "The OutlookMobileSingleAccountEnabled parameter specifies whether Outlook for iOS or Android allows multiple accounts to sign into the managed mobile application. With this setting disabled, it is possible for data to 'leak' between accounts configured to use the same application.",
-  "Remediation": "It is recommended to discuss any changes to this configuration and determine if it is appropriate in the current state for the organization.",
+  "Description": "The OutlookMobileSingleAccountEnabled parameter specifies whether Outlook for iOS or Android allows multiple accounts to sign into the managed mobile application. With this setting disabled, it is possible for data to 'leak' between accounts configured to use the same application.\n\nOutlookMobileSingleAccountEnabled is not enabled in the tenant organization configuration.",
+  "Remediation": "<p>It is recommended to discuss any changes to this configuration and determine if it is appropriate in the current state for the organization.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Depending on the configuration chosen, Outlook for iOS and Android either restricts users to a single work account or permits multiple accounts; enforcing single-account prevents adding personal accounts to the managed app.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set OutlookMobileSingleAccountEnabled to match policy; enforcing single-account stops users from adding personal accounts alongside the managed account, while the default permits multiple accounts.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "Not Applicable",

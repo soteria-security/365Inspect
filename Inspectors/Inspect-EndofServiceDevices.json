@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "End of Service Devices Found in Corporate Managed Devices",
-  "Description": "End of service devices pose a risk to the organization as they no longer receive system or software security updates that protect against exploitation.",
-  "Remediation": "Review any devices returned to ensure they are expected. When possible, these devices should be replaced with devices where the operating system is still in a support window. Instances where a device cannot be replaced, consider isolating the device from the internet and any systems that do not need to communicate to the device.",
+  "Description": "End of service devices pose a risk to the organization as they no longer receive system or software security updates that protect against exploitation.\n\nOne or more managed devices were found running an operating system that is past its end-of-service date.",
+  "Remediation": "<p>Review any devices returned to ensure they are expected. When possible, these devices should be replaced with devices where the operating system is still in a support window. Instances where a device cannot be replaced, consider isolating the device from the internet and any systems that do not need to communicate to the device.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Users on end-of-service devices will need their device replaced or restricted; they may lose access from that device or be moved to a supported one, which can interrupt how they currently work.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators replace end-of-service devices or isolate them from the internet and sensitive systems; plan the hardware refresh and communicate timelines, because these devices no longer receive security updates.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

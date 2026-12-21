@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Intune App Configuration Policies",
-  "Description": "Intune App Configuration Policies",
-  "Remediation": "Review Application Configuration Policies to ensure that all application configurations are expected and restrictions/protections are in line with company policies.",
+  "Description": "Intune App Configuration Policies\n\nOne or more Intune app configuration policies are configured in the tenant. The policies have been exported for review.",
+  "Remediation": "<p>Review Application Configuration Policies to ensure that all application configurations are expected and restrictions/protections are in line with company policies.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users may see managed apps behave according to new configuration (preset settings or restrictions); functionality continues but certain in-app options may be standardized or limited.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review Intune app configuration policies to confirm settings and assignments are expected; align them with company policy, noting configuration changes can alter how managed apps behave for assigned users.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Configured, enabled, and assigned policies",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

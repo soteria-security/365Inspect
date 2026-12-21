@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "No Conditional Access Policies Block Risky Sign-in",
-  "Description": "",
-  "Remediation": "Create or modify Conditional Access Policies to include defined sign-in risk values. An example configuration: Navigate to Microsoft Entra > Navigate to Conditional Access (Security > Conditional Access in Microsoft Entra/Protect & Secure > Conditional Access in Microsoft Entra) > Select '+ New Policy' > Select Users > 'All Users' > Select 'Cloud apps or actions' > Select 'All cloud apps' > Select 'Conditions' > Select 'Sign-in risk' > Select 'Yes' to configure > Select desired risk configurations > Select 'Grant Controls' > Select 'Block access' > Change the 'Enable policy' value to 'On' > Select 'Create'.",
+  "Description": "No Conditional Access Policies were found.",
+  "Remediation": "<p>Create or modify Conditional Access Policies to include defined sign-in risk values. An example configuration: Navigate to Microsoft Entra &gt; Navigate to Conditional Access (Security &gt; Conditional Access in Microsoft Entra/Protect &amp; Secure &gt; Conditional Access in Microsoft Entra) &gt; Select '+ New Policy' &gt; Select Users &gt; 'All Users' &gt; Select 'Cloud apps or actions' &gt; Select 'All cloud apps' &gt; Select 'Conditions' &gt; Select 'Sign-in risk' &gt; Select 'Yes' to configure &gt; Select desired risk configurations &gt; Select 'Grant Controls' &gt; Select 'Block access' &gt; Change the 'Enable policy' value to 'On' &gt; Select 'Create'.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When a sign-in looks risky (for example from an unfamiliar location or anonymous network), users are challenged for MFA or blocked; normal sign-ins are unaffected, though a false positive can occasionally prompt a legitimate user.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create a Conditional Access policy acting on sign-in risk (requires Entra ID P2); pilot in report-only mode and prepare to tune for false positives that could challenge legitimate travel or remote work.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Configured Conditional Access Policy",
   "ReturnedValue": "",
   "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Block High Sign-in Risk' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') }; signInRiskLevels = @('high','medium') } -GrantControls @{ operator = 'OR'; builtInControls = @('block') }",

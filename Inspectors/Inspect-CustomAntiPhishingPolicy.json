@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "No Custom Anti-Phishing Policy Present",
-  "Description": "It is possible to create custom Anti-Phishing Policies in Exchange Online to provide additional protection against threats that may be received via email. Although the default Anti-Phishing Policy can provide some protection, each organization should consider creating an Anti-Phishing Policy that is customized to suit the nature of their day-to-day activities.",
-  "Remediation": "Follow the 'Anti-Phishing Policies in Microsoft 365' article below to begin constructing a custom Anti-Phishing Policy.",
+  "Description": "It is possible to create custom Anti-Phishing Policies in Exchange Online to provide additional protection against threats that may be received via email. Although the default Anti-Phishing Policy can provide some protection, each organization should consider creating an Anti-Phishing Policy that is customized to suit the nature of their day-to-day activities.\n\nNo Anti-Phishing Policy besides the Microsoft Default Anti-Phishing Policy was detected in the Microsoft 365 tenant.",
+  "Remediation": "<p>Follow the 'Anti-Phishing Policies in Microsoft 365' article below to begin constructing a custom Anti-Phishing Policy.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users receive stronger impersonation and phishing protection, so more suspicious messages are quarantined or flagged; an occasional legitimate sender may be caught until allow-listed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create a custom anti-phishing policy with impersonation and spoof protection; expect tuning and allow-listing of legitimate senders (such as third-party services) to manage false positives.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "New-AntiPhishPolicy -Name 'Custom Anti-Phishing Policy'",

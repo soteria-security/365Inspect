@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-StaleRegisteredDevices {
     Try {
@@ -22,13 +22,13 @@ Function Inspect-StaleRegisteredDevices {
                 Name  = $device.displayName
                 Prop  = [PSCustomObject]@{
                     LastActive   = $device.approximateLastSignInDateTime
-                    Ownership    = $device.deviceOwnership
-                    Manufacturer = $device.manufacturer
-                    Model        = $device.Model
+                    Ownership    = if ([string]::IsNullOrWhiteSpace($device.deviceOwnership)) { 'Unknown' } else { $device.deviceOwnership }
+                    Manufacturer = if ([string]::IsNullOrWhiteSpace($device.manufacturer)) { 'Unknown' } else { $device.manufacturer }
+                    Model        = if ([string]::IsNullOrWhiteSpace($device.Model)) { 'Unknown' } else { $device.Model }
                     OS           = $device.operatingSystem
                     JoinProfile  = $device.profileType
                     TrustType    = $device.trustType
-                    Managed      = $device.managementType
+                    Managed      = if ([string]::IsNullOrWhiteSpace($device.managementType)) { 'None' } else { $device.managementType }
                 }
                 State = ''
             }
@@ -40,7 +40,7 @@ Function Inspect-StaleRegisteredDevices {
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -55,9 +55,9 @@ Function Inspect-StaleRegisteredDevices {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

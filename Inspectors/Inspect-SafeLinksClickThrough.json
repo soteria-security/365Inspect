@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Safe Links Click-Through is Allowed",
-  "Description": "Advanced Threat Protection Safe Links (ATP Safe Links) is an Office 365 feature that enables the detection of suspicious links used in attacks delivered via Exchange Email and Teams, such as phishing attacks. It is recommended to disable click-through, as users will often click through to potentially unsafe links if they are given the choice, partially negating the benefit of Safe Links.",
-  "Remediation": "Use the Set-SafeLinksPolicy function in the Exchange Online PowerShell module as follows: Set-SafeLinksPolicy -AllowClickThrough $false.",
+  "Description": "Advanced Threat Protection Safe Links (ATP Safe Links) is an Office 365 feature that enables the detection of suspicious links used in attacks delivered via Exchange Email and Teams, such as phishing attacks. It is recommended to disable click-through, as users will often click through to potentially unsafe links if they are given the choice, partially negating the benefit of Safe Links.\n\nATP Safe Links is configured to allow users to click through a link flagged as unsafe if they choose. The affected policies have been exported for review.",
+  "Remediation": "<p>Use the Set-SafeLinksPolicy function in the Exchange Online PowerShell module as follows: Set-SafeLinksPolicy -AllowClickThrough $false.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When a Safe Links warning or block page appears for a malicious URL, users can no longer click through to proceed to the site, so access to detected-malicious links is fully blocked rather than discouraged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators disable click-through on Safe Links policies (Set-SafeLinksPolicy -AllowClickThrough $false); this removes the ability to bypass a block page, strengthening protection with minimal impact on legitimate browsing.</span>",
   "DefaultValue": "True",
   "ExpectedValue": "False",

@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Allowed MIME Types in OWA",
-  "Description": "List of all Multipurpose Internet Mail Extensions (MIME) types allowed in OWA.",
-  "Remediation": "It is recommended to review these values for any unexpected items, and periodically review the allowed MIME types to ensure technical and company policies are enforced.",
+  "Description": "List of all Multipurpose Internet Mail Extensions (MIME) types allowed in OWA.\n\nThe allowed MIME types configured on each Outlook on the web mailbox policy have been exported for review.",
+  "Remediation": "<p>It is recommended to review these values for any unexpected items, and periodically review the allowed MIME types to ensure technical and company policies are enforced.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct change from the review; users are affected only if the allowed MIME-type list is later tightened, which could change how certain content types are handled in OWA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators review the OWA allowed MIME-type list for unexpected entries and adjust via Set-OwaMailboxPolicy; changes affect how those content types are handled, so validate before modifying.</span>",
   "DefaultValue": "image/jpeg, image/png, image/gif, image/bmp",
   "ExpectedValue": "image/jpeg, image/png, image/gif, image/bmp",

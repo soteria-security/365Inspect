@@ -1,16 +1,22 @@
 $ErrorActionPreference = "Stop"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAPolicies_legacyauth {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
-        $discriminator = $null
-
-        If (-not ($tenantLicense.ServicePlanName -match "AAD_PREMIUM")) {
+        If (-not $licensed) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - No Conditional Access Policies Block Legacy Authentication'
                     Prop  = [PSCustomObject]@{
@@ -20,10 +26,11 @@ Function Inspect-CAPolicies_legacyauth {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If ($licensed) {
 
             $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
 
@@ -37,7 +44,6 @@ Function Inspect-CAPolicies_legacyauth {
 
             If (($conditionalAccess | Measure-Object).Count -eq 0) {
                 $finding.AffectedObjects = "No Conditional Access policies were found, and Security Defaults is disabled."
-                $discriminator = 'NoPolicies'
             }
             Else {
                 $legacyScopedCount = 0
@@ -77,23 +83,16 @@ Function Inspect-CAPolicies_legacyauth {
                 }
                 ElseIf ($legacyScopedCount -eq 0) {
                     $finding.AffectedObjects = "No Conditional Access policies target and block legacy authentication."
-                    $discriminator = 'NoneBlock'
                 }
                 ElseIf ($disabledPolicies -and $nonBlockingPolicies) {
-                    $discriminator = 'DisabledAndAlternate'
                     $finding.AffectedObjects = @($disabledPolicies) + @($nonBlockingPolicies)
                 }
                 ElseIf ($disabledPolicies) {
-                    $discriminator = 'DisabledOnly'
                     $finding.AffectedObjects = $disabledPolicies
                 }
                 ElseIf ($nonBlockingPolicies) {
-                    $discriminator = 'AlternateOnly'
                     $finding.AffectedObjects = $nonBlockingPolicies
                 }
-            }
-
-            If ($null -ne $discriminator) {
             }
 
             If (@($finding.AffectedObjects).Count -gt 0) {

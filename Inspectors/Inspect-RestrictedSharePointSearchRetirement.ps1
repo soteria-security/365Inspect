@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -19,18 +19,20 @@ Function Inspect-RestrictedSharePointSearchRetirement {
 
         If ($modeStr -match 'Enabled') {
             $count = 0
+            $errorMark = $Error.Count
             Try {
                 $allowed = Get-PnPTenantRestrictedSearchAllowedList
                 If ($allowed) { $count = @($allowed).Count }
             }
             Catch {
                 Write-Warning "Get-PnPTenantRestrictedSearchAllowedList unavailable: $($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
             $finding.AffectedObjects = "Restricted SharePoint Search is enabled at the tenant level (RestrictedSearchMode: $($modeStr); allowed-list sites: $($count)). RSS is retiring; migrate to Restricted Content Discovery (RCD) before retirement."
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -41,9 +43,9 @@ Function Inspect-RestrictedSharePointSearchRetirement {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

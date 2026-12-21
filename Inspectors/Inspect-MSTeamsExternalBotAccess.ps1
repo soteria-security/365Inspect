@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -21,14 +21,12 @@ Function Inspect-MSTeamsExternalBotAccess {
 
         $anyPermissive = $false
         $anyUndocumented = $false
-        $anyAbsent = $false
 
         Foreach ($policy in $policies) {
             $hasProperty = $policy.PSObject.Properties.Name -contains 'ExternalBotAccessMode'
             $value = If ($hasProperty) { "$($policy.ExternalBotAccessMode)" } Else { '' }
 
             If (-not $hasProperty -or [string]::IsNullOrWhiteSpace($value)) {
-                $anyAbsent = $true
                 $rows.Add([PSCustomObject]@{
                         Name  = "$($policy.Identity)"
                         Prop  = [PSCustomObject]@{
@@ -83,6 +81,11 @@ Function Inspect-MSTeamsExternalBotAccess {
 
         $finding.AffectedObjects = $rows
 
+        $key = If ($anyPermissive) { 'BotsAdmittedWithoutApproval' }
+        ElseIf ($anyUndocumented) { 'UndocumentedValue' }
+        Else { 'ControlNotYetDelivered' }
+
+        If ($key -in @('ControlNotYetDelivered', 'UndocumentedValue')) { Return $null }
         Return $finding
     }
     Catch {

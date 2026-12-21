@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Microsoft Teams Allows Email Into Channels",
-  "Description": "Microsoft Teams allows email directly to Teams channels for collaboration. By default, email is allowed from all domains which may allow attackers to send malicious mail and attachments directly to Microsoft Teams channels and users.",
-  "Remediation": "While there are valid use cases for setting this configuration, it is recommended to restrict the domains that can mail directly to Microsoft Teams channels using the procedure outlined in the below reference links.",
+  "Description": "Microsoft Teams allows email directly to Teams channels for collaboration. By default, email is allowed from all domains which may allow attackers to send malicious mail and attachments directly to Microsoft Teams channels and users.\n\nThe tenant configuration allows for email directly into Teams channels.",
+  "Remediation": "<p>While there are valid use cases for setting this configuration, it is recommended to restrict the domains that can mail directly to Microsoft Teams channels using the procedure outlined in the below reference links.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Email sent into Teams channels is accepted only from approved domains, so messages emailed to a channel from other domains no longer post; in-Teams collaboration is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators restrict the domains allowed to email Teams channels (or disable the feature); identify any legitimate inbound channel-email workflow before restricting, as attackers can abuse open channel email to deliver malicious content.</span>",
   "DefaultValue": "True",
   "ExpectedValue": "False",

@@ -56,7 +56,7 @@ What the model deliberately refuses to do:
 
 * **Inspectors that errored or were skipped are excluded from both sides of the ratio** and named in the disclosure line. They are never counted as passes. An assessment that could not evaluate something says so rather than scoring it as clean.
 * **Informational and Review Required carry zero weight.** They are not confirmed failures. Review Required items surface through a separate pending-review count.
-* **License-gated findings deduct nothing** and are counted separately.
+* **License-gated findings deduct nothing** and are counted separately. The inspector still counts as evaluated, so its possible points stay in the ratio.
 
 The panel shows a radial gauge whose arc length equals the score, a facts column, and a collapsible per-service table with its own score, band, points, inspector count, and finding count. "How is this score calculated?" opens the full methodology, which is also included automatically when the report is printed.
 
@@ -67,9 +67,9 @@ The score object is written separately to `Score_<timestamp>.json`.
 Every finding's Configuration block shows both:
 
 * **Potential Severity** is the static `Impact` declared in the inspector metadata: how bad this class of finding is in general. It sets the inspector's possible points.
-* **Assessed Severity** is the static `RiskRating` declared in the inspector metadata: the rating of the result the inspector reports, falling back to `Impact` when blank. This is the rating the score deducts by and the badge displays.
+* **Assessed Severity** is the static `RiskRating` declared in the inspector metadata: the rating of the result the inspector reports, falling back to `Impact` when blank. This is the rating the score deducts by and the badge displays, except on a license-gated finding, which displays and scores as Informational.
 
-Both values are declared in the metadata, and no inspector changes either one at run time. They differ in 199 of the 393 inspectors. Most of those report an inventory for review: the potential severity is scored, but the result is Review Required or Informational and deducts nothing. Where the assessed severity is higher than the potential severity, the deduction is still capped at the inspector's possible points.
+Both values are declared in the metadata, and no inspector changes either one at run time. They differ in 200 of the 392 inspectors. Most of those report an inventory for review: the potential severity is scored, but the result is Review Required or Informational and deducts nothing. Where the assessed severity is higher than the potential severity, the deduction is still capped at the inspector's possible points.
 
 ## Finding Distribution
 
@@ -130,7 +130,7 @@ The important property is that **a check which never ran can never produce a pas
 
 **Scope.** Coverage is evidentiary, not certification. Only recommendations that at least one inspector maps to appear, and only recommendations with at least one evaluated check in this run. A recommendation absent from the table was not assessed; its absence is not a pass. A final section lists checks carrying no framework mapping.
 
-**Framework mapped:** CIS Microsoft 365 Foundations Benchmark v7.0.0, and no other. 176 of the 393 inspectors evidence at least one of its recommendations. The rest check conditions the benchmark does not cover and appear in the unmapped section.
+**Framework mapped:** CIS Microsoft 365 Foundations Benchmark v7.0.0, and no other. 176 of the 392 inspectors evidence at least one of its recommendations. The rest check conditions the benchmark does not cover and appear in the unmapped section.
 
 ## License gating
 
@@ -138,9 +138,9 @@ Findings that depend on a license the tenant does not hold are marked rather tha
 
 **Tenant catalog check, after the run.** The harness reads the tenant's subscribed SKUs and service plans and compares each finding's declared `LicenseRequirement` against them. A gated finding is flagged, rendered as INFO regardless of its real rating, labelled with a License Gated pill, and scored at zero. The run prints one line per gated finding.
 
-**API response check, inside an inspector.** An inspector that calls an endpoint the tenant is not entitled to catches the response and returns an Unlicensed outcome instead of an error. Only HTTP 402, and 400 or 403 whose message matches a narrow licensing pattern, qualify. A plain authorization 403 deliberately does not match, because that indicates a defect in the application registration and must surface as an error.
+**License check, inside an inspector.** An inspector that confirms the tenant lacks the license, either from the catalog before calling or from the endpoint's response, returns the finding with a `Not licensed` evidence line naming the required license, or `Not available in this cloud` when the capability is not published in the tenant's national cloud. The harness treats it exactly like a catalog-gated finding: INFO, the License Gated pill, and zero deduction. Only HTTP 402, and 400 or 403 whose message matches a narrow licensing pattern, qualify. A plain authorization 403 deliberately does not match, because that indicates a defect in the application registration and must surface as an error.
 
-**Gating fails open.** A blank, "Not Applicable", or unrecognized `LicenseRequirement` never gates, and gating is disabled entirely if the license catalog cannot be read. A wrong requirement string therefore leaves the finding reported normally, rather than silently suppressing it.
+**The catalog check fails open.** A blank, "Not Applicable", or unrecognized `LicenseRequirement` never gates, and the catalog check is disabled entirely if the license catalog cannot be read. A wrong requirement string therefore leaves the finding reported normally, rather than silently suppressing it. The inspector check does not depend on `LicenseRequirement`.
 
 Note that the CSV, XML, and JSON reports ignore gating and show the original severity.
 

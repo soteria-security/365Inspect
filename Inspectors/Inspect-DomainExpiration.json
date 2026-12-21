@@ -5,13 +5,13 @@
     "Author": "Carl Littrell/@ThoughtContagion",
     "Organization": "Soteria LLC",
     "CreationDate": "2023.21.03",
-    "LastModifiedDate": "2026.20.07"
+    "LastModifiedDate": "2026.17.11"
   },
   "FindingName": "Expired Domain Registration Found",
-  "Description": "Recently a blog was published about a method of tenant takeover using expired domain registrations. This method relied on a domain registration expiring and the domain remaining associated with the Tenant. Monitoring domain registration for the organization can help detect and alert on attempts to exploit this attack path. Microsoft made changes in this area between December 2021 and January 2022. Soteria has not been able to confirm the current state of those mitigations against a Microsoft primary source, so this finding does not rely on them: the tenant-side controls named below are what it assesses",
-  "Remediation": "Remediation of this finding requires removing the domain from the list of associated domains within the Tenant.",
+  "Description": "Recently a blog was published about a method of tenant takeover using expired domain registrations. This method relied on a domain registration expiring and the domain remaining associated with the Tenant. Monitoring domain registration for the organization can help detect and alert on attempts to exploit this attack path. Microsoft made changes in this area between December 2021 and January 2022. Soteria has not been able to confirm the current state of those mitigations against a Microsoft primary source, so this finding does not rely on them: the tenant-side controls named below are what it assesses\n\nOne or more domains associated with the tenant have an expired registration.",
+  "Remediation": "<p>Remediation of this finding requires removing the domain from the list of associated domains within the Tenant.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct impact when handled proactively; if a domain were allowed to expire, users could lose mail and sign-in tied to that domain, so timely renewal prevents disruption.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators renew the domain registration (or remove the domain from the tenant if unused) and enable auto-renew and monitoring, because an expired domain still associated with the tenant is a takeover and mail-disruption risk.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

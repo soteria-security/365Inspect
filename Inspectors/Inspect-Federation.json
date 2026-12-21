@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Tenant Federation Configuration",
-  "Description": "Federation of a tenant allows businesses to operate in a hybrid configuration. These same features meant to empower an organization can be abused by attackers to execute malicious actions and maintain access to the Tenant.\nINVESTIGATIVE TIPS:\n\t- Review existing Federations. Identify unauthorized or unrecognized Federations then revoke them.\n\t- Threat actors can create unauthorized federations and use them to log into your tenant and perform actions. The user accounts used to do this will not appear in your directory, thereby allowing the threat actor to persist longer.\n\t- NOTE: This is a known SUNBURST TTP.",
-  "Remediation": "Examine the exported configuration and determine if all settings are correct for the Tenant. Modify as needed to mitigate risk of abuse.",
+  "Description": "Federation of a tenant allows businesses to operate in a hybrid configuration. These same features meant to empower an organization can be abused by attackers to execute malicious actions and maintain access to the Tenant. INVESTIGATIVE TIPS:\n\n          • Review existing Federations. Identify unauthorized or unrecognized Federations then revoke them.\n          • Threat actors can create unauthorized federations and use them to log into your tenant and perform actions. The user accounts used to do this will not appear in your directory, thereby allowing the threat actor to persist longer.\n          • NOTE: This is a known SUNBURST TTP.\n\nThe tenant's federation configuration has been exported for review.",
+  "Remediation": "<p>Examine the exported configuration and determine if all settings are correct for the Tenant. Modify as needed to mitigate risk of abuse.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the review; users are affected only if federation settings governing their authentication are later changed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators examine the federation configuration and correct any settings that could be abused; test any change, because federation governs how users authenticate and a misstep can disrupt sign-in for federated users.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

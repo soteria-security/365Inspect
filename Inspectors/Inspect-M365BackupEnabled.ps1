@@ -1,17 +1,26 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseError = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseError.ps1')
+
+. $licenseError
+
 Function Inspect-M365BackupEnabled {
     Try {
-        $baseUri = "https://graph.microsoft.com/beta/solutions/backupRestore"
+        $baseUri = "https://$(@($global:graphURI))/beta/solutions/backupRestore"
         $backupConfig = $null
+        $errorMark = $Error.Count
         Try {
             $backupConfig = Invoke-MgGraphRequest -Uri $baseUri -Method GET -ErrorAction Stop
-        } Catch { Return $null }
+        }
+        Catch {
+            If ((Get-ApiErrorStatus -ErrorRecord $_) -in @(403, 404)) { While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) } }
+            Return $null
+        }
 
         if ($null -eq $backupConfig) { Return $null }
 
@@ -24,10 +33,15 @@ Function Inspect-M365BackupEnabled {
         $rows = [System.Collections.Generic.List[Object]]::new()
         foreach ($workload in $workloads) {
             $policies = $null
+            $errorMark = $Error.Count
             Try {
                 $resp = Invoke-MgGraphRequest -Uri $workload.PolicyUri -Method GET -ErrorAction Stop
                 $policies = @($resp.value | Where-Object { $_.status -eq 'active' })
-            } Catch { $policies = @() }
+            }
+            Catch {
+                $policies = @()
+                If ((Get-ApiErrorStatus -ErrorRecord $_) -in @(403, 404)) { While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) } }
+            }
 
             if ($policies.Count -eq 0) {
                 $rows.Add([PSCustomObject]@{
@@ -47,7 +61,7 @@ Function Inspect-M365BackupEnabled {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -58,9 +72,9 @@ Function Inspect-M365BackupEnabled {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

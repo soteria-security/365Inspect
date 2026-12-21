@@ -1,21 +1,39 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-DLPExternalDomainBlock {
     Try {
-        # License gate: any DLP policy must exist (DLP requires E3+ in most tenants).
-        # If no DLP policies exist, the inspector has nothing to evaluate — return $null.
+        # License gate: the DLP cmdlets are unavailable when the tenant lacks Purview DLP (or the
+        # Security & Compliance session is missing). A successful call that returns zero policies is
+        # a configuration state, not a licensing state - missing DLP policies are covered by the
+        # dedicated DLP inspectors, so that case returns clean here.
+        $dlpAvailable = $true
         $dlpPolicies = $null
+        $errorMark = $Error.Count
         Try {
             $dlpPolicies = Get-DlpCompliancePolicy -ErrorAction Stop
         }
         Catch {
-            # Cmdlet unavailable in this session (no Security & Compliance connection or tenant lacks DLP).
-            Return $null
+            $dlpAvailable = $false
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+        }
+
+        if (-not $dlpAvailable) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - DLP Policies Targeting SharePoint/OneDrive Lack External-Domain Block Action'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Purview Data Loss Prevention'
+                        'Recommendation'  = 'Acquire Microsoft Purview Data Loss Prevention (Microsoft 365 E3 or higher) and deploy DLP policies to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Purview Data Loss Prevention'
+            Return $finding
         }
 
         if ($null -eq $dlpPolicies -or @($dlpPolicies).Count -eq 0) { Return $null }
@@ -30,6 +48,7 @@ Function Inspect-DLPExternalDomainBlock {
 
         $rules = [System.Collections.Generic.List[Object]]::new()
         foreach ($policy in $relevantPolicies) {
+            $errorMark2 = $Error.Count
             Try {
                 $policyRules = Get-DlpComplianceRule -Policy $policy.Name -ErrorAction Stop
                 foreach ($r in $policyRules) {
@@ -37,7 +56,10 @@ Function Inspect-DLPExternalDomainBlock {
                     $rules.Add($r)
                 }
             }
-            Catch { Continue }
+            Catch {
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
+                Continue
+            }
         }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
@@ -56,9 +78,8 @@ Function Inspect-DLPExternalDomainBlock {
             $hasBlockAction = $false
             $actionDescription = ''
 
-            if ($rule.BlockAccess -eq $true -and $rule.BlockAccessScope -eq 'ExternalUsers') {
-                # Tenant-wide external block exists — but this isn't the new domain-scoped action.
-                $actionDescription = "BlockAccessScope=ExternalUsers (tenant-wide; not domain-scoped)"
+            if ($rule.BlockAccess -eq $true -and $rule.BlockAccessScope -eq 'PerUser') {
+                $actionDescription = "BlockAccessScope=PerUser (blocks external users tenant-wide; not domain-scoped)"
             }
 
             $blockExternalProp = $rule.PSObject.Properties['BlockExternalDomainOrUser']
@@ -91,7 +112,7 @@ Function Inspect-DLPExternalDomainBlock {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -106,9 +127,9 @@ Function Inspect-DLPExternalDomainBlock {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

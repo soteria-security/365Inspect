@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -10,7 +10,7 @@ Function Inspect-FederatedIdentityCredentials {
         $excessiveCredentialThreshold = 5
 
         # Known well-formed issuer prefixes. Custom issuers are not inherently
-        # malicious — they're flagged for human review.
+        # malicious - they're flagged for human review.
         $knownIssuerPatterns = @(
             '^https://token\.actions\.githubusercontent\.com',
             '^https://kubernetes\.default\.svc',
@@ -77,11 +77,13 @@ Function Inspect-FederatedIdentityCredentials {
                 }
                 If ($_.Exception.Message -match "(429)") {
                     Start-Sleep -Seconds 5
+                    $errorMark = $Error.Count
                     Try {
                         $credResponse = Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/applications/$($app.id)/federatedIdentityCredentials"
                         $credentials = @($credResponse.Value)
                     }
                     Catch {
+                        While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                         Continue
                     }
                 }
@@ -141,10 +143,11 @@ Function Inspect-FederatedIdentityCredentials {
         }
 
         if ($rows.Count -gt 0) {
+            $hasHighRisk = $rows | Where-Object { $_.Prop.Findings -match 'OverlyPermissiveSubject' -or $_.Prop.Findings -match 'UnknownIssuer' }
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -159,9 +162,9 @@ Function Inspect-FederatedIdentityCredentials {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

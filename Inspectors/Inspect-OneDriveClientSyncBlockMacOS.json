@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "OneDrive Allowed to Sync to Mac OS",
-  "Description": "By default, OneDrive allows synchronization to Mac OS client applications. Organizations should determine if this is appropriate for their business.",
-  "Remediation": "Verify that the current configuration is appropriate and meets all applicable organizational policies and regulatory requirements. Administrators may configure this option via PowerShell. Example: Set-PnPTenantSyncClientRestriction -BlockMacSync",
+  "Description": "By default, OneDrive allows synchronization to Mac OS client applications. Organizations should determine if this is appropriate for their business.\n\nMac OS sync is not blocked in the tenant, so OneDrive synchronization to Mac OS client applications is currently allowed.",
+  "Remediation": "<p>Verify that the current configuration is appropriate and meets all applicable organizational policies and regulatory requirements. Administrators may configure this option via PowerShell. Example: Set-PnPTenantSyncClientRestriction -BlockMacSync</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> If macOS sync is blocked, users on Mac computers can no longer use the OneDrive sync client and must use the web interface; Windows users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the OneDrive macOS sync restriction via PowerShell; confirm the organization Mac population and their workflows before blocking, as it removes desktop sync for those users.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenantSyncClientRestriction -BlockMacSync $true\nPnP.PowerShell - Set-PnPTenantSyncClientRestriction -BlockMacSync $true",

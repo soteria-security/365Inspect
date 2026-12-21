@@ -58,7 +58,25 @@ Function Inspect-EXOMailboxeswithHiddenFolders {
             }
         }
 
-        $users = $users | Where-Object { (-NOT [string]::IsNullOrEmpty($_.assignedLicenses)) } | Sort-Object displayName | Select-Object displayName, userPrincipalName, assignedLicenses
+        $users = @($users | Where-Object { (-NOT [string]::IsNullOrEmpty($_.assignedLicenses)) } | ForEach-Object {
+                [PSCustomObject]@{ id = $_.id; displayName = $_.displayName; userPrincipalName = $_.userPrincipalName; assignedLicenses = $_.assignedLicenses }
+            } | Sort-Object displayName)
+
+        $notHosted = 0
+        Try {
+            $exoIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            ForEach ($mailbox in @(Get-EXOMailbox -ResultSize Unlimited -PropertySets Minimum -ErrorAction Stop)) {
+                [void]$exoIds.Add("$($mailbox.ExternalDirectoryObjectId)")
+            }
+            $hosted = @($users | Where-Object { $exoIds.Contains("$($_.id)") })
+            $notHosted = $users.Count - $hosted.Count
+            $users = $hosted
+        }
+        Catch {
+            Write-Host "Inspect-EXOMailboxeswithHiddenFolders: the Exchange Online mailbox inventory could not be read ($($_.Exception.Message)), so every licensed user is read through Graph." -ForegroundColor Yellow
+        }
+
+        $failed = [System.Collections.Generic.List[string]]::new()
 
         Foreach ($user in $users.userPrincipalName) {
             Try {
@@ -113,15 +131,40 @@ Function Inspect-EXOMailboxeswithHiddenFolders {
                 }
             }
             catch {
-                $exc = $_.Exception
-                If ($exc -like "*The remote server returned an error: (404) Not Found*") {
-
+                If ("$_ $($_.Exception.Message)" -match 'MailboxNotEnabledForRESTAPI') {
+                    $notHosted++
+                }
+                Else {
+                    $failed.Add("$($user): $($_.Exception.Message)")
                 }
             }
         }
 
+        If ($notHosted -gt 0) {
+            Write-Host "Inspect-EXOMailboxeswithHiddenFolders: $notHosted licensed user(s) have no Exchange Online mailbox (on-premises, or no mailbox) and were not assessed." -ForegroundColor Yellow
+        }
+
+        If (($failed.Count -gt 0) -and (-not $results)) {
+            Throw "Inspect-EXOMailboxeswithHiddenFolders: $($failed.Count) of $($users.Count) Exchange Online mailbox(es) could not be read, so a clean result cannot be claimed. First failure: $($failed[0])"
+        }
+
         If ($results) {
             $finding.AffectedObjects.Add($results) | Out-Null
+        }
+
+        If ((($failed.Count -gt 0) -or ($notHosted -gt 0)) -and $results) {
+            $coverage = [PSCustomObject]@{
+                'Licensed users without an Exchange Online mailbox (not assessed)' = $notHosted
+            }
+            If ($failed.Count -gt 0) {
+                $coverage | Add-Member -NotePropertyName 'Mailboxes not read' -NotePropertyValue "$($failed.Count) of $($users.Count)"
+                $coverage | Add-Member -NotePropertyName 'First failure' -NotePropertyValue $failed[0]
+            }
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Coverage'
+                    Prop  = $coverage
+                    State = ''
+                }) | Out-Null
         }
 
         If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
@@ -139,9 +182,9 @@ Function Inspect-EXOMailboxeswithHiddenFolders {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

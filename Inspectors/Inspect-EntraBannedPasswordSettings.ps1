@@ -1,12 +1,14 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
 
+. $licenseGate
+$path = @($global:deliverables_path)
 
 Function Inspect-EntraBannedPasswordSettings {
     Try {
@@ -44,10 +46,23 @@ Function Inspect-EntraBannedPasswordSettings {
         }
         $finding.References = $finding.References | ConvertFrom-JSON
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         } #>
         
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = "Acquire $('Microsoft Entra ID P1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
+        }
         $permissions = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization").Value
 
         $results = [System.Collections.Generic.List[Object]]::new()
@@ -71,15 +86,15 @@ Function Inspect-EntraBannedPasswordSettings {
                     $settings[$entry.name] = $val
                 }
 
-                if ($result.BannedPasswordCheckOnPremisesMode -ne 'Enforce') {
+                if ($settings['BannedPasswordCheckOnPremisesMode'] -ne 'Enforce') {
                     $results.Add('BannedPasswordCheckOnPremisesMode is not enforced')
                 }
 
-                if ($result.EnableBannedPasswordCheckOnPremises -eq $false) {
+                if ($settings['EnableBannedPasswordCheckOnPremises'] -eq $false) {
                     $results.Add('EnableBannedPasswordCheckOnPremises is not enabled')
                 }
 
-                if ($result.EnableBannedPasswordCheck -eq $false) {
+                if ($settings['EnableBannedPasswordCheck'] -eq $false) {
                     $results.Add('EnableBannedPasswordCheck is not enabled')
                 }
 
@@ -90,7 +105,7 @@ Function Inspect-EntraBannedPasswordSettings {
             }
         }
 
-        if (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        if (@($finding.AffectedObjects).Count -gt 0) {
             return $finding
         }
     }
@@ -105,9 +120,9 @@ Function Inspect-EntraBannedPasswordSettings {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

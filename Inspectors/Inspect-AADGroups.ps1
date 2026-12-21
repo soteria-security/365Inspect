@@ -1,14 +1,27 @@
 $ErrorActionPreference = "Stop"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-AADGroups {
     Try {
 
-        $isLicensed = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value.ServicePlans | Where-Object { $_.ServicePlanName -eq 'AAD_PREMIUM_P2' }
+        # SOTERIA-VERIFIED 2026-10-19: this flag gates the Privileged Identity Management endpoints
+        # below, and PIM is satisfied by EITHER Microsoft Entra ID P2 OR Microsoft Entra ID
+        # Governance: "You need either Microsoft Entra ID Governance licenses or Microsoft Entra ID
+        # P2 licenses to use PIM and all of its settings", and the ID Governance product requires
+        # only a prerequisite containing AAD_PREMIUM or AAD_PREMIUM_P2.
+        #   https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals
+        # Comparing AAD_PREMIUM_P2 with -eq skipped the PIM path in a tenant on Entra ID P1 plus ID
+        # Governance, which has PIM, so eligible role assignments went unreported. Resolved before
+        # any Graph call, at no cost: the catalog is read once per run.
+        $isLicensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $groupsList = [System.Collections.Generic.List[Object]]::new()
         $allGroups = [System.Collections.Generic.List[Object]]::new()
@@ -50,13 +63,13 @@ Function Inspect-AADGroups {
                 $group.assignedLicenses | ForEach-Object { $licenses[$_.skuId].skuPartNumber }
             }
             $disabledFeatures = if ($group.assignedLicenses) {
-                ($group.assignedLicenses.disabledPlans | ForEach-Object {
-                    $plan = $licenses.Values.servicePlans | Where-Object { $_.servicePlanId -eq $_ }
+                (@($group.assignedLicenses.disabledPlans) | ForEach-Object {
+                    $planId = $_
+                    $plan = $licenses.Values.servicePlans | Where-Object { $_.servicePlanId -eq $planId }
                     $plan.servicePlanName
-                }) -join ','
+                } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join ', '
             }
 
-            
             $assignedRoles = if ($isRoleAssignable) {
                 $roles = @()
         
@@ -87,9 +100,12 @@ Function Inspect-AADGroups {
                 DisabledFeatures = $disabledFeatures
                 IsRoleAssignable = $isRoleAssignable
                 AssignedRoles    = $assignedRoles
-                IsOnPremise      = $group.onPremisesSyncEnabled
+                IsOnPremise      = $group.onPremisesSyncEnabled -eq $true
                 LicenseError     = $hasLicenseError
             }
+
+            $assignedLicensesText = (@($result.AssignedLicenses) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join ', '
+            $assignedRolesText = (@($result.AssignedRoles) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join ', '
 
             $message = [PSCustomObject]@{
                 Name  = $result.Name
@@ -97,10 +113,10 @@ Function Inspect-AADGroups {
                     'Group ID'       = $result.Id
                     GroupType        = $result.GroupType
                     MembershipType   = $result.MembershipType
-                    AssignedLicenses = $result.AssignedLicenses -join ','
-                    DisabledFeatures = $result.DisabledFeatures
+                    AssignedLicenses = if ([string]::IsNullOrWhiteSpace($assignedLicensesText)) { 'None' } else { $assignedLicensesText }
+                    DisabledFeatures = if ([string]::IsNullOrWhiteSpace($result.DisabledFeatures)) { 'None' } else { $result.DisabledFeatures }
                     IsRoleAssignable = $result.IsRoleAssignable
-                    AssignedRoles    = $result.AssignedRoles -join ','
+                    AssignedRoles    = if ([string]::IsNullOrWhiteSpace($assignedRolesText)) { 'None' } else { $assignedRolesText }
                     IsOnPremise      = $result.IsOnPremise
                     LicenseError     = $result.LicenseError
                 }
@@ -119,10 +135,10 @@ Function Inspect-AADGroups {
                 'Mail-enabled Security Groups'           = ($allGroups | Where-Object { $_.Prop.GroupType -eq 'Mail-enabled Security' }).Count
                 'Distribution Groups'                    = ($allGroups | Where-Object { $_.Prop.GroupType -eq 'Distribution' }).Count
                 'Dynamic Membership Groups'              = ($allGroups | Where-Object { $_.Prop.GroupType -eq 'DynamicMembership' }).Count
-                'Groups Assigned Licenses'               = ($allGroups | Where-Object { $_.Prop.AssignedLicenses }).Count
+                'Groups Assigned Licenses'               = ($allGroups | Where-Object { $_.Prop.AssignedLicenses -ne 'None' }).Count
                 'Number of Groups with Licensing Errors' = $licenseErrorGroups.Count
                 'Role-Assignable Groups'                 = ($allGroups | Where-Object { $_.Prop.IsRoleAssignable }).Count
-                'Groups Assigned Roles'                  = ($allGroups | Where-Object { $_.Prop.IsRoleAssignable -and $_.Prop.AssignedRoles }).Count
+                'Groups Assigned Roles'                  = ($allGroups | Where-Object { $_.Prop.IsRoleAssignable -and $_.Prop.AssignedRoles -ne 'None' }).Count
                 'On-Premise Synchronized Groups'         = ($allGroups | Where-Object { $_.Prop.IsOnPremise }).Count
             }
             State = ''
@@ -134,8 +150,7 @@ Function Inspect-AADGroups {
             $finding.AffectedObjects.Add($group)
         }
 
-
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -150,9 +165,9 @@ Function Inspect-AADGroups {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

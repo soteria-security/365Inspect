@@ -1,13 +1,31 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAPolicies_AdminPortalsProtection {
     Try {
-        # Skip if Security Defaults is enforced — that case is covered by Inspect-SecureDefaultsEnabled / Inspect-DangerousDefaults.
+        # Skip if Security Defaults is enforced - that case is covered by Inspect-SecureDefaultsEnabled / Inspect-DangerousDefaults.
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = "Acquire $('Microsoft Entra ID P1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
+        }
+        $errorMark = $Error.Count
         Try {
             $secureDefaults = Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/identitySecurityDefaultsEnforcementPolicy"
             if ($secureDefaults.isEnabled -eq $true) {
@@ -15,7 +33,10 @@ Function Inspect-CAPolicies_AdminPortalsProtection {
             }
         }
         Catch {
-            # Fall through — proceed with CA evaluation if we can't read this.
+            # Fall through - proceed with CA evaluation if we can't read this.
+            Write-Warning "Inspect-CAPolicies_AdminPortalsProtection: Invoke-GraphRequest failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $policies = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/conditionalAccessPolicies").Value
@@ -65,7 +86,7 @@ Function Inspect-CAPolicies_AdminPortalsProtection {
             $finding.AffectedObjects = $weakRows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -80,9 +101,9 @@ Function Inspect-CAPolicies_AdminPortalsProtection {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

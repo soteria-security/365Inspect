@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-EXOSendOnBehalfOf {
     Try {
@@ -26,6 +26,7 @@ Function Inspect-EXOSendOnBehalfOf {
             $guidPattern = '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 
             Foreach ($mailbox in $GrantSendOnBehalfTo) {
+                $errorMark = $Error.Count
                 Try {
                     $result = [PSCustomObject]@{
                         Name  = $mailbox.Identity
@@ -55,6 +56,7 @@ Function Inspect-EXOSendOnBehalfOf {
                 }
                 Catch {
                     Write-Output "Error processing mailbox $($mailbox.Identity): $($_.Exception.Message)"
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                     Continue
                 }
             }
@@ -62,7 +64,7 @@ Function Inspect-EXOSendOnBehalfOf {
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -77,9 +79,9 @@ Function Inspect-EXOSendOnBehalfOf {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

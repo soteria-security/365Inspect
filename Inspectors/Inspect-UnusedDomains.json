@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Unused Mail-Enabled Domain Names Found",
-  "Description": "Office 365 and Microsoft Exchange Online retain a list of all owned domains associated with the Tenant. Unused domains with associated mail exchange (MX) records can be abused by attackers to launch spam campaigns and internal/lateral phishing campaigns that bypass most spam filtering on the Tenant.",
-  "Remediation": "Remediation of this finding involves creating additional records (DMARC), assigning the domain as a mail alias for all users, or removing the MX records from the domain and should be discussed with all parties involved in domain registration and mail administration.",
+  "Description": "Office 365 and Microsoft Exchange Online retain a list of all owned domains associated with the Tenant. Unused domains with associated mail exchange (MX) records can be abused by attackers to launch spam campaigns and internal/lateral phishing campaigns that bypass most spam filtering on the Tenant.\n\nThe domains listed in this finding are associated with the tenant and have mail exchange (MX) records but are not used by any mailbox, distribution list, or public folder.",
+  "Remediation": "<p>Remediation of this finding involves creating additional records (DMARC), assigning the domain as a mail alias for all users, or removing the MX records from the domain and should be discussed with all parties involved in domain registration and mail administration.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Minimal user impact; securing unused owned domains reduces the chance attackers spoof them, which protects the organization reputation and recipients.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators secure unused domains that still have MX records by adding DMARC, assigning them as mail aliases, or removing the MX records; coordinate with domain and mail owners, since changes affect how mail for those domains is handled.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

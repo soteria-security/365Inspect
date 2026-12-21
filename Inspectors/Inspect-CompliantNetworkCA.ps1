@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -56,10 +56,11 @@ Function Inspect-CompliantNetworkCA {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement '' -Reason Cloud
             Return $finding
         }
 
-        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - Global Secure Access compliant network check'
                     Prop  = [PSCustomObject]@{
@@ -69,6 +70,7 @@ Function Inspect-CompliantNetworkCA {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -101,7 +103,7 @@ Function Inspect-CompliantNetworkCA {
                         State = ''
                     })
             }
-            Return $finding
+            Return $null
         }
 
         $intuneApplications = @{}
@@ -159,6 +161,8 @@ Function Inspect-CompliantNetworkCA {
         $discriminator = 'EnforcedCoverageUnverified'
         If ($intuneGaps -gt 0) { $discriminator = 'IntuneNotExcluded' }
         If ($breakGlassGaps -gt 0) { $discriminator = 'BreakGlassNotExcluded' }
+
+        If ($discriminator -in @('EnforcedCoverageUnverified')) { Return $null }
 
         If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding

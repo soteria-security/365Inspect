@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -84,6 +84,20 @@ Function Inspect-InboundConnectorTrustBypass {
         If ($flagged.Count -eq 0) { Return $null }
 
         $finding.AffectedObjects = $flagged
+
+        $precedence = @(
+            'InternalTrustGranted',
+            'UnauthenticatedPartnerTrust',
+            'PartnerTrustUnrestricted',
+            'ScopedAcceptedDomains',
+            'CrossTenantTrust'
+        )
+
+        $key = @($precedence | Where-Object { $observed.Contains($_) })[0]
+
+        $matched = @($flagged | Where-Object { (@($_.Prop.'Detected Conditions' -split ', ')) -contains $key })
+
+        If ($key -in @('CrossTenantTrust')) { Return $null }
 
         Return $finding
     }

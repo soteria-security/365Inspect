@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Organization Licensed for Privileged Access Management. No Configuration Found",
-  "Description": "This inspector checks whether the tenant is licensed for Privileged Access Management (PAM) and, if so, whether PAM is configured and enabled.",
-  "Remediation": "Review and/or implement the configuration of PAM and ensure that it is appropriate for the organization.",
+  "Description": "This inspector checks whether the tenant is licensed for Privileged Access Management (PAM) and, if so, whether PAM is configured and enabled.\n\nLicenses were found for Privileged Access Management (PAM) and a configuration was found, but PAM is not enabled.",
+  "Remediation": "<p>Review and/or implement the configuration of PAM and ensure that it is appropriate for the organization.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct end-user impact; this concerns privileged administrative access controls, not regular user activity.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators implement and configure Privileged Access Management since licenses exist but configuration is missing; once configured, sensitive privileged tasks require approval, so designate approvers and define which actions are gated.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

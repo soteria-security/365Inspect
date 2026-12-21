@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -41,6 +41,7 @@ Function Inspect-DefenderUnifiedRBAC {
         }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
+        $sawAuthorizationControl = $false
         $sawTenantWideManage = $false
 
         foreach ($assignment in $assignments) {
@@ -67,6 +68,7 @@ Function Inspect-DefenderUnifiedRBAC {
 
             if ($flagReasons.Count -eq 0) { continue }
 
+            if ($authorizationActions.Count -gt 0) { $sawAuthorizationControl = $true }
             if ($isTenantWide -and $manageActions.Count -gt 0) { $sawTenantWideManage = $true }
 
             $scopeLabel = if ($isTenantWide) { 'Tenant-wide (/)' }
@@ -90,9 +92,6 @@ Function Inspect-DefenderUnifiedRBAC {
         }
 
         If ($rows.Count -eq 0) { Return $null }
-
-        elseif ($sawTenantWideManage) { 'TenantWideManageAssignments' }
-        else { 'TenantWideManageAssignments' }
 
         $finding.AffectedObjects = $rows
 

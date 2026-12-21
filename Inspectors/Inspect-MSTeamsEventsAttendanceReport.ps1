@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -47,7 +47,6 @@ Function Inspect-MSTeamsEventsAttendanceReport {
         $anyForceEnabled = $false
         $anyDivergent = $false
         $anyUnmapped = $false
-        $anyAbsent = $false
 
         Foreach ($ep in $eventsPolicies) {
             $epIdentity = "$($ep.Identity)"
@@ -56,7 +55,6 @@ Function Inspect-MSTeamsEventsAttendanceReport {
             $eventsValue = If ($hasEventsProp) { "$($ep.AllowEngagementReport)" } Else { '' }
 
             If (-not $hasEventsProp -or [string]::IsNullOrWhiteSpace($eventsValue)) {
-                $anyAbsent = $true
                 $rows.Add([PSCustomObject]@{
                         Name  = "Teams Events policy: $epIdentity"
                         Prop  = [PSCustomObject]@{
@@ -140,6 +138,12 @@ Function Inspect-MSTeamsEventsAttendanceReport {
 
         $finding.AffectedObjects = $rows
 
+        $key = If ($anyForceEnabled) { 'ReportingCannotBeDisabled' }
+        ElseIf ($anyDivergent) { 'EventsMorePermissiveThanMeetings' }
+        ElseIf ($anyUnmapped) { 'UndocumentedValue' }
+        Else { 'SettingNotYetDelivered' }
+
+        If ($key -in @('EventsMorePermissiveThanMeetings', 'SettingNotYetDelivered', 'UndocumentedValue')) { Return $null }
         Return $finding
     }
     Catch {

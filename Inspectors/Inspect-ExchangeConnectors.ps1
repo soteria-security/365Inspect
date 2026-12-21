@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-ExchangeConnectors {
     Try {
@@ -18,16 +18,16 @@ Function Inspect-ExchangeConnectors {
         $connectors = [System.Collections.Generic.List[Object]]::new()
         $results = [System.Collections.Generic.List[Object]]::new()
 
-        If ($inbound.count -gt 0) {
-            $connectors.AddRange($inbound)
+        If (@($inbound).Count -gt 0) {
+            $connectors.AddRange([Object[]]@($inbound))
         }
 
-        If ($outbound.count -gt 0) {
-            $connectors.AddRange($outbound)
+        If (@($outbound).Count -gt 0) {
+            $connectors.AddRange([Object[]]@($outbound))
         }
 
-        If ($testMode.count -gt 0) {
-            $connectors.AddRange($testMode)
+        If (@($testMode).Count -gt 0) {
+            $connectors.AddRange([Object[]]@($testMode))
         }
 
         If ($connectors.count -gt 0) {
@@ -60,7 +60,7 @@ Function Inspect-ExchangeConnectors {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -75,9 +75,9 @@ Function Inspect-ExchangeConnectors {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

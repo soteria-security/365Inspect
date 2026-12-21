@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Outgoing Sharing Invitations are Not Monitored",
-  "Description": "SharePoint is the de-facto sharing and file management tool in the Microsoft 365 suite. SharePoint provides administrators with the ability to record and monitor when their users have sent file sharing invitations to external users. This feature could be vital in a detection or response capacity in cases where data was lost or shared inappropriately.",
-  "Remediation": "This setting is most easily accessible via the Set-SPOTenant function in the SharePoint Online PowerShell module. Use the Set-SPOTenant function as follows: Set-SPOTenant -BccExternalSharingInvitations $true -BccExternalSharingInvitationsList 'administrator@yourdomain'",
+  "Description": "SharePoint is the de-facto sharing and file management tool in the Microsoft 365 suite. SharePoint provides administrators with the ability to record and monitor when their users have sent file sharing invitations to external users. This feature could be vital in a detection or response capacity in cases where data was lost or shared inappropriately.\n\nMonitoring of outgoing external sharing invitations is not configured; no recipient mailbox is set to receive copies of external sharing invitations.",
+  "Remediation": "<p>This setting is most easily accessible via the Set-SPOTenant function in the SharePoint Online PowerShell module. Use the Set-SPOTenant function as follows: Set-SPOTenant -BccExternalSharingInvitations $true -BccExternalSharingInvitationsList 'administrator@yourdomain'</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; external sharing invitations they send are blind-copied to a monitoring mailbox for oversight, with no effect on the sharing itself.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable BCC monitoring of external sharing invitations (Set-SPOTenant -BccExternalSharingInvitations); designate the monitoring recipient and account for the additional mail volume, as every external share invitation is copied there.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "A configured mailbox recipient",
   "ReturnedValue": "",
   "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -BccExternalSharingInvitations $true -BccExternalSharingInvitationsList '<monitor@domain>'\nPnP.PowerShell - Set-PnPTenant -BccExternalSharingInvitations $true -BccExternalSharingInvitationsList '<monitor@domain>'",

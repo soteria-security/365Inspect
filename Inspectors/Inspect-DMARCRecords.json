@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Domains with no DMARC Records",
-  "Description": "Domain-based Message Authentication, Reporting and Conformance (DMARC) is a security control that builds atop Sender Policy Framework and Domain-Keys Identified Mail to help control concerns related to the use of the organization's domain in malicious emails (email spoofing).",
-  "Remediation": "Understand that DMARC cannot be implemented until SPF and DKIM are, as DMARC extends them. Consider reviewing the organization's implementation of SPF and DKIM. If the organization is ready to implement DMARC, review the references on DMARC implementation below to begin planning a DMARC rollout.",
+  "Description": "Domain-based Message Authentication, Reporting and Conformance (DMARC) is a security control that builds atop Sender Policy Framework and Domain-Keys Identified Mail to help control concerns related to the use of the organization's domain in malicious emails (email spoofing).\n\nNo DMARC records are present for the domains listed.",
+  "Remediation": "<p>Understand that DMARC cannot be implemented until SPF and DKIM are, as DMARC extends them. Consider reviewing the organization's implementation of SPF and DKIM. If the organization is ready to implement DMARC, review the references on DMARC implementation below to begin planning a DMARC rollout.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change initially; once DMARC is published and enforced, mail spoofing the organization domain is increasingly rejected by recipients, protecting the brand and users from impersonation.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators publish DMARC records (after SPF and DKIM are in place) starting at p=none for monitoring; analyze reports and tighten gradually, since enforcing before all legitimate senders are authenticated can block legitimate mail.</span>",
   "DefaultValue": "False for all custom domains",
   "ExpectedValue": "Not Applicable",

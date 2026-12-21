@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Anonymous SharePoint Sharing Links",
-  "Description": "Exported anonymous SharePoint sharing link information for the past 90 days for review. Anonymous sharing links do not require recipients to authenticate to the tenant before gaining access to the shared item. Additional information is provided in the *Client Deliverables\\SharePoint-AnonymousLinksDetails.csv* file that accompanies this report.",
-  "Remediation": "Review the returned information and ensure that all sharing follows organizational policies and procedures. Remediation of sharing links requires the sharing of the individual documents or sites is disabled.",
+  "Description": "Exported anonymous SharePoint sharing link information for the past 90 days for review. Anonymous sharing links do not require recipients to authenticate to the tenant before gaining access to the shared item. Additional information is provided in the Client Deliverables\\SharePoint-AnonymousLinksDetails.csv file that accompanies this report.\n\nAnonymous sharing link activity was found in the audit log for the review period and has been exported for review.",
+  "Remediation": "<p>Review the returned information and ensure that all sharing follows organizational policies and procedures. Remediation of sharing links requires the sharing of the individual documents or sites is disabled.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who created anonymous (Anyone) sharing links may have them disabled if they violate policy, so external recipients of those links lose access; sharing that requires sign-in is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review anonymous sharing link activity and disable anonymous sharing where it breaches policy; communicate the change and an authenticated sharing alternative, since disabling removes access for existing anonymous links.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

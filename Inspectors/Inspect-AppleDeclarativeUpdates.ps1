@@ -1,12 +1,38 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-AppleDeclarativeUpdates {
     Try {
+        # SOTERIA-VERIFIED 2026-10-21: the Intune service rejects a deviceManagement read on a
+        # tenant with no Intune entitlement, and the refusal arrives as a Graph 401 wrapping an
+        # Intune "Forbidden" body carrying no licence wording, so Test-LicenseBlockedError cannot
+        # classify it and the inspector surfaced as Errored and dropped out of the score. The
+        # catalogue answers the licensing question before the call, which a 401 cannot: widening
+        # the classifier instead would mask a genuine missing permission.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached)
+
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Intune Plan 1'
+                        'Recommendation'  = "Acquire $('Microsoft Intune Plan 1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
+            Return $finding
+        }
+
         $userEnrollmentTypes = @('userEnrollment', 'appleUserEnrollment', 'appleUserEnrollmentWithServiceAccount', 'appleAccountDrivenUserEnrollment')
         $legacyTypes = @('#microsoft.graph.iosUpdateConfiguration', '#microsoft.graph.macOSSoftwareUpdateConfiguration')
         $softwareUpdateDomain = 'com.apple.softwareupdate'
@@ -50,10 +76,12 @@ Function Inspect-AppleDeclarativeUpdates {
         $ddmPolicies = [System.Collections.Generic.List[Object]]::new()
         foreach ($policy in $catalogPolicies) {
             $settings = @()
+            $errorMark = $Error.Count
             Try {
                 $settings = @(Get-AppleUpdateCollection -Uri "https://$($global:graphURI)/beta/deviceManagement/configurationPolicies/$($policy.id)/settings")
             }
             Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 continue
             }
             # Invoke-GraphRequest returns a [Hashtable]. A Hashtable's PSObject.Properties are its
@@ -163,10 +191,21 @@ Function Inspect-AppleDeclarativeUpdates {
         $gapped = @($platformStates.Keys | Where-Object { "$($platformStates[$_])" -ne 'Declarative' } | Sort-Object)
         If ($gapped.Count -eq 0) { Return $null }
 
+        $gappedStates = @($gapped | ForEach-Object { "$($platformStates[$_])" })
+        $state = if ($gappedStates -contains 'None') { 'NoUpdateEnforcement' } else { 'LegacyOnlyEnforcement' }
+        $scope = if ($gapped.Count -gt 1) { 'BothPlatforms' }
         elseif ($gapped -contains 'iOS') { 'iOS' }
         else { 'MacOS' }
+        $key = "$scope$state"
+
+        $platformDetail = @($gapped | ForEach-Object {
+                $friendly = if ($_ -eq 'iOS') { 'iOS/iPadOS' } else { 'macOS' }
+                $verdict = if ("$($platformStates[$_])" -eq 'None') { 'no assigned software update policy' } else { 'legacy software update policy only' }
+                "$($friendly): $verdict"
+            }) -join '; '
 
         $finding.AffectedObjects = $rows
+        If ($key -eq 'Unlicensed') { Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'; Return $finding }
 
         Return $finding
     }

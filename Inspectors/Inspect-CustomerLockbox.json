@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Customer Lockbox Not Enabled",
-  "Description": "Customer Lockbox allows the organization to require approval for access requests to data within the Tenant made by Microsoft Support engineers. Enabling Customer Lockbox helps prevent accidental/illicit access to organizational data by Microsoft engineer accounts, either legitimate or compromised.",
-  "Remediation": "Mitigation of the finding can be achieved by navigating to the Microsoft M365 Admin Center > Settings > Org settings > Customer lockbox and checking the \"Require approval for all data access requests\" box. Alternatively, this feature can be enabled via the following PowerShell command: Set-OrganizationConfig -CustomerLockboxEnabled $true.",
+  "Description": "Customer Lockbox allows the organization to require approval for access requests to data within the Tenant made by Microsoft Support engineers. Enabling Customer Lockbox helps prevent accidental/illicit access to organizational data by Microsoft engineer accounts, either legitimate or compromised.\n\nCustomer Lockbox is not enabled in the tenant.",
+  "Remediation": "<p>Mitigation of the finding can be achieved by navigating to the Microsoft M365 Admin Center &gt; Settings &gt; Org settings &gt; Customer lockbox and checking the \"Require approval for all data access requests\" box. Alternatively, this feature can be enabled via the following PowerShell command: Set-OrganizationConfig -CustomerLockboxEnabled $true.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this governs Microsoft support engineers access to tenant data and changes nothing users see.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Customer Lockbox so Microsoft support data-access requests require explicit approval; designated approvers must respond to lockbox requests during support cases, adding a brief approval step before Microsoft can access content.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "True",

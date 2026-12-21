@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -9,16 +9,6 @@ Function Inspect-EXOTransportRuleBlockDefaultDomain {
     Try {
         # Dynamically inject the tenant's default .onmicrosoft.com domain into the remediation guidance
         $defaultDomain = (Get-AcceptedDomain | Where-Object { ($_.DomainName -like "*.onmicrosoft.com") -and ($_.DomainName -notmatch '.mail.onmicrosoft.com') }).DomainName
-
-        # The original inspector injected the live default domain into the remediation when present and
-        # otherwise kept the generic phrasing. Build the noun phrase here and pass it as the {domain}
-        # token so the outcome Remediation reads identically in both cases.
-        If ($defaultDomain) {
-            $domainToken = "the $defaultDomain"
-        }
-        Else {
-            $domainToken = "your tenant's default .onmicrosoft.com"
-        }
 
         $domain_rules = (Get-TransportRule | Where-Object { $_.SentToScope -eq 'InOrganization' -and (($_.RecipientAddressMatchesPatterns -match 'onmicrosoft.com') -or ($_.RecipientAddressContainsWords -match 'onmicrosoft')) })
 
@@ -35,7 +25,7 @@ Function Inspect-EXOTransportRuleBlockDefaultDomain {
             ForEach ($rule in $domain_rules) {
                 If (($rule.RejectMessageEnhancedStatusCode -like "*") -or ($rule.RejectMessageReasonText) -or ($rule.DeleteMessage -eq $true)) {
                     If ($rule.State -eq 'Enabled') {
-                        If ($rule.Mode -ne 'Enforced') {
+                        If ($rule.Mode -ne 'Enforce') {
                             $rules.Add("$($rule.Name) is in $($rule.Mode) mode.")
                             $medium += 1
                         }
@@ -47,7 +37,7 @@ Function Inspect-EXOTransportRuleBlockDefaultDomain {
                 }
                 ElseIf (($rule.Quarantine -eq $true)) {
                     If ($rule.State -eq 'Enabled') {
-                        If ($rule.Mode -ne 'Enforced') {
+                        If ($rule.Mode -ne 'Enforce') {
                             $rules.Add("$($rule.Name) quarantines incoming messages and is in $($rule.Mode) mode.")
                             $medium += 1
                         }
@@ -63,7 +53,7 @@ Function Inspect-EXOTransportRuleBlockDefaultDomain {
                 }
                 ElseIf (($rule.ModerateMessageByUser -like "*") -or ($rule.ModerateMessageByManager -like "*") -or ($rule.RedirectMessageTo -like "*")) {
                     If ($rule.State -eq 'Enabled') {
-                        If ($rule.Mode -ne 'Enforced') {
+                        If ($rule.Mode -ne 'Enforce') {
                             $rules.Add("$($rule.Name) redirects the message for moderation and is in $($rule.Mode) mode.")
                             $medium += 1
                         }
@@ -81,13 +71,9 @@ Function Inspect-EXOTransportRuleBlockDefaultDomain {
 
             $finding.AffectedObjects = $rules
 
-            If ($medium -gt $high) {
-            }
-            ElseIf ($high -ge $medium) {
-            }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -102,9 +88,9 @@ Function Inspect-EXOTransportRuleBlockDefaultDomain {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

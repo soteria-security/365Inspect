@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = $out_path
+$path = $global:deliverables_path
 
 Function Inspect-ServicePrincipalsIntuneWipe {
     Try {
@@ -27,6 +27,14 @@ Function Inspect-ServicePrincipalsIntuneWipe {
             } while ($Uri)
 
             return $results
+        }
+
+        Function Inspect-RiskLevel {
+            param([string[]]$Risks)
+
+            if ($Risks -contains "Critical") { return "Critical" }
+            if ($Risks -contains "High") { return "High" }
+            return "Medium"
         }
 
         $graphSP = Invoke-MgGraphRequest -Method GET -Uri "/beta/servicePrincipals?`$filter=appId eq '$MicrosoftGraphAppId'"
@@ -63,14 +71,18 @@ Function Inspect-ServicePrincipalsIntuneWipe {
             $permName = $AppRoleLookup[$grant.appRoleId]
             if (-not $permName -or -not $FlaggedPermissions.ContainsKey($permName)) { continue }
 
+            $risk = $FlaggedPermissions[$permName]
+
             Write-Host "  [!] Application permission '$permName' granted to '$($grant.principalDisplayName)' [$($grant.principalType)]" -ForegroundColor Red
 
             $spDetails = $null
+            $errorMark = $Error.Count
             try {
                 $spDetails = Invoke-MgGraphRequest -Method GET -Uri "/beta/servicePrincipals/$($grant.principalId)"
             }
             catch {
                 Write-Host "    [!] Could not fetch SP details for $($grant.principalId)" -ForegroundColor Yellow
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
             $spType = if ($spDetails) {
@@ -91,13 +103,14 @@ Function Inspect-ServicePrincipalsIntuneWipe {
                     SPType         = $spType
                     AppId          = $spDetails.appId
                     AdminConsent   = "Yes"
+                    RiskLevel      = $risk
                 })
         }
 
         # ================= DELEGATED PERMISSIONS =================
         # OAuth2 permission grants grant delegated permissions (act on behalf of a user).
         # Scope grants where consentType is "AllPrincipals" mean any user in the tenant
-        # can consent — flag these regardless of individual user grants.
+        # can consent - flag these regardless of individual user grants.
 
         Write-Host "[*] Fetching delegated permission grants (oauth2PermissionGrants) for Microsoft Graph..." -ForegroundColor Cyan
 
@@ -113,11 +126,13 @@ Function Inspect-ServicePrincipalsIntuneWipe {
 
             # Fetch the client SP details
             $clientSP = $null
+            $errorMark2 = $Error.Count
             try {
                 $clientSP = Invoke-MgGraphRequest -Method GET -Uri "/beta/servicePrincipals/$($grant.clientId)"
             }
             catch {
                 Write-Host "    [!] Could not fetch client SP details for $($grant.clientId)" -ForegroundColor Yellow
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
             }
 
             $spType = if ($clientSP) {
@@ -135,6 +150,8 @@ Function Inspect-ServicePrincipalsIntuneWipe {
             $displayName = if ($clientSP) { $clientSP.displayName } else { $grant.clientId }
 
             foreach ($scopeName in $matchedScopes) {
+                $risk = $FlaggedPermissions[$scopeName]
+
                 $Results.Add([PSCustomObject]@{
                         Identity       = "$displayName ($($grant.clientId))"
                         Permission     = $scopeName
@@ -143,12 +160,40 @@ Function Inspect-ServicePrincipalsIntuneWipe {
                         SPType         = $spType
                         AppId          = $clientSP.appId
                         AdminConsent   = $adminConsent
+                        RiskLevel      = $risk
                     })
             }
         }
 
         if ($Results.Count -ne 0) {
-            $sorted = $Results | Sort-Object PermissionType
+            $allRisks = $Results | ForEach-Object { $_.RiskLevel }
+            $appPermResults = $Results | Where-Object { $_.PermissionType -eq "Application" }
+
+            $dynamicRiskRating = if ($appPermResults -and ($appPermResults.RiskLevel -contains "Critical")) {
+                "Critical"
+            }
+            elseif ($appPermResults) {
+                "High"
+            }
+            elseif ($allRisks -contains "Critical") {
+                # Delegated privileged-operations grant - requires user context to exercise
+                "High"
+            }
+            else {
+                # Delegated ReadWrite grants only
+                "Medium"
+            }
+
+            $sorted = $Results | Sort-Object @{
+                Expression = {
+                    switch ($_.RiskLevel) {
+                        "Critical" { 0 }
+                        "High" { 1 }
+                        "Medium" { 2 }
+                        default { 3 }
+                    }
+                }
+            }, PermissionType
 
             $sorted | Export-Excel -Path (Join-Path $path 'Intune_Graph_Wipe_Permissions.xlsx') -TableName "GraphWipePermissions" -TableStyle Medium16 -AutoFilter -AutoSize
             $sorted | ConvertTo-Json -Depth 5 | Out-File (Join-Path $path 'Intune_Graph_Wipe_Permissions.json')
@@ -162,8 +207,9 @@ Function Inspect-ServicePrincipalsIntuneWipe {
                         GrantType      = $_.GrantType
                         SPType         = $_.SPType
                         AdminConsent   = $_.AdminConsent
+                        RiskLevel      = $_.RiskLevel
                     }
-                    State = ''
+                    State = $_.RiskLevel
                 }
             }
         }
@@ -172,7 +218,7 @@ Function Inspect-ServicePrincipalsIntuneWipe {
             $finding.AffectedObjects = $reportObjects
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -187,9 +233,9 @@ Function Inspect-ServicePrincipalsIntuneWipe {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

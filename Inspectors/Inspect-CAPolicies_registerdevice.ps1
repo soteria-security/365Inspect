@@ -1,24 +1,34 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-CAPolicies_registerdevice {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-20: resolved through the shared rule table. The former
+        # -match "AAD_PREMIUM*" read /subscribedSkus raw and flattened every service plan, so a
+        # cancelled or zero-seat subscription still counted as held and this inspector contradicted
+        # every gated one in the same run. The rule table applies capabilityStatus and prepaidUnits.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         $disabledPolicies = 0
         $reportOnlyPolicies = 0
+        $discriminator = $null
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If ($licensed) {
             $results = [System.Collections.Generic.List[Object]]::new()
 
-            $secureDefault = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy").Value)
+            $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
 
-            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value
+            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value
 
             If ($secureDefault.IsEnabled -eq $true) {
                 $secDef = [PSCustomObject]@{
@@ -29,6 +39,8 @@ Function Inspect-CAPolicies_registerdevice {
                 }
 
                 $results.Add($secDef)
+
+                $discriminator = 'SecureDefaultsEnabled'
             }
             ElseIf (($secureDefault.IsEnabled -eq $false) -and (($conditionalAccess | Measure-Object).count -eq 0)) {
                 $secDef = [PSCustomObject]@{
@@ -40,6 +52,8 @@ Function Inspect-CAPolicies_registerdevice {
                 }
 
                 $results.Add($secDef)
+
+                $discriminator = 'NoPolicies'
             }
             else {
                 $totalCount = ($conditionalAccess | Measure-Object).Count
@@ -78,12 +92,47 @@ Function Inspect-CAPolicies_registerdevice {
                     }
                 }
 
+                If (($noAction -eq $totalCount) -and (! $reportOnlyPolicies -and ! $disabledPolicies)) {
+                    $discriminator = 'NoMfaPolicies'
+                    $results.Add([PSCustomObject]@{
+                            Name  = "No Conditional Access policy requires MFA for device registration"
+                            Prop  = [PSCustomObject]@{
+                                'Conditional Access Policies Count' = $totalCount
+                            }
+                            State = ''
+                        })
+                }
+                If ($disabledPolicies -and (! $reportOnlyPolicies)) {
+                    $discriminator = 'DisabledOnly'
+                }
+                If ((! $disabledPolicies) -and $reportOnlyPolicies) {
+                    $discriminator = 'ReportOnlyOnly'
+                }
+                If ($disabledPolicies -and $reportOnlyPolicies) {
+                    $discriminator = 'DisabledAndReportOnly'
+                }
             }
 
             $finding.AffectedObjects = $results
         }
+        Else {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - No Conditional Access Policies Require MFA for Device Registration'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable Conditional Access.'
+                    }
+                    State = ''
+                })
+            $discriminator = 'NotLicensed'
+        }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If ($null -ne $discriminator) {
+            If ($discriminator -eq 'NotLicensed') { Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'; Return $finding }
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -98,9 +147,9 @@ Function Inspect-CAPolicies_registerdevice {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

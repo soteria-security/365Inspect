@@ -1,15 +1,33 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
+$path = @($global:deliverables_path)
 
 Function Inspect-PIMRoles {
     Try {
-        $license = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value.ServicePlans | Where-Object { $_.ServicePlanName -eq 'AAD_PREMIUM_P2' }
+        $license = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance' -Catalog @(Get-TenantLicenseCatalogCached)
+
+        If (-not $license) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Users Found in Microsoft Entra PIM Roles'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P2'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID P2 to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance'
+            Return $finding
+        }
 
         If ($license) {
             $data = [System.Collections.Generic.List[Object]]::new()
@@ -53,6 +71,13 @@ Function Inspect-PIMRoles {
             $activeRoles = Invoke-PagedGraph "https://$(@($global:graphURI))/beta/roleManagement/directory/roleAssignmentSchedules?`$expand=roleDefinition"
             $eligibleRoles = Invoke-PagedGraph "https://$(@($global:graphURI))/beta/roleManagement/directory/roleEligibilitySchedules?`$expand=roleDefinition"
 
+            # Known Graph gap: the roleDefinition returned via $expand omits isPrivileged.
+            # Pull it from the roleDefinitions endpoint directly and look it up by id.
+            $privilegedLookup = @{}
+            foreach ($def in (Invoke-PagedGraph "https://$(@($global:graphURI))/beta/roleManagement/directory/roleDefinitions?`$select=id,isPrivileged")) {
+                $privilegedLookup[$def.id] = $def.isPrivileged
+            }
+
             $ADRoles = [System.Collections.Generic.List[Object]]::new()
             foreach ($r in $activeRoles) {
                 $r | Add-Member -MemberType NoteProperty -Name 'AssignmentSource' -Value 'Active' -Force
@@ -74,11 +99,13 @@ Function Inspect-PIMRoles {
 
                 $principalId = $role.principalId
                 If (-not $principalCache.ContainsKey($principalId)) {
+                    $errorMark = $Error.Count
                     Try {
                         $principalCache[$principalId] = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$principalId"
                     }
                     Catch {
                         $principalCache[$principalId] = $null
+                        While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                     }
                 }
                 $principal = $principalCache[$principalId]
@@ -89,7 +116,7 @@ Function Inspect-PIMRoles {
                 $roleInfoBase = [PSCustomObject]@{
                     Enabled      = $definition.isEnabled
                     RoleType     = If ($definition.isBuiltIn) { "BuiltIn" } Else { "Custom" }
-                    IsPrivileged = $definition.isPrivileged
+                    IsPrivileged = If ($null -ne $definition.isPrivileged) { $definition.isPrivileged } Else { $privilegedLookup[$definition.id] }
                     Assigned     = $assignedValue
                     MemberType   = $role.MemberType
                 }
@@ -100,7 +127,7 @@ Function Inspect-PIMRoles {
                     $members = Invoke-PagedGraph "https://$(@($global:graphURI))/beta/groups/$principalId/members"
 
                     foreach ($member in $members) {
-                        # Skip nested groups — record only direct user members.
+                        # Skip nested groups - record only direct user members.
                         If ($member.'@odata.type' -ne '#microsoft.graph.user') { continue }
 
                         $memberRoleInfo = $roleInfoBase | Select-Object *
@@ -161,7 +188,7 @@ Function Inspect-PIMRoles {
             }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -176,9 +203,9 @@ Function Inspect-PIMRoles {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$dnsHelpers = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1'
+$dnsHelpers = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1')
 
 . $dnsHelpers
 
@@ -20,16 +20,16 @@ Function Inspect-UnusedDomains {
         $unusedDomains = [System.Collections.Generic.List[Object]]::new()
 
         Foreach ($domain in $acceptedDomains) {
-            $mx_records = $null
-
+            $mx_record = @()
+            $errorMark = $Error.Count
             Try {
-                $mx_records = @(Resolve-DnsRecordValue -Name $domain.DomainName -Type MX)
+                $mx_record = @(Resolve-DnsRecordValue -Name $domain.DomainName -Type MX)
             }
             Catch {
-                $mx_records = $null
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
-            If ($mx_records) {
+            If ($mx_record.Count -gt 0) {
                 $mailboxes = $userMailboxes | Where-Object { $_.EmailAddresses -match $domain.DomainName }
                 $lists = $distLists | Where-Object { $_.EmailAddresses -match $domain.DomainName }
                 $pubFolders = $publicFolders | Where-Object { $_.EmailAddresses -match $domain.DomainName }
@@ -44,7 +44,7 @@ Function Inspect-UnusedDomains {
             $finding.AffectedObjects = $unusedDomains.DomainName
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -59,9 +59,9 @@ Function Inspect-UnusedDomains {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

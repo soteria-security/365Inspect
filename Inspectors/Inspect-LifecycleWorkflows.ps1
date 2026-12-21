@@ -1,27 +1,34 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-LifecycleWorkflows {
     Try {
-        # License gate: Entra ID Governance.
-        $skus = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/subscribedSkus").Value
-        $govPlanNames = @('Microsoft_Entra_ID_Governance', 'EID_GOVERNANCE', 'IDGOVERNANCE_E5', 'AAD_PREMIUM_P2_FACULTY')
-        $govSkuParts = @('IDGOVERNANCE_E5', 'EID_GOVERNANCE', 'Microsoft_Entra_ID_Governance', 'IDENTITY_GOVERNANCE')
-        $hasGovernance = $false
-        foreach ($sku in $skus) {
-            if ($govSkuParts -contains $sku.skuPartNumber) { $hasGovernance = $true; break }
-            foreach ($plan in $sku.servicePlans) {
-                if ($govPlanNames -contains $plan.servicePlanName -and $plan.provisioningStatus -eq 'Success') {
-                    $hasGovernance = $true; break
-                }
-            }
-            if ($hasGovernance) { break }
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding definitions
+        # declare, resolved through the shared rule table rather than a token comparison kept here. One
+        # vocabulary, one place to correct a rule, and the catalog is read once per run.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID Governance' -Catalog @(Get-TenantLicenseCatalogCached)
+
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Microsoft Entra Lifecycle Workflows Inventory and Posture Review'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID Governance'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID Governance to enable this capability.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID Governance'
+            Return $finding
         }
-        if (-not $hasGovernance) { Return $null }
 
         # Enumerate workflows.
         $workflows = [System.Collections.Generic.List[Object]]::new()
@@ -73,7 +80,7 @@ Function Inspect-LifecycleWorkflows {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -88,9 +95,9 @@ Function Inspect-LifecycleWorkflows {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

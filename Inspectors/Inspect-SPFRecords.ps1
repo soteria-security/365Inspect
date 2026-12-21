@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$dnsHelpers = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1'
+$dnsHelpers = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1')
 
 . $dnsHelpers
 
@@ -15,18 +15,18 @@ Function Inspect-SPFRecords {
         $domains_without_records = [System.Collections.Generic.List[Object]]::new()
 
         ForEach ($domain in $domains.Id) {
-            $spf_record = $null
-
+            $spf_record = @()
+            $domainUnregistered = $false
+            $errorMark = $Error.Count
             Try {
-                $spf_record = @(Resolve-DnsRecordValue -Name $domain -Type TXT | Where-Object { $_ -match "spf" })
+                $spf_record = @(Resolve-DnsRecordValue -Name $domain -Type TXT | Where-Object { $_ -match 'spf' })
             }
             Catch {
-                If ($_.Exception.Message -like "*Non-existent domain*") {
-                    $spf_record = "$domain is not registered publicly."
-                }
+                If ("$($_.Exception.Message)" -like '*Non-existent domain*') { $domainUnregistered = $true }
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
-            If (-NOT $spf_record) {
+            If (-NOT $domainUnregistered -and $spf_record.Count -eq 0) {
                 $domains_without_records.Add($domain)
             }
         }
@@ -35,7 +35,7 @@ Function Inspect-SPFRecords {
             $finding.AffectedObjects = $domains_without_records
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -50,9 +50,9 @@ Function Inspect-SPFRecords {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

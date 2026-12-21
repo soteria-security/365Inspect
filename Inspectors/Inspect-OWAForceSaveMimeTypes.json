@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Force Saved MIME Types in OWA",
-  "Description": "List of all Multipurpose Internet Mail Extensions (MIME) types force saved in OWA.",
-  "Remediation": "It is recommended to review these values for any unexpected items, and periodically review the force saved MIME types to ensure technical and company policies are enforced. It is recommended to always retain/allow the MIME type text/html, as this is associated with Exchange's Office Message Encryption (OME).",
+  "Description": "List of all Multipurpose Internet Mail Extensions (MIME) types force saved in OWA.\n\nThe force saved MIME types configured on each Outlook on the web mailbox policy have been exported for review.",
+  "Remediation": "<p>It is recommended to review these values for any unexpected items, and periodically review the force saved MIME types to ensure technical and company policies are enforced. It is recommended to always retain/allow the MIME type text/html, as this is associated with Exchange's Office Message Encryption (OME).</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No direct change from the review; force-saving certain MIME types means users save rather than view those items inline in OWA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the OWA force-save MIME-type list via Set-OwaMailboxPolicy and retain text/html as allowed; force-saving reduces in-browser rendering risk for those types at a small usability cost.</span>",
   "DefaultValue": "Application/x-shockwave-flash, Application/octet-stream, Application/futuresplash, Application/x-director, application/xml, image/svg+xml, text/html, text/xml",
   "ExpectedValue": "Application/x-shockwave-flash, Application/octet-stream, Application/futuresplash, Application/x-director, application/xml, image/svg+xml, text/html, text/xml",

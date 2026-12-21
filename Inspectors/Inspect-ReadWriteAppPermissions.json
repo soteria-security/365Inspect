@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Write or FullControl OAuth Application Permissions Found",
-  "Description": "OAuth permissions with Write or FullControl grants give the associated application write access or full control over the services that the application uses, and in turn grants those permissions to whomever is controlling the application.",
-  "Remediation": "Remove unapproved or excessive OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra.",
+  "Description": "OAuth permissions with Write or FullControl grants give the associated application write access or full control over the services that the application uses, and in turn grants those permissions to whomever is controlling the application.\n\nOAuth applications with Write or FullControl permission grants were found and have been exported for review.",
+  "Remediation": "<p>Remove unapproved or excessive OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; an application loses write or full-control access if an excessive grant is revoked, which can break that app if it genuinely needed the access.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators revoke unapproved or excessive write and full-control OAuth grants and configure the admin consent workflow; confirm each application legitimate need first, because these high-privilege grants are often central to the app function.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-MgServicePrincipalAppRoleAssignment -ServicePrincipalId <ServicePrincipalId> -AppRoleAssignmentId <AppRoleAssignmentId>",

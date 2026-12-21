@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -91,6 +91,7 @@ Function Inspect-EntraPrivilegeEscalationPaths {
                 $body = [PSCustomObject]@{ requests = $requests.ToArray() } | ConvertTo-Json -Depth 6 -Compress
 
                 $batchSucceeded = $false
+                $errorMark = $Error.Count
                 Try {
                     $response = Invoke-GraphRequest -Method POST -Uri $batchUri -Body $body -ContentType 'application/json'
                     foreach ($item in @($response.responses)) {
@@ -103,15 +104,18 @@ Function Inspect-EntraPrivilegeEscalationPaths {
                 }
                 Catch {
                     $batchSucceeded = $false
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 }
 
                 if (-not $batchSucceeded) {
                     foreach ($relative in $chunk) {
+                        $errorMark2 = $Error.Count
                         Try {
                             $results[$relative] = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta$relative"
                         }
                         Catch {
                             $results[$relative] = $null
+                            While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                         }
                     }
                 }
@@ -220,11 +224,13 @@ Function Inspect-EntraPrivilegeEscalationPaths {
         $roleAssignments = Invoke-PagedGraph "https://$(@($global:graphURI))/beta/roleManagement/directory/roleAssignments"
 
         $eligibleAssignments = @()
+        $errorMark3 = $Error.Count
         Try {
             $eligibleAssignments = Invoke-PagedGraph "https://$(@($global:graphURI))/beta/roleManagement/directory/roleEligibilityScheduleInstances"
         }
         Catch {
             $eligibleAssignments = @()
+            While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
         }
         $pimCoverage = ($eligibleAssignments.Count -gt 0)
 
@@ -274,6 +280,7 @@ Function Inspect-EntraPrivilegeEscalationPaths {
         }
 
         $restrictedAuMembers = @{}
+        $errorMark4 = $Error.Count
         Try {
             foreach ($au in (Invoke-PagedGraph "https://$(@($global:graphURI))/beta/administrativeUnits?`$filter=isMemberManagementRestricted eq true")) {
                 foreach ($member in (Invoke-PagedGraph "https://$(@($global:graphURI))/beta/administrativeUnits/$($au.id)/members?`$select=id")) {
@@ -283,9 +290,11 @@ Function Inspect-EntraPrivilegeEscalationPaths {
         }
         Catch {
             $restrictedAuMembers = @{}
+            While ($Error.Count -gt $errorMark4) { $Error.RemoveAt(0) }
         }
 
         $credentialPolicyNote = 'None'
+        $errorMark5 = $Error.Count
         Try {
             $defaultPolicy = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/defaultAppManagementPolicy"
             if ($defaultPolicy.isEnabled -eq $true) {
@@ -306,6 +315,7 @@ Function Inspect-EntraPrivilegeEscalationPaths {
         }
         Catch {
             $credentialPolicyNote = 'None'
+            While ($Error.Count -gt $errorMark5) { $Error.RemoveAt(0) }
         }
 
         $tier0SpUri = @{}
@@ -450,6 +460,8 @@ Function Inspect-EntraPrivilegeEscalationPaths {
         if ($restrictedAuMembers.Count -gt 0) { $coverageNotes.Add("$($restrictedAuMembers.Count) object(s) sit in a restricted management administrative unit. Paths through them are annotated rather than excluded, because restricted management limits tenant-level administrators and does not remove object-owner rights.") }
         if ($credentialPolicyNote -ne 'None') { $coverageNotes.Add("$credentialPolicyNote.") }
         if (-not $isPrivilegedAvailable) { $coverageNotes.Add('The isPrivileged role property was not returned by this tenant, so privileged roles were derived from their allowedResourceActions instead.') }
+        $coverage = ''
+        if ($coverageNotes.Count -gt 0) { $coverage = 'Coverage notes: ' + ($coverageNotes -join ' ') }
 
         if ($paths.Count -eq 0 -and $unownedPrivilegedApps.Count -eq 0) { Return $null }
 

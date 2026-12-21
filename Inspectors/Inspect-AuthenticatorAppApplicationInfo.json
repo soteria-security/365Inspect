@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Microsoft Authenticator App Application Information Not Enabled",
-  "Description": "Application information is a configurable security upgrade to traditional second factor notifications in the Authenticator app that will display the name of the application making the authentication request.",
-  "Remediation": "Administrators may enable the feature by navigating to Microsoft Entra > Security > Authentication Methods > Policies > Microsoft Authenticator and clicking the three dots to Configure the target options. Additional Context may be enabled to display  the name of the application making the authentication request.",
+  "Description": "Application information is a configurable security upgrade to traditional second factor notifications in the Authenticator app that will display the name of the application making the authentication request.\n\nThe Microsoft Authenticator app application information feature is disabled in the tenant.",
+  "Remediation": "<p>Administrators may enable the feature by navigating to Microsoft Entra &gt; Security &gt; Authentication Methods &gt; Policies &gt; Microsoft Authenticator and clicking the three dots to Configure the target options. Additional Context may be enabled to display  the name of the application making the authentication request.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When approving an Authenticator prompt, users now see the name of the application requesting access, helping them recognize and reject unexpected prompts; the approval step itself is unchanged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators enable application context in the Microsoft Authenticator policy; it is transparent to roll out and adds context to push prompts, improving users' ability to spot fraudulent MFA requests.</span>",
   "DefaultValue": "Disabled",
   "ExpectedValue": "Enabled",

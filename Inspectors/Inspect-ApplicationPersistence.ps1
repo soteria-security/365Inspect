@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-ApplicationPersistence {
     Try {
@@ -63,7 +63,10 @@ Function Inspect-ApplicationPersistence {
             if ($null -ne $query.Value) { $servicePrincipals.AddRange($query.Value) }
         }
 
-        $consents = @($servicePrincipals | Where-Object { (($_.publishedPermissionScopes.value -like "*offline_access*") -or ($_.publishedPermissionScopes.value -like "*EWS.AccessAsUser.All*")) } | Select-Object @{n = 'displayName'; e = { $_.displayName } }, @{n = 'publisherName'; e = { $_.publisherName } }, @{n = 'Delegated Permissions'; e = { ((($_.publishedPermissionScopes.Type -eq "User") -and $_.publishedPermissionScopes | Where-Object { ($_.value -like "*EWS.AccessAsUser.All*") -or ($_.value -like "*offline_access*") }).value) -join ',' } }, @{n = 'API Permissions'; e = { ((($_.publishedPermissionScopes.Type -eq "Admin") -and $_.publishedPermissionScopes | Where-Object { ($_.value -like "*EWS.AccessAsUser.All*") -or ($_.value -like "*offline_access*") }).value) -join ',' } })
+        # Per-scope type filter: 'User' scopes are per-user consentable ("Per User Permissions"),
+        # 'Admin' scopes require tenant-wide admin consent. Empty scope values are excluded so
+        # joins never emit dangling commas; a blank result means no matching scopes of that type.
+        $consents = @($servicePrincipals | Where-Object { (($_.publishedPermissionScopes.value -like "*offline_access*") -or ($_.publishedPermissionScopes.value -like "*EWS.AccessAsUser.All*")) } | Select-Object @{n = 'displayName'; e = { $_.displayName } }, @{n = 'publisherName'; e = { $_.publisherName } }, @{n = 'Delegated Permissions'; e = { @($_.publishedPermissionScopes | Where-Object { ($_.type -eq 'User') -and (($_.value -like "*EWS.AccessAsUser.All*") -or ($_.value -like "*offline_access*")) } | ForEach-Object { $_.value } | Where-Object { $_ }) -join ', ' } }, @{n = 'API Permissions'; e = { @($_.publishedPermissionScopes | Where-Object { ($_.type -eq 'Admin') -and (($_.value -like "*EWS.AccessAsUser.All*") -or ($_.value -like "*offline_access*")) } | ForEach-Object { $_.value } | Where-Object { $_ }) -join ', ' } })
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
@@ -194,7 +197,7 @@ Function Inspect-ApplicationPersistence {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -209,9 +212,9 @@ Function Inspect-ApplicationPersistence {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -11,10 +11,15 @@ Function Inspect-IPInUrlIsSpam {
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
+        $settingOn = 0
+
         $totalCount = ($policies | Measure-Object).Count
 
         Foreach ($policy in $policies) {
-            If ($policy.IncreaseScoreWithNumericIps -ne "On") {
+            If ($policy.IncreaseScoreWithNumericIps -eq "On") {
+                $settingOn ++
+            }
+            elseif ($policy.IncreaseScoreWithNumericIps -ne "On") {
                 $result = [PSCustomObject]@{
                     Name  = $policy.Name
                     Prop  = [PSCustomObject]@{
@@ -29,7 +34,7 @@ Function Inspect-IPInUrlIsSpam {
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -44,9 +49,9 @@ Function Inspect-IPInUrlIsSpam {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

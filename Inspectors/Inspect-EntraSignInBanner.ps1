@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -27,10 +27,10 @@ Function Inspect-EntraSignInBanner {
         }
 
         $adjudication = If ($govCloud) {
-            'DISA publishes no string to match on, and the full Standard Mandatory DOD Notice and Consent Banner exceeds the 1024-character limit of this field, so DOD tenants carry an authorized shorter variant. The stored text is reported here for a reviewer to adjudicate against the banner text the organization is authorized to use.'
+            'The full Standard Mandatory DOD Notice and Consent Banner exceeds the 1024-character limit of this field, so DOD tenants carry an authorized shorter variant. The stored text is reported here for a reviewer to adjudicate against the banner text the organization is authorized to use.'
         }
         Else {
-            'NIST SP 800-53 Rev 5 AC-8 and NIST SP 800-171 Rev 3 03.01.09 ask for a system use notification consistent with the laws, directives, and policies that apply to the organization. Neither prescribes wording. The stored text is reported here for a reviewer to adjudicate against the obligations the organization actually carries.'
+            'The appropriate wording depends on the laws, directives, and policies that apply to the organization. The stored text is reported here for a reviewer to adjudicate against the obligations the organization actually carries.'
         }
 
         Function Get-BannerSurface ($uri, $label, $language) {
@@ -120,19 +120,20 @@ Function Inspect-EntraSignInBanner {
                 }) | Out-Null
         }
 
-        # A banner present and recognised on every surface is a pass, so it returns no finding
-        # rather than being reported at this finding's severity. The conditions are the ones the
-        # source edition used to reach its BannerPresent and SystemUseNotificationPresent states.
-        $compliant = If ($govCloud) {
-            ($withText -gt 0) -and ($withBanner -gt 0) -and ($withoutText -eq 0) -and ($withBanner -ge $withText)
+        $key = If ($govCloud) {
+            If ($withText -eq 0) { 'NoBannerConfigured' }
+            ElseIf ($withBanner -eq 0) { 'BannerTextUnrecognized' }
+            ElseIf ($withoutText -gt 0 -or $withBanner -lt $withText) { 'BannerCoverageIncomplete' }
+            Else { 'BannerPresent' }
         }
         Else {
-            ($withText -gt 0) -and ($withoutText -eq 0)
+            If ($withText -eq 0) { 'NoSystemUseNotification' }
+            ElseIf ($withoutText -gt 0) { 'SystemUseNotificationIncomplete' }
+            Else { 'SystemUseNotificationPresent' }
         }
 
-        If ($compliant) { Return $null }
-
         $finding.AffectedObjects = $rows
+        If ($key -in @('BannerPresent', 'BannerTextUnrecognized', 'NoSystemUseNotification', 'SystemUseNotificationIncomplete', 'SystemUseNotificationPresent')) { Return $null }
 
         Return $finding
     }

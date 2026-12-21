@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -67,10 +67,11 @@ Function Inspect-GlobalSecureAccessState {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement '' -Reason Cloud
             Return $finding
         }
 
-        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - Global Secure Access service state'
                     Prop  = [PSCustomObject]@{
@@ -80,6 +81,7 @@ Function Inspect-GlobalSecureAccessState {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -138,18 +140,7 @@ Function Inspect-GlobalSecureAccessState {
         }
 
         If ($signalingEnabled -and $dependentPolicies.Count -eq 0) {
-            $finding.AffectedObjects.Add([PSCustomObject]@{
-                    Name  = 'Global Secure Access Conditional Access signaling'
-                    Prop  = [PSCustomObject]@{
-                        'SignalingStatus'          = $signalingStatus
-                        'TrafficForwarding'        = $profileSummary
-                        'CompliantNetworkLocation' = $(If ($compliantLocationIds.Count -gt 0) { "Present ($($compliantLocationIds.Count) location object(s))" } Else { 'Not present' })
-                        'ConsumingPolicies'        = 'None. No enabled Conditional Access policy blocks access from outside the compliant network location.'
-                        'AssessmentScope'          = 'Service state only. This inspector did not evaluate which devices run the Global Secure Access client, and client coverage is not assessable through Microsoft Graph.'
-                    }
-                    State = ''
-                })
-            Return $finding
+            Return $null
         }
 
         Return $null
@@ -166,6 +157,7 @@ Function Inspect-GlobalSecureAccessState {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

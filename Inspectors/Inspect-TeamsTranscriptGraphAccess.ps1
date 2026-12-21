@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -26,6 +26,7 @@ Function Inspect-TeamsTranscriptGraphAccess {
         # artifacts, including transcripts (OnlineMeetingTranscript.Read.All), via Graph on behalf of
         # granted users. Enumerate them so each grant can be reviewed. Read defensively because the
         # Teams connection or cmdlet may be unavailable in some run modes.
+        $errorMark = $Error.Count
         Try {
             $policies = Get-CsApplicationAccessPolicy -ErrorAction Stop
             Foreach ($policy in $policies) {
@@ -34,7 +35,7 @@ Function Inspect-TeamsTranscriptGraphAccess {
                         Name  = "Application access policy: $($policy.Identity)"
                         Prop  = [PSCustomObject]@{
                             'AppIds'      = $appIds
-                            'Description' = if ($policy.Description) { $policy.Description } else { '' }
+                            'Description' = if ([string]::IsNullOrWhiteSpace($policy.Description)) { 'None' } else { $policy.Description }
                             'Note'        = 'Apps in this policy can access online-meeting artifacts, including transcripts, via Graph on behalf of granted users. Confirm each app should retain transcript access.'
                         }
                         State = ''
@@ -43,11 +44,12 @@ Function Inspect-TeamsTranscriptGraphAccess {
         }
         Catch {
             Write-Warning "Get-CsApplicationAccessPolicy unavailable: $($_.Exception.Message)"
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $finding.AffectedObjects = $objects
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -58,9 +60,9 @@ Function Inspect-TeamsTranscriptGraphAccess {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

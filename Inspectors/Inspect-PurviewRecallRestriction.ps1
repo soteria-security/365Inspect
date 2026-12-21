@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -13,11 +13,13 @@ Function Inspect-PurviewRecallRestriction {
     Try {
         $dlpAvailable = $true
         $policies = $null
+        $errorMark = $Error.Count
         Try {
             $policies = @(Get-DlpCompliancePolicy -ErrorAction Stop)
         }
         Catch {
             $dlpAvailable = $false
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         If (-not $dlpAvailable) {
@@ -30,6 +32,7 @@ Function Inspect-PurviewRecallRestriction {
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Purview Endpoint DLP'
             Return $finding
         }
 
@@ -53,11 +56,13 @@ Function Inspect-PurviewRecallRestriction {
 
         foreach ($policy in $policies) {
             $policyRules = @()
+            $errorMark2 = $Error.Count
             Try {
                 $policyRules = @(Get-DlpComplianceRule -Policy $policy.Name -ErrorAction Stop)
             }
             Catch {
                 $ruleReadFailures.Add("$($policy.Name): $($_.Exception.Message)") | Out-Null
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                 continue
             }
 
@@ -167,6 +172,7 @@ Function Inspect-PurviewRecallRestriction {
                     Prop  = [PSCustomObject]@{ 'Detail' = "$($_.Exception.Message)" }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Purview Endpoint DLP'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

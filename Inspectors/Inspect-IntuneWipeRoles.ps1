@@ -1,16 +1,40 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = $out_path
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+$path = $global:deliverables_path
 
 Function Inspect-IntuneWipeRoles {
     Try {
-        $license = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value.ServicePlans |
-        Where-Object { $_.ServicePlanName -eq 'AAD_PREMIUM_P2' }
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Intune Plan 1'
+                        'Recommendation'  = "Acquire $('Microsoft Intune Plan 1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1'
+            Return $finding
+        }
+        # SOTERIA-VERIFIED 2026-10-19: this flag gates the Privileged Identity Management endpoints
+        # below, and PIM is satisfied by EITHER Microsoft Entra ID P2 OR Microsoft Entra ID
+        # Governance: "You need either Microsoft Entra ID Governance licenses or Microsoft Entra ID
+        # P2 licenses to use PIM and all of its settings", and the ID Governance product requires
+        # only a prerequisite containing AAD_PREMIUM or AAD_PREMIUM_P2.
+        #   https://learn.microsoft.com/en-us/entra/id-governance/licensing-fundamentals
+        # Comparing AAD_PREMIUM_P2 with -eq skipped the PIM path in a tenant on Entra ID P1 plus ID
+        # Governance, which has PIM, so eligible role assignments went unreported. Resolved before
+        # any Graph call, at no cost: the catalog is read once per run.
+        $license = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2 or Microsoft Entra ID Governance' -Catalog @(Get-TenantLicenseCatalogCached)
 
         # ================= CONFIG =================
         $WipeActions = @(
@@ -66,7 +90,13 @@ Function Inspect-IntuneWipeRoles {
 
             if ($GroupMemberCache.ContainsKey($GroupId)) { return $GroupMemberCache[$GroupId] }
 
-            $members = Invoke-PagedGraphRequest -Uri "/beta/groups/$GroupId/transitiveMembers"
+            try {
+                $members = Invoke-PagedGraphRequest -Uri "/beta/groups/$GroupId/transitiveMembers"
+            }
+            catch {
+                if ("$($_.ToString()) $($_.Exception.Message)" -notmatch 'Request_ResourceNotFound|NotFound') { throw }
+                $members = @()
+            }
             $filtered = $members | Where-Object {
                 ($_.'@odata.type' -match 'user') -or ($_.'@odata.type' -match 'servicePrincipal')
             }
@@ -92,6 +122,15 @@ Function Inspect-IntuneWipeRoles {
                 else { return "TimeBound" }
             }
             return "Unknown"
+        }
+
+        Function Inspect-RiskLevel {
+            param([int]$DeviceCount, [string]$PIMState)
+
+            if ($PIMState -eq "Active") { return "Critical" }
+            if ($DeviceCount -gt 10000) { return "Critical" }
+            if ($DeviceCount -gt 1000) { return "High" }
+            return "Medium"
         }
 
         function Add-IntuneResult {
@@ -127,6 +166,7 @@ Function Inspect-IntuneWipeRoles {
                             ScopeType      = $ScopeType
                             ScopeTags      = ($ResourceScopes -join ',')
                             DeviceCount    = $DeviceCount
+                            RiskLevel      = Inspect-RiskLevel -DeviceCount $DeviceCount
                             Actions        = ($MatchedActions -join ',')
                             PIM_State      = $null
                             AssignmentType = $null
@@ -145,6 +185,7 @@ Function Inspect-IntuneWipeRoles {
                         ScopeType      = $ScopeType
                         ScopeTags      = ($ResourceScopes -join ',')
                         DeviceCount    = $DeviceCount
+                        RiskLevel      = Inspect-RiskLevel -DeviceCount $DeviceCount
                         Actions        = ($MatchedActions -join ',')
                         PIM_State      = $null
                         AssignmentType = $null
@@ -175,6 +216,7 @@ Function Inspect-IntuneWipeRoles {
                     ScopeType      = "AllDevices"
                     ScopeTags      = "N/A"
                     DeviceCount    = $DeviceCache.Count
+                    RiskLevel      = Inspect-RiskLevel -DeviceCount $DeviceCache.Count -PIMState $PIMState
                     Actions        = "Implicit Full Intune Control"
                     PIM_State      = $PIMState
                     AssignmentType = $AssignmentType
@@ -225,12 +267,14 @@ Function Inspect-IntuneWipeRoles {
 
             $roleAssignments = [System.Collections.Generic.List[object]]::new()
             foreach ($child in $childAssignments) {
+                $errorMark = $Error.Count
                 try {
                     $full = Invoke-MgGraphRequest -Method GET -Uri "/beta/deviceManagement/roleAssignments/$($child.id)"
                     $roleAssignments.Add($full)
                 }
                 catch {
                     Write-Host "      [!] Could not re-fetch assignment '$($child.displayName)' ($($child.id)): $_" -ForegroundColor Red
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 }
             }
 
@@ -293,7 +337,7 @@ Function Inspect-IntuneWipeRoles {
         if ($license) {
             # ===== PIM PATH (AAD P2) =====
             # Covers both active-assigned and eligible-assigned principals via PIM schedule instances.
-            Write-Host "[*] AAD P2 detected — using PIM schedule instance endpoints." -ForegroundColor Cyan
+            Write-Host "[*] AAD P2 detected - using PIM schedule instance endpoints." -ForegroundColor Cyan
 
             $PIM_Active = Invoke-PagedGraphRequest -Uri "/beta/roleManagement/directory/roleAssignmentScheduleInstances"
             $PIM_Eligible = Invoke-PagedGraphRequest -Uri "/beta/roleManagement/directory/roleEligibilityScheduleInstances"
@@ -336,9 +380,9 @@ Function Inspect-IntuneWipeRoles {
         }
         else {
             # ===== NON-PIM PATH (no AAD P2) =====
-            # Falls back to standard role assignment endpoint — only reflects directly
+            # Falls back to standard role assignment endpoint - only reflects directly
             # assigned (non-eligible) principals. No PIM schedule data is available.
-            Write-Host "[*] No AAD P2 license detected — falling back to standard role assignments." -ForegroundColor Yellow
+            Write-Host "[*] No AAD P2 license detected - falling back to standard role assignments." -ForegroundColor Yellow
 
             $standardAssignments = Invoke-PagedGraphRequest -Uri "/beta/roleManagement/directory/roleAssignments?`$expand=principal"
 
@@ -350,7 +394,7 @@ Function Inspect-IntuneWipeRoles {
                 $principal = $assignment.principal
 
                 if (-not $principal) {
-                    # principal may not have expanded — fall back to a direct fetch
+                    # principal may not have expanded - fall back to a direct fetch
                     $principal = Inspect-DirectoryObject $assignment.principalId
                 }
 
@@ -382,7 +426,16 @@ Function Inspect-IntuneWipeRoles {
         # ================= OUTPUT =================
         Write-Host "`n[*] Enumeration complete. Total results: $($Results.Count)" -ForegroundColor Cyan
 
-        $sorted = $Results | Sort-Object DeviceCount -Descending
+        $sorted = $Results | Sort-Object @{
+            Expression = {
+                switch ($_.RiskLevel) {
+                    "Critical" { 0 }
+                    "High" { 1 }
+                    "Medium" { 2 }
+                    default { 3 }
+                }
+            }
+        }, DeviceCount -Descending
 
         $sorted | Export-Excel -Path (Join-Path $path 'Intune_Wipe_Exposure.xlsx') -TableName "WipeExposure" -TableStyle Medium16 -AutoFilter -AutoSize
         $sorted | ConvertTo-Json -Depth 5 | Out-File (Join-Path $path 'Intune_Wipe_Exposure.json')
@@ -396,10 +449,12 @@ Function Inspect-IntuneWipeRoles {
                     AccessPath     = $_.AccessPath
                     ScopeType      = $_.ScopeType
                     DeviceCount    = $_.DeviceCount
-                    PIM_State      = $_.PIM_State
-                    AssignmentType = $_.AssignmentType
+                    RiskLevel      = $_.RiskLevel
+                    # PIM does not apply to Intune RBAC assignments - those rows carry $null.
+                    PIM_State      = if ([string]::IsNullOrWhiteSpace($_.PIM_State)) { 'N/A' } else { $_.PIM_State }
+                    AssignmentType = if ([string]::IsNullOrWhiteSpace($_.AssignmentType)) { 'N/A' } else { $_.AssignmentType }
                 }
-                State = ''
+                State = $_.RiskLevel
             }
         }
 
@@ -407,7 +462,7 @@ Function Inspect-IntuneWipeRoles {
             $finding.AffectedObjects = $reportObjects
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -422,9 +477,9 @@ Function Inspect-IntuneWipeRoles {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

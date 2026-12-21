@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Do Not Bypass the Safe Links Feature",
-  "Description": "In Exchange, it is possible to create mail transport rules that bypass the Safe Links detection capability. The rules listed above bypass the Safe Links capability. Consider reviewing these rules, as bypassing the Safe Links capability even for a subset of senders should be considered dangerous.",
-  "Remediation": "Navigate to the Mail Flow > Rules screen in the Exchange Admin Center. Look for the offending rules and begin the process of assessing who created them and whether they are necessary to the continued function of the organization. If they are not, remove the rules.",
+  "Description": "In Exchange, it is possible to create mail transport rules that bypass the Safe Links detection capability. The rules listed above bypass the Safe Links capability. Consider reviewing these rules, as bypassing the Safe Links capability even for a subset of senders should be considered dangerous.\n\nOne or more enabled mail transport rules that bypass the Safe Links capability were found. The rules are listed in the affected objects for review.",
+  "Remediation": "<p>Navigate to the Mail Flow &gt; Rules screen in the Exchange Admin Center. Look for the offending rules and begin the process of assessing who created them and whether they are necessary to the continued function of the organization. If they are not, remove the rules.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> For senders or recipients that were previously exempted, links in email are again rewritten and checked at time-of-click, so users will see Safe Links URL rewriting, a brief redirect when opening links, and occasional warning or block pages for URLs judged malicious.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Removing or narrowing the transport rules that bypass Safe Links restores scanning for the affected mail flow and may surface new detections and user-reported blocks; confirm that no legitimate integration relied on the exemption before removing it.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-TransportRule -Identity 'Rule Name'",

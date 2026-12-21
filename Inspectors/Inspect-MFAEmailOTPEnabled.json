@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Email MFA Authentication Method Enabled Without Active Use Case",
-  "Description": "Leaving unused authentication methods enabled increases risk without providing operational benefit.",
-  "Remediation": "If Email MFA is not required for SSPR or external identity scenarios, disable the method by navigating to Microsoft Entra > Protection > Authentication methods > Email OTP and setting the state to Disabled.\nThis can also be accomplished via Microsoft Graph PowerShell:\nUpdate-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'email' -State 'disabled'",
+  "Description": "Leaving unused authentication methods enabled increases risk without providing operational benefit.\n\nThe Email authentication method is enabled on the tenant, however Self Service Password Reset (SSPR) is not enabled and external identity OTP is disabled. Email MFA exists exclusively to support SSPR; with no active use case justifying it, this method should be disabled to reduce unnecessary attack surface.",
+  "Remediation": "<p>If Email MFA is not required for SSPR or external identity scenarios, disable the method by navigating to Microsoft Entra &gt; Protection &gt; Authentication methods &gt; Email OTP and setting the state to Disabled. This can also be accomplished via Microsoft Graph PowerShell: Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'email' -State 'disabled'</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If email one-time passcode is disabled, users who relied on it for self-service password reset must use another registered method; most users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators decide whether self-service password reset is needed and disable email OTP if not; confirm no SSPR-dependent process relies on email verification before disabling.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Email authentication method: disabled (when SSPR is not in use)",
   "ReturnedValue": "",
   "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'Email' -State 'disabled'",

@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-GrantedAppRoleAssignments {
     Try {
@@ -74,9 +74,9 @@ Function Inspect-GrantedAppRoleAssignments {
             'Place.Read.All'
         )
 
-        # Known Microsoft first-party owner tenants — same allowlist used by other inspectors
+        # Known Microsoft first-party owner tenants - same allowlist used by other inspectors
         # in this repo (Inspect-AppsUnverifiedPublishers, Inspect-SpoofedApplications,
-        # Inspect-KnownMaliciousApplications) — extended with Microsoft Accounts tenant.
+        # Inspect-KnownMaliciousApplications) - extended with Microsoft Accounts tenant.
         $microsoftOwnerTenants = @(
             'f8cdef31-a31e-4b4a-93e4-5f571e91255a',
             '72f988bf-86f1-41af-91ab-2d7cd011db47',
@@ -110,6 +110,7 @@ Function Inspect-GrantedAppRoleAssignments {
 
         # Pre-warm the cache with Microsoft Graph (appId 00000003-0000-0000-c000-000000000000)
         # so the first SP iterated doesn't pay the lookup cost alone.
+        $errorMark = $Error.Count
         Try {
             $graphSp = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals?`$filter=appId eq '00000003-0000-0000-c000-000000000000'&`$select=id,displayName,appRoles").Value | Select-Object -First 1
             if ($null -ne $graphSp) {
@@ -123,7 +124,10 @@ Function Inspect-GrantedAppRoleAssignments {
             }
         }
         Catch {
-            # Non-fatal — cache will be populated on demand below
+            # Non-fatal - cache will be populated on demand below
+            Write-Warning "Inspect-GrantedAppRoleAssignments: Invoke-GraphRequest failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         $rows = [System.Collections.Generic.List[Object]]::new()
@@ -136,6 +140,7 @@ Function Inspect-GrantedAppRoleAssignments {
             }
 
             $assignments = [System.Collections.Generic.List[Object]]::new()
+            $errorMark = $Error.Count
             Try {
                 $assignmentQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals/$($sp.id)/appRoleAssignments")
                 if ($null -ne $assignmentQuery.Value) { $assignments.AddRange($assignmentQuery.Value) }
@@ -145,6 +150,7 @@ Function Inspect-GrantedAppRoleAssignments {
                 }
             }
             Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 If ($_.Exception.Message -match "(429)") {
                     Start-Sleep -Seconds 5
                     $assignmentQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals/$($sp.id)/appRoleAssignments")
@@ -167,6 +173,7 @@ Function Inspect-GrantedAppRoleAssignments {
 
                 # Populate cache entry for this resource if missing.
                 if (-not $resourceCache.ContainsKey($resourceId)) {
+                    $errorMark2 = $Error.Count
                     Try {
                         $resourceSp = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals/$resourceId`?`$select=id,displayName,appRoles")
                         $resourceCache[$resourceId] = @{
@@ -182,12 +189,13 @@ Function Inspect-GrantedAppRoleAssignments {
                             DisplayName = $assignment.resourceDisplayName
                             Roles       = @{}
                         }
+                        While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                     }
                 }
 
                 $permissionName = $resourceCache[$resourceId].Roles[$appRoleId]
                 if ([string]::IsNullOrEmpty($permissionName)) {
-                    # Couldn't resolve — record the GUID for human investigation.
+                    # Couldn't resolve - record the GUID for human investigation.
                     $permissionName = "UNRESOLVED:$appRoleId"
                 }
 
@@ -222,16 +230,16 @@ Function Inspect-GrantedAppRoleAssignments {
                     'Publisher'            = if ([string]::IsNullOrEmpty($sp.publisherName)) { 'None' } else { $sp.publisherName }
                     'AppOwnerTenant'       = if ([string]::IsNullOrEmpty($sp.appOwnerOrganizationId)) { 'Unknown' } else { $sp.appOwnerOrganizationId }
                     'VerifiedPublisher'    = if ($null -ne $sp.verifiedPublisher.verifiedPublisherId) { 'Yes' } else { 'No' }
-                    'CriticalPermissions'  = ($criticalGranted -join ', ')
-                    'HighPermissions'      = ($highGranted -join ', ')
-                    'MediumPermissions'    = ($mediumGranted -join ', ')
+                    'CriticalPermissions'  = if ($criticalGranted.Count -eq 0) { 'None' } else { ($criticalGranted -join ', ') }
+                    'HighPermissions'      = if ($highGranted.Count -eq 0) { 'None' } else { ($highGranted -join ', ') }
+                    'MediumPermissions'    = if ($mediumGranted.Count -eq 0) { 'None' } else { ($mediumGranted -join ', ') }
                 }
                 State = ''
             }
 
             $rows.Add($row)
 
-            # Supplemental flat CSV export — same pattern as Inspect-AppOAuthPermissionGrants.
+            # Supplemental flat CSV export - same pattern as Inspect-AppOAuthPermissionGrants.
             [PSCustomObject]@{
                 'Application Name'    = $sp.displayName
                 'AppId'               = $sp.appId
@@ -245,10 +253,11 @@ Function Inspect-GrantedAppRoleAssignments {
         }
 
         if ($rows.Count -gt 0) {
+            $hasCritical = $rows | Where-Object { $_.Prop.CriticalPermissions -ne 'None' }
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -263,9 +272,9 @@ Function Inspect-GrantedAppRoleAssignments {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

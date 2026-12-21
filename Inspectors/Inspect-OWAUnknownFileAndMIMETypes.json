@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "OWA Action for Unknown File and MIME Types Not Configured to Block",
-  "Description": "Default actions for unknown file and Multipurpose Internet Mail Extensions (MIME) types in OWA allow messages containing these attachments and embedded objects to be delivered to the recipient. Files and MIME objects with unknown or unrecognized types make assessing risk more difficult for users and some security tooling. It is recommended to configure OWA to block these objects.",
-  "Remediation": "It is recommended to configure OWA to block all unknown file and MIME type objects.",
+  "Description": "Default actions for unknown file and Multipurpose Internet Mail Extensions (MIME) types in OWA allow messages containing these attachments and embedded objects to be delivered to the recipient. Files and MIME objects with unknown or unrecognized types make assessing risk more difficult for users and some security tooling. It is recommended to configure OWA to block these objects.\n\nOne or more Outlook on the web mailbox policies do not block unknown file and MIME types. The affected policies, and their current action, have been exported for review.",
+  "Remediation": "<p>It is recommended to configure OWA to block all unknown file and MIME type objects.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Attachments and embedded objects of unknown file or MIME type are no longer delivered to users in OWA, so a rare legitimate but unrecognized attachment type could be blocked; common file types are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set OWA to block unknown file and MIME types (Set-OwaMailboxPolicy); monitor for legitimate unusual attachment types being blocked and add them to the allowed list as needed.</span>",
   "DefaultValue": "Allow",
   "ExpectedValue": "Block",

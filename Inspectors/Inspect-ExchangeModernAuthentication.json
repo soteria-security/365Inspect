@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Modern Authentication is Not Enabled",
-  "Description": "Modern Authentication is an Exchange feature that allows authentication capabilities such as Multi-Factor Authentication, smart cards, and certificate-based authentication to function. It is recommended that Modern Authentication be enabled for Exchange Online in order to provide these capabilities.",
-  "Remediation": "Use the Set-OrganizationConfig PowerShell commandlet as follows: 'Set-OrganizationConfig -OAuth2ClientProfileEnabled $true'. Multiple reference guides are linked in the References section below.",
+  "Description": "Modern Authentication is an Exchange feature that allows authentication capabilities such as Multi-Factor Authentication, smart cards, and certificate-based authentication to function. It is recommended that Modern Authentication be enabled for Exchange Online in order to provide these capabilities.\n\nModern Authentication is not enabled for Exchange Online on the tenant.",
+  "Remediation": "<p>Use the Set-OrganizationConfig PowerShell commandlet as follows: 'Set-OrganizationConfig -OAuth2ClientProfileEnabled $true'. Multiple reference guides are linked in the References section below.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users gain modern authentication for Exchange, enabling MFA, certificate, and smart-card sign-in; most clients transition seamlessly, and very old clients that only support basic authentication may need updating.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable the OAuth2 client profile (modern authentication) for Exchange Online; this is a prerequisite for MFA on mail and is generally transparent, though legacy clients should be identified and updated.</span>",
   "DefaultValue": "True",
   "ExpectedValue": "True",

@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "EnableOutlookEvents Enabled",
-  "Description": "The EnableOutlookEvents parameter specifies whether Outlook or Outlook on the web (formerly known as Outlook Web App) automatically discovers events from email messages and adds them to user calendars. With this setting enabled, it is possible for an attacker to send a specially crafted event invitation containing malicious code and have Outlook automatically execute it.",
-  "Remediation": "It is recommended to leave this parameter with the default $false value.",
+  "Description": "The EnableOutlookEvents parameter specifies whether Outlook or Outlook on the web (formerly known as Outlook Web App) automatically discovers events from email messages and adds them to user calendars. With this setting enabled, it is possible for an attacker to send a specially crafted event invitation containing malicious code and have Outlook automatically execute it.\n\nEnableOutlookEvents is enabled in the tenant organization configuration.",
+  "Remediation": "<p>It is recommended to leave this parameter with the default $false value.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Outlook no longer automatically detects events from email and adds them to the calendar, so users add such events manually; this reduces automatic parsing of message content.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators leave or set EnableOutlookEvents to its default false; this is a minor experience change that disables automatic event detection from email.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "False",

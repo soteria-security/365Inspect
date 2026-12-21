@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Safe Links Not Enabled",
-  "Description": "Safe Links is a feature of Microsoft 365 that enables real-time detection of malicious links in incoming Exchange emails and other Office 365 applications, such as Microsoft Teams.",
-  "Remediation": "Safe Links can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first guide below is a quick introduction to enabling Safe Links while the second is a detailed reference.",
+  "Description": "Safe Links is a feature of Microsoft 365 that enables real-time detection of malicious links in incoming Exchange emails and other Office 365 applications, such as Microsoft Teams.\n\nOne or more enabled Safe Links rules were found whose associated policy has Safe Links disabled for email, Teams, Office, and internal senders. This may be because the organization does not have the appropriate license level to use the feature, or because it has been disabled. This lowers the amount of built-in protection Microsoft 365 offers the organization against phishing and other attacks. The affected policies have been exported for review.",
+  "Remediation": "<p>Safe Links can be configured by navigating to the Threat Management portal in the Office 365 Security and Compliance center. The first guide below is a quick introduction to enabling Safe Links while the second is a detailed reference.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Links in email and supported Office apps are rewritten and checked at time-of-click, so users see a brief redirect and an occasional warning or block page for malicious URLs; legitimate links open normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Safe Links in the relevant policies; this is largely transparent, though confirm settings such as click-through and scanning behavior to balance protection with user experience.</span>",
   "DefaultValue": "SafeLinks Enabled",
   "ExpectedValue": "SafeLinks Enabled",

@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Licensed Users Found in Admin Roles",
-  "Description": "Privileged users that have administrative rights in Microsoft 365 should not be licensed for mail or other user applications. This increases the risk of account compromise when administrative accounts are used for day-to-day activities.",
-  "Remediation": "Ensure that there are separate accounts for daily user activities and Microsoft Entra administration. Remove application licenses from administrative users to reduce the risk of successful phishing attempts. The below reference can be applied to all administrative roles.",
+  "Description": "Privileged users that have administrative rights in Microsoft 365 should not be licensed for mail or other user applications. This increases the risk of account compromise when administrative accounts are used for day-to-day activities.\n\nOne or more users holding administrative roles are assigned application licenses on the same account, so their privileged identities are also exposed to mail and other user applications.",
+  "Remediation": "<p>Ensure that there are separate accounts for daily user activities and Microsoft Entra administration. Remove application licenses from administrative users to reduce the risk of successful phishing attempts. The below reference can be applied to all administrative roles.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Affected administrators lose mailbox and productivity-app access on their admin accounts and perform day-to-day work from their separate standard accounts; regular users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators remove user-application licenses from privileged accounts and enforce separate accounts for daily work versus administration; plan the account split so admins retain a licensed standard identity for email and apps.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

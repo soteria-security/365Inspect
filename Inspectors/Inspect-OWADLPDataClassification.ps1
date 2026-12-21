@@ -1,12 +1,29 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-OWADLPDataClassification {
     Try {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Purview Data Loss Prevention' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Purview Data Loss Prevention'
+                        'Recommendation'  = "Acquire $('Microsoft Purview Data Loss Prevention') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Purview Data Loss Prevention'
+            Return $finding
+        }
         $policies = $null
         Try {
             $policies = @(Get-DlpCompliancePolicy -ErrorAction Stop | Where-Object {
@@ -18,6 +35,7 @@ Function Inspect-OWADLPDataClassification {
 
         $rows = [System.Collections.Generic.List[Object]]::new()
         foreach ($policy in $policies) {
+            $errorMark = $Error.Count
             Try {
                 $rules = Get-DlpComplianceRule -Policy $policy.Name -ErrorAction Stop
                 foreach ($rule in $rules) {
@@ -46,14 +64,17 @@ Function Inspect-OWADLPDataClassification {
                         State = ''
                     })
                 }
-            } Catch { Continue }
+            } Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+                Continue
+            }
         }
 
         if ($rows.Count -gt 0) {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -62,9 +83,9 @@ Function Inspect-OWADLPDataClassification {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Users Allowed to Start Trial Services and Licenses",
-  "Description": "By default, users in a Microsoft 365 tenant may begin trials of Microsoft services or Office 365 add-ons using a built-in self-service option. Administrators may wish to disable this functionality to prevent users from enabling undesired features.",
-  "Remediation": "Administrators may restrict the ability to start trials by navigating to the 'Microsoft 365 admin center' > Settings > Org settings > 'User owned apps and services' > Deselect 'Starting trials on behalf of your organization' > Select Save.",
+  "Description": "By default, users in a Microsoft 365 tenant may begin trials of Microsoft services or Office 365 add-ons using a built-in self-service option. Administrators may wish to disable this functionality to prevent users from enabling undesired features.\n\nUsers are allowed to start trial services and licenses in this tenant.",
+  "Remediation": "<p>Administrators may restrict the ability to start trials by navigating to the 'Microsoft 365 admin center' &gt; Settings &gt; Org settings &gt; 'User owned apps and services' &gt; Deselect 'Starting trials on behalf of your organization' &gt; Select Save.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can no longer start self-service trials of Microsoft services or add-ons on their own, so any needed capability is requested through normal licensing channels.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable self-service trials in Org Settings; communicate the request path, since this prevents users from provisioning trial licenses that bypass governance and can create unmanaged capabilities.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Invoke-MgGraphRequest -Method PATCH -Uri 'https://graph.microsoft.com/beta/admin/appsAndServices' -Body @{ settings = @{ isAppAndServicesTrialEnabled = $false } }",

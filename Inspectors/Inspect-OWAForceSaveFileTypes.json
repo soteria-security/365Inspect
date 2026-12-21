@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Force Saved File Types in OWA",
-  "Description": "List of all file types force saved in OWA.",
-  "Remediation": "It is recommended to review these values for any unexpected items, and periodically review the force saved file types to ensure technical and company policies are enforced.",
+  "Description": "List of all file types force saved in OWA.\n\nThe force saved file types configured on each Outlook on the web mailbox policy have been exported for review.",
+  "Remediation": "<p>It is recommended to review these values for any unexpected items, and periodically review the force saved file types to ensure technical and company policies are enforced.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No direct change from the review; if a file type is set to force-save, users must save those attachments to open them rather than viewing them inline in OWA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the OWA force-save file-type list via Set-OwaMailboxPolicy; force-saving adds friction for those types but reduces in-browser execution risk, so balance against usability.</span>",
   "DefaultValue": ".svgz, .html, .xml, .swf, .svg, .spl, .htm, .dir, .dcr",
   "ExpectedValue": ".svgz, .html, .xml, .swf, .svg, .spl, .htm, .dir, .dcr",

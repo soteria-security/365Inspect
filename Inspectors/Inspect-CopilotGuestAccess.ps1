@@ -1,9 +1,17 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseNames = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseName.ps1')
+
+. $licenseNames
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-CopilotGuestAccess {
     Try {
@@ -13,33 +21,52 @@ Function Inspect-CopilotGuestAccess {
         
         $query = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/users?`$filter=userType eq 'Guest'&`$count=true&`$select=id,displayName,userPrincipalName,assignedLicenses"
 
-        $matchingUsers = $query.value | Where-Object { ($_.assignedLicenses | Where-Object { $_.skuId -in $embeddedPlans }).Count -gt 0 }
+        $matchingUsers = @($query.value | Where-Object { @($_.assignedLicenses | Where-Object { $_.skuId -in $embeddedPlans }).Count -gt 0 })
 
-        if ($matchingUsers -ne $null -and $matchingUsers.Count -gt 0) {
+        if ($matchingUsers.Count -gt 0) {
             $copilotLicenses.AddRange($matchingUsers) | Out-Null
         }
 
         while ($query.'@odata.nextlink') {
             $query = Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')"
 
-            $matchingUsers = $query.value | Where-Object { ($_.assignedLicenses | Where-Object { $_.skuId -in $embeddedPlans }).Count -gt 0 }
+            $matchingUsers = @($query.value | Where-Object { @($_.assignedLicenses | Where-Object { $_.skuId -in $embeddedPlans }).Count -gt 0 })
 
-            if ($matchingUsers -ne $null -and $matchingUsers.Count -gt 0) {
+            if ($matchingUsers.Count -gt 0) {
                 $copilotLicenses.AddRange($matchingUsers) | Out-Null
             }
         }
-        If ($copilotLicenses) {
-            $messages = [System.Collections.ArrayList]::new()
-            ForEach ($license in $copilotLicenses) {
-                $messages.Add("Guest user $($license.displayName) with UPN $($license.userPrincipalName) has a license assigned that includes Microsoft 365 Copilot capabilities.") | Out-Null
-            }
+        $skuPartNumbers = @{}
+        ForEach ($sku in @(Get-TenantSubscribedSkusCached)) {
+            If ($sku.skuId) { $skuPartNumbers["$($sku.skuId)".ToLowerInvariant()] = "$($sku.skuPartNumber)" }
         }
 
-        $finding.AffectedObjects = $messages
+        ForEach ($guest in $copilotLicenses) {
+            $granting = @(@($guest.assignedLicenses) | Where-Object { $_.skuId -in $embeddedPlans } | ForEach-Object {
+                    $skuId = "$($_.skuId)".ToLowerInvariant()
+                    $product = Get-ProductDisplayName -SkuId $skuId -SkuPartNumber $skuPartNumbers[$skuId]
+                    If ($product.Name) { "$($product.Name)" } Else { $skuId }
+                })
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            $label = If ("$($guest.displayName)".Trim()) { "$($guest.displayName)" } Else { "$($guest.userPrincipalName)" }
+
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = $label
+                    Prop  = [PSCustomObject]@{
+                        'UserPrincipalName' = "$($guest.userPrincipalName)"
+                        'ObjectId'          = "$($guest.id)"
+                        'UserType'          = 'Guest'
+                        'GrantingLicenses'  = ($granting -join '; ')
+                    }
+                    State = ''
+                }) | Out-Null
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
+
+        Return $null
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -52,9 +79,9 @@ Function Inspect-CopilotGuestAccess {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

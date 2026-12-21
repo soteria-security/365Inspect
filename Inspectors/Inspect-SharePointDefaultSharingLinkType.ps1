@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -30,12 +30,15 @@ Function Inspect-SharePointDefaultSharingLinkType {
         )
 
         $rows = [System.Collections.Generic.List[Object]]::new()
+        $anonymousFound = $false
 
         ForEach ($s in $scopes) {
             If ($s.ExistingAccess -eq $true) { Continue }
 
             $resolved = Get-ScopeClass -Scope $s.Scope -LegacyValue $legacyLinkType
             If (($resolved.Class -eq 'Organization') -or ($resolved.Class -eq 'SpecificPeople')) { Continue }
+
+            If ($resolved.Class -eq 'Anonymous') { $anonymousFound = $true }
 
             $rows.Add([PSCustomObject]@{
                     Name  = $s.Name
@@ -69,7 +72,7 @@ Function Inspect-SharePointDefaultSharingLinkType {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

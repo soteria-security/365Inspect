@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-PhishingResistantAuthStrength {
     Try {
@@ -27,6 +31,7 @@ Function Inspect-PhishingResistantAuthStrength {
         $rows = [System.Collections.Generic.List[Object]]::new()
 
         # 1. Skip if Security Defaults is enforced.
+        $errorMark = $Error.Count
         Try {
             $securityDefaults = Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/identitySecurityDefaultsEnforcementPolicy"
             if ($securityDefaults.isEnabled -eq $true) {
@@ -34,31 +39,17 @@ Function Inspect-PhishingResistantAuthStrength {
             }
         }
         Catch {
-            # Continue — if we can't read this, assume Security Defaults is off (default for tenants with CA in use).
+            # Continue - if we can't read this, assume Security Defaults is off (default for tenants with CA in use).
+            Write-Warning "Inspect-PhishingResistantAuthStrength: Invoke-GraphRequest failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         # 2. License precondition: Authentication Strengths require Entra ID P1/P2.
-        $skus = [System.Collections.Generic.List[Object]]::new()
-        Try {
-            $skuQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/subscribedSkus")
-            if ($null -ne $skuQuery.Value) { $skus.AddRange($skuQuery.Value) }
-            while ($null -ne $skuQuery.'@odata.nextlink') {
-                $skuQuery = (Invoke-GraphRequest -Method GET -Uri "$($skuQuery.'@odata.nextlink')")
-                if ($null -ne $skuQuery.Value) { $skus.AddRange($skuQuery.Value) }
-            }
-        }
-        Catch {
-            # If we can't enumerate SKUs, fall through and let the Graph call fail naturally on the AS endpoint.
-        }
-
-        $hasPremium = $false
-        foreach ($sku in $skus) {
-            $servicePlans = $sku.servicePlans | ForEach-Object { $_.servicePlanName }
-            if ($servicePlans -contains 'AAD_PREMIUM' -or $servicePlans -contains 'AAD_PREMIUM_P2') {
-                $hasPremium = $true
-                break
-            }
-        }
+        # SOTERIA-VERIFIED 2026-10-20: resolved through the shared rule table rather than a raw
+        # /subscribedSkus scan, so a cancelled or zero-seat subscription is not counted as held and
+        # this inspector cannot disagree with a gated one in the same run. The catalog is read once.
+        $hasPremium = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
         if (-not $hasPremium) {
             $rows.Add([PSCustomObject]@{
@@ -70,11 +61,13 @@ Function Inspect-PhishingResistantAuthStrength {
                     State = ''
                 })
             $finding.AffectedObjects = $rows
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
         # 3. Enumerate authentication strength policies.
         $authStrengths = [System.Collections.Generic.List[Object]]::new()
+        $errorMark2 = $Error.Count
         Try {
             $authStrengthsQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/authenticationStrengthPolicies")
             if ($null -ne $authStrengthsQuery.Value) { $authStrengths.AddRange($authStrengthsQuery.Value) }
@@ -92,6 +85,7 @@ Function Inspect-PhishingResistantAuthStrength {
                     }
                     State = ''
                 })
+            While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
         }
 
         # Identify phishing-resistant strengths.
@@ -135,6 +129,7 @@ Function Inspect-PhishingResistantAuthStrength {
 
         # 4. Enumerate enabled CA policies and find those that reference a phishing-resistant strength.
         $caPolicies = [System.Collections.Generic.List[Object]]::new()
+        $errorMark3 = $Error.Count
         Try {
             $caQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/policies/conditionalAccessPolicies")
             if ($null -ne $caQuery.Value) { $caPolicies.AddRange($caQuery.Value) }
@@ -152,6 +147,7 @@ Function Inspect-PhishingResistantAuthStrength {
                     }
                     State = ''
                 })
+            While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
         }
 
         $phishingResistantPolicies = @($caPolicies | Where-Object {
@@ -183,7 +179,7 @@ Function Inspect-PhishingResistantAuthStrength {
 
                 $rolesCoveredByPolicy = ($includeRoles -contains $roleId) -or ($includeAllUsers -and $excludeRoles -notcontains $roleId)
                 if ($rolesCoveredByPolicy) {
-                    # Confirm the policy's app scope is broad enough — All apps or Office365 covers consent contexts.
+                    # Confirm the policy's app scope is broad enough - All apps or Office365 covers consent contexts.
                     $apps = $p.conditions.applications.includeApplications
                     $appsCovered = ($apps -contains 'All') -or ($apps -contains 'Office365') -or ($apps -contains 'MicrosoftAdminPortals')
                     if ($appsCovered) {
@@ -230,10 +226,14 @@ Function Inspect-PhishingResistantAuthStrength {
         }
 
         if ($rows.Count -gt 0) {
+            $hasNoStrength = $rows | Where-Object { $_.Name -eq 'No Phishing-Resistant Authentication Strength Defined' }
+            $hasGlobalAdminUncovered = $rows | Where-Object { $_.Prop.UncoveredRoles -match 'Global Administrator' }
+            $hasOtherAdminUncovered = $rows | Where-Object { $_.Name -eq 'Privileged Roles Not Covered by Phishing-Resistant Conditional Access' }
+
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -248,9 +248,9 @@ Function Inspect-PhishingResistantAuthStrength {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -1,14 +1,34 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-AntiSpoofingPolicy {
     Try {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Defender for Office 365 Plan 1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Defender for Office 365 Plan 1'
+                        'Recommendation'  = "Acquire $('Microsoft Defender for Office 365 Plan 1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Defender for Office 365 Plan 1'
+            Return $finding
+        }
         $policies = Get-AntiPhishPolicy | Where-object { $_.enabled -eq $true -and $_.Name -notmatch "Preset" }
 
+        $presetDisabled = $false
+
+        $errorMark = $Error.Count
         Try {
             $standardEOP = Get-EOPProtectionPolicyRule -Identity "Standard Preset Security Policy" -ErrorAction Stop
         }
@@ -18,8 +38,10 @@ Function Inspect-AntiSpoofingPolicy {
                     State = 'Disabled'
                 }
             }
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
+        $errorMark2 = $Error.Count
         Try {
             $standardATP = Get-ATPProtectionPolicyRule -Identity "Standard Preset Security Policy" -ErrorAction Stop
         }
@@ -29,8 +51,10 @@ Function Inspect-AntiSpoofingPolicy {
                     State = 'Disabled'
                 }
             }
+            While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
         }
 
+        $errorMark3 = $Error.Count
         Try {
             $strictEOP = Get-EOPProtectionPolicyRule -Identity "Strict Preset Security Policy" -ErrorAction Stop
         }
@@ -40,8 +64,10 @@ Function Inspect-AntiSpoofingPolicy {
                     State = 'Disabled'
                 }
             }
+            While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
         }
 
+        $errorMark4 = $Error.Count
         Try {
             $strictATP = Get-ATPProtectionPolicyRule -Identity "Strict Preset Security Policy" -ErrorAction Stop
         }
@@ -51,6 +77,7 @@ Function Inspect-AntiSpoofingPolicy {
                     State = 'Disabled'
                 }
             }
+            While ($Error.Count -gt $errorMark4) { $Error.RemoveAt(0) }
         }
 
         $incomplete = [System.Collections.Generic.List[Object]]::new()
@@ -90,11 +117,22 @@ Function Inspect-AntiSpoofingPolicy {
             }
         }
 
+        If ($strictATP.State -eq 'Disabled' -and $strictEOP.State -eq 'Disabled' -and $standardATP.State -EQ 'Disabled' -and $standardEOP.State -eq 'Disabled') {
+            $presetDisabled = $true
+        }
+
+        $discriminator = 'IncompletePresetsActive'
+
+        If ($incomplete -and $presetDisabled) {
+            $discriminator = 'IncompleteAndPresetsDisabled'
+        }
+
         If ($null -ne $results) {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            If ($discriminator -in @('IncompletePresetsActive')) { Return $null }
             Return $finding
         }
     }
@@ -109,9 +147,9 @@ Function Inspect-AntiSpoofingPolicy {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

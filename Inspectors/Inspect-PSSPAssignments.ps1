@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -28,8 +28,15 @@ Function Inspect-SPAssignments {
 
         #Check for Service Prinicpals
         Foreach ($appId in $appIds) {
+            $errorMark = $Error.Count
             Try {
-                $sPrincipal = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals?`$filter=appId eq '$appId'").Value.id
+                $sPrincipal = @((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals?`$filter=appId eq '$appId'").Value.id)[0]
+
+                # A tenant that has never used this first-party client has no service principal for
+                # it, so the filter returns nothing. Interpolating the empty id built
+                # /servicePrincipals//appRoleAssignedTo, which Graph answers 400. Nothing is assigned
+                # where nothing is provisioned, so move on to the next client.
+                If ([string]::IsNullOrWhiteSpace("$sPrincipal")) { Continue }
 
                 $users = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals/$($sPrincipal)/appRoleAssignedTo").Value
 
@@ -44,7 +51,10 @@ Function Inspect-SPAssignments {
                 }
             }
             Catch {
-                return $void
+                # $void is never assigned, so this returned $null and abandoned the whole inspector on
+                # the first client that failed, hiding whatever the second one had assigned.
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+                Continue
             }
         }
 
@@ -109,7 +119,7 @@ Function Inspect-SPAssignments {
             $finding.AffectedObjects = $results | Sort-Object
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -124,9 +134,9 @@ Function Inspect-SPAssignments {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

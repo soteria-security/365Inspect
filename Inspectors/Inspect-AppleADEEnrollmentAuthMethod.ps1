@@ -1,18 +1,19 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-AppleADEEnrollmentAuthMethod {
     Try {
-        # Apple ADE requires Intune. Emit the Unlicensed outcome when the tenant is not Intune-licensed
-        # (same license gate as Inspect-IntuneEnrollmentConfigs).
-        $Licenses = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-        $licensed = $Licenses.servicePlanName | Where-Object { $_ -match 'Intune' }
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Intune Plan 1 or higher' -Catalog @(Get-TenantLicenseCatalogCached)
 
-        If (-not ((($licensed | Measure-Object).Count -gt 1) -and (($licensed -match "intune") -and ($licensed -ne "INTUNE_O365")))) {
+        If (-not $licensed) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - Apple ADE Enrollment Profiles'
                     Prop  = [PSCustomObject]@{
@@ -22,6 +23,7 @@ Function Inspect-AppleADEEnrollmentAuthMethod {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Intune Plan 1 or higher'
             Return $finding
         }
 

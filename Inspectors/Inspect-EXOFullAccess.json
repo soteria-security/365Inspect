@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Mailboxes with FullAccess Delegates Found",
-  "Description": "Exchange Online mailboxes can delegate Full Access permissions to another account, granting that account the ability to open and act within the delegated mailbox.",
-  "Remediation": "This finding refers to individual mailboxes that have Full Access delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Remove-MailboxPermission -Identity $mailbox -AccessRights FullAccess -Confirm:$false -User $member. A list of affected email addresses is included in this report.",
+  "Description": "Exchange Online mailboxes can delegate Full Access permissions to another account, granting that account the ability to open and act within the delegated mailbox.\n\nOne or more Exchange Online mailboxes have delegated Full Access permissions to another account.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have Full Access delegated permissions. For these mailboxes, verify that the delegate access is expected, appropriate, and does not violate company policy. Remediation can be accomplished by running the following PowerShell command:  Remove-MailboxPermission -Identity $mailbox -AccessRights FullAccess -Confirm:$false -User $member. A list of affected email addresses is included in this report.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A delegate who had Full Access to another user mailbox loses the ability to open and act in that mailbox if the permission is removed; the mailbox owner is unaffected, and legitimate delegated access can be retained.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review Full Access delegations and remove those that are unexpected or violate policy; confirm shared-mailbox and assistant scenarios before removing, since revoking needed access disrupts delegated workflows.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-MailboxPermission -Identity <Mailbox> -User <Delegate> -AccessRights FullAccess -Confirm:$false",

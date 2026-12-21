@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Email Security Checks are Bypassed Based on Sender IP",
-  "Description": "In the Exchange transport rules settings, it is possible to implement transport rules that bypass spam filtering and other email security capabilities (Exchange Online Protection) based on an IP address or domain (allowlisting). This makes a significant assumption of trust that should be reviewed and reconsidered.",
-  "Remediation": "Locate the rules 365*Inspect* has identified (they are listed in this report) and determine who created the rules. Pursue a dialogue or analysis of whether the allowlisting is necessary for continued operations and whether another solution is possible. If the rules are not necessary, remove the rules.",
+  "Description": "In the Exchange transport rules settings, it is possible to implement transport rules that bypass spam filtering and other email security capabilities (Exchange Online Protection) based on an IP address or domain (allowlisting). This makes a significant assumption of trust that should be reviewed and reconsidered.\n\nThe transport rules listed herein bypass email security based on an IP address allowlist.",
+  "Remediation": "<p>Locate the rules 365<em>Inspect</em> has identified (they are listed in this report) and determine who created the rules. Pursue a dialogue or analysis of whether the allowlisting is necessary for continued operations and whether another solution is possible. If the rules are not necessary, remove the rules.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users may receive fewer spoofed or malicious messages once over-broad IP-based bypass rules are removed, because mail from those sources is again filtered; legitimate sources may need a narrower exception.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review transport rules that bypass filtering for IP ranges, identify their origin, and remove or tighten them; broad IP allow-lists can be abused to deliver mail past Exchange Online Protection, so scope exceptions to the minimum necessary.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-TransportRule -Identity '<RuleName>'",

@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Public Computer Detection Not Enabled",
-  "Description": "The PublicComputersDetectionEnabled parameter specifies whether Outlook on the web will detect when a user signs from a public or private computer or network, and then enforces the attachment handling settings from public networks. The default is $false. However, if this parameter is set to $true, Outlook on the web will determine if the user is signing in from a public computer, and all public attachment handling rules will be applied and enforced.",
-  "Remediation": "Follow Microsoft guidance and best practices to ensure the configuration meets business needs and policies.",
+  "Description": "The PublicComputersDetectionEnabled parameter specifies whether Outlook on the web will detect when a user signs from a public or private computer or network, and then enforces the attachment handling settings from public networks. The default is $false. However, if this parameter is set to $true, Outlook on the web will determine if the user is signing in from a public computer, and all public attachment handling rules will be applied and enforced.\n\nThe tenant uses an ADFS issuer, and the current PublicComputersDetectionEnabled value has been returned for review.",
+  "Remediation": "<p>Follow Microsoft guidance and best practices to ensure the configuration meets business needs and policies.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When public-computer detection is enabled, Outlook on the web applies stricter handling (such as limiting attachment downloads) when a user signs in from a public or untrusted network, adding protective limits in those sessions.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators configure public-computer detection per Microsoft guidance; this applies session restrictions on detected public access with minimal impact on normal corporate sessions.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "True",

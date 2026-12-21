@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "CloudPCs Found and Exported for Review",
-  "Description": "Cloud PCs are virtual Windows desktops hosted in the cloud via Windows 365, providing users with a persistent, personalized Windows experience accessible from any device, anywhere. Misconfiguration of these virtual desktops can lead to data leakage, lack/loss of visibility, unauthorized access, and more. It is recommended to create policies within Intune to enforce desired state configuration and compliance for all Cloud PCs.",
-  "Remediation": "Create and enforce Intune policies that define the baseline configuration, security settings, and compliance requirements for all Cloud PCs. At a minimum, implement device configuration profiles, compliance policies, update ring policies, and endpoint security controls to ensure Cloud PCs remain hardened, monitored, and aligned with organizational security standards.",
+  "Description": "Cloud PCs are virtual Windows desktops hosted in the cloud via Windows 365, providing users with a persistent, personalized Windows experience accessible from any device, anywhere. Misconfiguration of these virtual desktops can lead to data leakage, lack/loss of visibility, unauthorized access, and more. It is recommended to create policies within Intune to enforce desired state configuration and compliance for all Cloud PCs.\n\nCloud PCs were found in the tenant and have been exported for review.",
+  "Remediation": "<p>Create and enforce Intune policies that define the baseline configuration, security settings, and compliance requirements for all Cloud PCs. At a minimum, implement device configuration profiles, compliance policies, update ring policies, and endpoint security controls to ensure Cloud PCs remain hardened, monitored, and aligned with organizational security standards.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Cloud PC users may notice new security and configuration requirements applied to their virtual desktop (such as compliance checks, update schedules, or restricted settings); access continues, but the desktop becomes more managed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators apply Intune device configuration, compliance, update-ring, and endpoint-security policies to Cloud PCs; stage the baselines so users are not unexpectedly affected by new restrictions or forced update windows.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

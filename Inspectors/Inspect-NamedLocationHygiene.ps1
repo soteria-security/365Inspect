@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -80,7 +80,7 @@ Function Get-NlhNonPublicRange {
 
 Function Inspect-NamedLocationHygiene {
     Try {
-        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalog))) {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
             $finding.AffectedObjects.Add([PSCustomObject]@{
                     Name  = 'Licensing - named location hygiene'
                     Prop  = [PSCustomObject]@{
@@ -90,6 +90,7 @@ Function Inspect-NamedLocationHygiene {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
 
@@ -198,7 +199,7 @@ Function Inspect-NamedLocationHygiene {
                         State = ''
                     })
             }
-            Return $finding
+            Return $null
         }
 
         Return $null
@@ -215,6 +216,7 @@ Function Inspect-NamedLocationHygiene {
                     }
                     State = ''
                 })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
             Return $finding
         }
         Write-Warning "Error message: $($_.Exception.Message)"

@@ -1,26 +1,31 @@
 {
   "metadata": {
-    "InspectorVersion": "1.1",
+    "InspectorVersion": "1.2",
     "InspectorID": "00096",
     "Author": "Carl Littrell/@ThoughtContagion",
     "Organization": "Soteria LLC",
     "CreationDate": "2023.21.03",
-    "LastModifiedDate": ""
+    "LastModifiedDate": "2026.24.11"
   },
-  "FindingName": "Common Malicious Attachment Extensions are Not Filtered",
-  "Description": "Microsoft 365 includes a list of common malicious file attachment extensions that should be blocked/filtered from Microsoft 365 emails. The file extensions listed herein are on this list of common malicious file extensions, but no Microsoft 365 Malware Filter Policy is configured to filter them. Enabling common malicious attachment filtering may decrease the risk of malware spreading within the organization through phishing or lateral phishing. The common malicious attachments defined in Microsoft 365 at the time this document was authored are: ace, ani, app, docm, exe, jar, reg, scr, vbe, vbs.",
-  "Remediation": "This feature is accessible in the Security portal of the Microsoft 365 Admin Center. Click through to Threat management > Policy > Anti-malware and toggle the Common Attachment Types Filter to 'On'. Additionally, other known dangerous attachment types may be quickly filtered by adding them to this policy's list, although creating a new policy to do this would be a more ideal long-term solution. Before doing this, consider polling key stakeholders in the organization or using available data to determine whether any of these file types are commonly exchanged via email within the organization.",
-  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users no longer receive email with common dangerous attachment types such as executables and scripts; a legitimate sender of such files must use an approved alternative.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable the common attachment types filter in the anti-malware policy; communicate an approved file-delivery method and handle release requests for legitimate business cases.</span>",
-  "DefaultValue": "ace, ani, app, docm, exe, jar, reg, scr, vbe, vbs",
+  "FindingName": "Microsoft Default Attachment Types are Not Filtered",
+  "Description": "The common attachments filter in an Exchange Online Protection anti-malware policy blocks attachments by file type, using best-effort true-type detection with a fallback to the file name extension. Microsoft's default list contains 53 file types: ace, ani, apk, app, appx, arj, bat, cab, cmd, com, deb, dex, dll, docm, elf, exe, hta, img, iso, jar, jnlp, kext, lha, lib, library, lnk, lzh, macho, msc, msi, msix, msp, mst, pif, ppa, ppam, reg, rev, scf, scr, sct, sys, uif, vb, vbe, vbs, vxd, wsc, wsf, wsh, xll, xz, and z. The same list is used by the Default policy, by new custom policies, and by the Standard and Strict preset security policies.\n\nThis check evaluates the Default policy and every custom policy whose rule is enabled. A custom policy whose rule is disabled applies to no one and is not evaluated, and recipients included in a Standard or Strict preset security policy are governed by the preset rather than by these policies. A policy is listed when its filter is turned off or when an administrator has removed a type from Microsoft's default list. Every type on Microsoft's default list is also in the core tier of the Soteria attachment file type check in this assessment, which carries the scored severity for the same gap, so this finding is rated for review rather than scored a second time.\n\nThe anti-malware policies listed in the affected objects either have the common attachments filter turned off or do not block every file type in Microsoft's default list.",
+  "Remediation": "<p>In the Microsoft Defender portal, go to Email &amp; collaboration &gt; Policies &amp; rules &gt; Threat policies &gt; Anti-malware. For each listed policy, turn on the common attachments filter and add back the types listed under UnfilteredFileType. The PowerShell below does both while keeping the types the policy already blocks, following the method Microsoft documents for Set-MalwareFilterPolicy.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users no longer receive email carrying the executable, script, installer, and disk image types in Microsoft's default list; a legitimate sender of such a file must use an approved alternative such as a OneDrive or SharePoint link.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators turn on the common attachments filter and restore any removed default types; expect occasional requests to release a quarantined message or to explain a rejected one.</span>",
+  "DefaultValue": "ace, ani, apk, app, appx, arj, bat, cab, cmd, com, deb, dex, dll, docm, elf, exe, hta, img, iso, jar, jnlp, kext, lha, lib, library, lnk, lzh, macho, msc, msi, msix, msp, mst, pif, ppa, ppam, reg, rev, scf, scr, sct, sys, uif, vb, vbe, vbs, vxd, wsc, wsf, wsh, xll, xz, z",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
-  "PowerShellRemediation": "Set-MalwareFilterPolicy -Identity 'Default' -EnableFileFilter $true",
+  "PowerShellRemediation": [
+    "$policy = '<PolicyName>'",
+    "$add = @('<type1>', '<type2>')",
+    "$current = @(Get-MalwareFilterPolicy -Identity $policy | Select-Object -ExpandProperty FileTypes)",
+    "Set-MalwareFilterPolicy -Identity $policy -EnableFileFilter $true -FileTypes @(@($current) + $add | Sort-Object -Unique)"
+  ],
   "PowerShellModule": "ExchangeOnlineManagement",
-  "AdminCenter": "Azure Active Directory",
+  "AdminCenter": "Microsoft Defender portal",
   "AdminUri": [
     {
-      "name": "Microsoft Entra admin center",
-      "url": "https://entra.microsoft.com"
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com/antimalwarev2"
     }
   ],
   "LicenseRequirement": "Not Applicable",
@@ -28,10 +33,20 @@
   "RiskRating": "Review Required",
   "AffectedObjects": [],
   "ObjectType": "Policy",
-  "References": {
-    "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-malware-protection?view=o365-worldwide#anti-malware-policies",
-    "Text": "Anti-malware Policies"
-  },
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/anti-malware-protection-about",
+      "Text": "Anti-malware protection in EOP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/anti-malware-policies-configure",
+      "Text": "Configure anti-malware policies in EOP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-malwarefilterpolicy",
+      "Text": "Set-MalwareFilterPolicy"
+    }
+  ],
   "Frameworks": [
     {
       "Name": "CIS 365 Foundations",

@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Conditional Access Policies",
-  "Description": "Conditional Access Policy review.",
-  "Remediation": "Soteria recommends creating Conditional Access policies, or re-enabling Secure Defaults, to enforce access controls for the tenant.",
+  "Description": "Conditional Access Policy review.\n\nNo Conditional Access policies were found, and Secure Defaults have been disabled. This leaves the Tenant extremely vulnerable to various attacks.",
+  "Remediation": "<p>Soteria recommends creating Conditional Access policies, or re-enabling Secure Defaults, to enforce access controls for the tenant.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> With Conditional Access policies or Security Defaults in place, users must register for MFA and are challenged according to the policies enforced (for example, MFA on unfamiliar or risky sign-ins and blocked legacy authentication), so some sign-ins that previously succeeded without a prompt may now require verification or be blocked.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Enabling Security Defaults or authoring Conditional Access policies introduces tenant-wide MFA registration and access controls; pilot Conditional Access in report-only mode first to measure impact, keep excluded break-glass accounts, and plan for an initial enrollment support window.</span>",
   "DefaultValue": "False",
   "ExpectedValue": "True",

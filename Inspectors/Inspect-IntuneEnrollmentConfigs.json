@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Intune Device Enrollment Policies",
-  "Description": "Intune Device Enrollment Policies",
-  "Remediation": "If results were returned, review Device Enrollment Policies to ensure that all configurations and assignments are expected, and restrictions/protections are in line with company policies.",
+  "Description": "Intune Device Enrollment Policies\n\nDevice enrollment platform restriction settings were found and have been exported for review.",
+  "Remediation": "<p>If results were returned, review Device Enrollment Policies to ensure that all configurations and assignments are expected, and restrictions/protections are in line with company policies.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users enrolling devices may encounter enrollment restrictions (allowed platforms, device limits, personal-device blocks), so some devices may be prevented from enrolling depending on policy.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review enrollment configuration to confirm allowed platforms and limits match intent; tightening enrollment can prevent unsupported or personal devices from enrolling, so align with the device strategy.</span>",
   "DefaultValue": "All platforms allowed",
   "ExpectedValue": "Organization configured allowed platforms",

@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 Function Inspect-DualLicenseAssignment {
     Try {
@@ -12,9 +16,11 @@ Function Inspect-DualLicenseAssignment {
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
-        $subscribedSkus = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value
+        $subscribedSkus = @(Get-TenantSubscribedSkusCached)
+        If (-not $subscribedSkus.Count) { Return $null }
 
         Foreach ($mgUser in $mgUsers) {
+            $errorMark = $Error.Count
             Try {
                 $assignments = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/users/$($mguser.Id)?`$select=licenseAssignmentStates").LicenseAssignmentStates | Group-Object skuId
 
@@ -47,17 +53,16 @@ Function Inspect-DualLicenseAssignment {
             }
             Catch {
                 $exception = $_.Exception
-                If ($exception -like "*Cannot index into a null array*") {
-                }
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
         }
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -72,9 +77,9 @@ Function Inspect-DualLicenseAssignment {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

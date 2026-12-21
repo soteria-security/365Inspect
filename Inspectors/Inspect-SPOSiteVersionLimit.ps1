@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -63,6 +63,8 @@ Function Inspect-SPOSiteVersionLimit {
         }
 
         If (@($finding.AffectedObjects).Count -gt 0) {
+            $discriminator = If (@($results | Where-Object { $_.Prop.Versioning -eq 'Disabled' }).Count -gt 0) { 'VersioningDisabled' } Else { 'VersionLimitReduced' }
+            If ($discriminator -in @('VersionLimitReduced')) { Return $null }
             Return $finding
         }
     }
@@ -79,7 +81,7 @@ Function Inspect-SPOSiteVersionLimit {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

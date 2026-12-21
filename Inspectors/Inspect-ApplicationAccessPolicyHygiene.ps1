@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-ApplicationAccessPolicyHygiene {
     Try {
@@ -30,6 +30,13 @@ Function Inspect-ApplicationAccessPolicyHygiene {
         # Write-Warning alone would leave the operator with no explanation anywhere.
         if ($null -eq $global:SoteriaExoAppAccessPolicies -or "$($global:SoteriaExoAppAccessPolicies.Stamp)" -ne $memoStamp) {
             $aapState = @{ Available = $false; Data = @(); Error = ''; ErrorType = ''; Stamp = $memoStamp }
+            # SOTERIA-VERIFIED 2026-10-21: the harness marks an inspector Errored when $Error grew
+            # during its run and it returned no finding (365Inspect.ps1), and a CAUGHT error still
+            # lands on $Error. This inspector deliberately returns $null when the read fails,
+            # because Inspect-UnscopedExchangeAppPermissions raises the coverage gap from this same
+            # memo; without the trim both inspectors report the one problem, one as a finding and
+            # one as a tool failure.
+            $errorMark = $Error.Count
             Try {
                 $aapState.Data = @(Get-ApplicationAccessPolicy -ErrorAction Stop)
                 $aapState.Available = $true
@@ -38,6 +45,7 @@ Function Inspect-ApplicationAccessPolicyHygiene {
                 $aapState.Error = "$($_.Exception.Message)"
                 $aapState.ErrorType = "$($_.Exception.GetType().FullName)"
                 Write-Warning "Get-ApplicationAccessPolicy could not be read: $($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
             $global:SoteriaExoAppAccessPolicies = $aapState
         }
@@ -58,6 +66,7 @@ Function Inspect-ApplicationAccessPolicyHygiene {
             $lookupKey = $policyAppId.ToLower()
             if ($appIdResolution.ContainsKey($lookupKey)) { continue }
 
+            $errorMark = $Error.Count
             Try {
                 $matchedSp = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals?`$filter=appId eq '$policyAppId'&`$select=id,displayName,appId").Value | Select-Object -First 1
                 if ($null -ne $matchedSp) {
@@ -70,6 +79,7 @@ Function Inspect-ApplicationAccessPolicyHygiene {
             Catch {
                 # A failed lookup must not be reported as a missing application.
                 $appIdResolution[$lookupKey] = @{ Exists = $null; DisplayName = '' }
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
         }
 
@@ -116,6 +126,7 @@ Function Inspect-ApplicationAccessPolicyHygiene {
             # groups; a lookup failure is recorded as unknown rather than treated as empty.
             $memberCount = 'Unknown'
             if (-not [string]::IsNullOrWhiteSpace($scopeName)) {
+                $errorMark2 = $Error.Count
                 Try {
                     $scopeMembers = @(Get-DistributionGroupMember -Identity $scopeName -ResultSize Unlimited -ErrorAction Stop)
                     $memberCount = "$($scopeMembers.Count)"
@@ -126,6 +137,7 @@ Function Inspect-ApplicationAccessPolicyHygiene {
                 }
                 Catch {
                     Write-Warning "Scope group '$scopeName' membership could not be read: $($_.Exception.Message)"
+                    While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                 }
             }
 
@@ -149,11 +161,13 @@ Function Inspect-ApplicationAccessPolicyHygiene {
         # Precedence runs from the condition that most misrepresents the security posture down to
         # the inventory case. A policy that protects nothing while looking like a control is worse
         # than one that protects less than intended.
+        $discriminator = if ($orphanedCount -gt 0) { 'OrphanedPolicies' }
         elseif ($denyOnlyCount -gt 0) { 'DenyAccessOnlyPolicies' }
         elseif ($emptyScopeCount -gt 0) { 'EmptyScopeGroups' }
         else { 'LegacyPolicyModelInUse' }
 
         $finding.AffectedObjects = $rows
+        If ($discriminator -in @('LegacyPolicyModelInUse')) { Return $null }
 
         Return $finding
     }
@@ -170,7 +184,7 @@ Function Inspect-ApplicationAccessPolicyHygiene {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

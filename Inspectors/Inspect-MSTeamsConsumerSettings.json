@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Microsoft Teams Consumer Communication Policies",
-  "Description": "Microsoft Teams External Access Policies allow communication with Teams users not managed by an organization.",
-  "Remediation": "Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.",
+  "Description": "Microsoft Teams External Access Policies allow communication with Teams users not managed by an organization.\n\nUsers are allowed to initiate communication with public Teams users.",
+  "Remediation": "<p>Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users may no longer be able to chat with personal (consumer) Microsoft Teams accounts or unmanaged external users, so existing such conversations stop; communication within the organization and with trusted domains is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators disable or restrict external access for unmanaged and consumer accounts and limit to trusted domains; communicate the change, as it ends a channel some users may use to reach personal Teams contacts.</span>",
   "DefaultValue": "No restrictions are in place for communication with public Skype or Teams users",
   "ExpectedValue": "Not Applicable",

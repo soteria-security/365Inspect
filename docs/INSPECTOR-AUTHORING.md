@@ -30,11 +30,11 @@ Two consequences worth internalising:
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-UsersCanStartTrials {
     Try {
@@ -44,7 +44,7 @@ Function Inspect-UsersCanStartTrials {
             $finding.AffectedObjects = $trials.isAppAndServicesTrialEnabled
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -59,9 +59,9 @@ Function Inspect-UsersCanStartTrials {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 
@@ -72,10 +72,12 @@ By convention the internal function name matches the filename, and the file ends
 
 ## Return contract
 
-There are three legal returns:
+There are four legal returns:
 
-* **`Return $finding`** when there is something to report.
+* **`Return $finding`** when there is something to report at the inspector's static `RiskRating`.
 * **`Return $null`**, or return nothing, when the check passed.
+* **`Return $null`** also when the result is one this edition does not score: an inventory for review or an informational state. A returned finding always carries the static `RiskRating`, so returning one for these results would deduct points for a condition that is not a failure.
+* **`Add-LicenseGateEvidence`, then `Return $finding`**, when the tenant is not licensed for the capability or it is unavailable in the national cloud. The harness renders the finding Informational and deducts nothing. See [License gating](#license-gating).
 
 Guard the return on having affected objects. A finding whose `AffectedObjects` is null is dropped from every report format, so returning one produces a silent no-op:
 
@@ -87,7 +89,7 @@ The harness records one of four results per inspector, and these feed the assess
 
 | Result | Meaning | Effect on score |
 | --- | --- | --- |
-| `Finding` | Returned a finding | Counted; deducts |
+| `Finding` | Returned a finding | Counted; deducts, unless the finding is license gated |
 | `Clean` | Returned nothing | Counted as a pass |
 | `Error` | Threw | **Excluded** and disclosed |
 | `Skipped` | Metadata JSON missing | **Excluded** and disclosed |
@@ -120,6 +122,8 @@ Anything else is rendered under the label `(unstructured)`, which is a sign the 
 
 A `State` key appears in many existing inspectors. **Nothing in the harness or the renderer reads it.** New inspectors may omit it.
 
+`LicenseGate` is a reserved property. Only `Add-LicenseGateEvidence` writes it, and the harness gates a finding when every affected object carries it. Never set it directly.
+
 ## Error handling
 
 Both of the following are sanctioned, and the choice is not cosmetic.
@@ -133,7 +137,7 @@ Every inspector opens with `$ErrorActionPreference = "Stop"` and `$WarningPrefer
 
 ## The metadata JSON
 
-All 393 inspectors carry the same 22 top-level fields. Populate every one.
+All 392 inspectors carry the same 22 top-level fields. Populate every one.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -157,7 +161,7 @@ All 393 inspectors carry the same 22 top-level fields. Populate every one.
 | `References` | array | Objects with **capitalized** `Url` and `Text`. |
 | `Frameworks` | array | See below. |
 | `Service` | enum | Comma joined when multiple. |
-| `ServiceGroup` | enum | `Graph`, `Exchange`, `SharePoint`, `Teams`, or `PowerApps`. |
+| `ServiceGroup` | enum | `Graph`, `Exchange`, `SharePoint`, or `Teams`. |
 | `RemediationEffort` | enum | `LOW`, `MEDIUM`, or `HIGH`, uppercase. |
 
 Note the casing inconsistency between `AdminUri` (lowercase keys) and `References` (capitalized keys). It is real; match it.
@@ -210,20 +214,13 @@ The only framework this edition maps is the CIS Microsoft 365 Foundations Benchm
 
 ## License gating
 
-An inspector that reads a licensed surface should report the gap rather than error. Two halves, and both are needed.
+An inspector that reads a licensed surface must not report a licensing gap as a failure, and must not error on one. It returns the finding with an evidence line stating that the tenant is not licensed, and the harness renders it Informational with zero deduction. Two halves, and both are needed.
 
-**Proactive: check before calling.** Only the 20 canonical requirement strings in `Resolve-LicenseGate.ps1` work. Gating **fails open**, so a typo silently disables it rather than wrongly suppressing a finding.
+**Proactive: check before calling.** Only the 28 canonical requirement strings in `Resolve-LicenseGate.ps1` work. Gating **fails open**, so a typo silently disables it rather than wrongly suppressing a finding.
 
 ```powershell
-If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalog))) {
-    $finding.AffectedObjects.Add([PSCustomObject]@{
-            Name = 'Licensing - named location hygiene'
-            Prop = [PSCustomObject]@{
-                'Status'          = 'Unlicensed'
-                'RequiredLicense' = 'Microsoft Entra ID P1'
-                'Recommendation'  = 'Named locations are consumed by the Conditional Access network condition, which requires Microsoft Entra ID P1 or higher. Acquire the licence, then re-run this inspector.'
-            }
-        })
+If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+    Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
     Return $finding
 }
 ```
@@ -233,23 +230,20 @@ If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog 
 ```powershell
 Catch {
     If (Test-LicenseBlockedError -ErrorRecord $_) {
-        $finding.AffectedObjects.Add([PSCustomObject]@{
-                Name = 'Licensing'
-                Prop = [PSCustomObject]@{
-                    'Status'      = 'Unlicensed'
-                    'ApiResponse' = "$($_.Exception.Message)"
-                }
-            })
+        Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
         Return $finding
     }
     Write-Warning "Error message: $($_.Exception.Message)"
     # ... error log block ...
+    Throw
 }
 ```
 
 `Test-LicenseBlockedError` matches only HTTP 402, and 400 or 403 whose message hits a narrow licensing pattern. A plain authorization 403 deliberately does not match, because that is a defect in the application registration and must surface as an error rather than being recorded as a licensing gap.
 
-Set `RiskRating` to `Review Required` on a gated inspector so the outcome carries zero weight.
+`Add-LicenseGateEvidence` keeps any rows already collected, adds a `Not licensed` line naming the required licence when none exists, and marks every row. Pass `-Reason Cloud` when the capability is not published in the tenant's national cloud; the line then reads `Not available in this cloud`.
+
+The JSON `LicenseRequirement` drives a second, catalog-based gate that marks **every** finding the inspector returns. Set it only when the whole inspector depends on that licence. Otherwise leave it `Not Applicable` and rely on the helper.
 
 `Inspectors/Inspect-NamedLocationHygiene.ps1` is the reference implementation of both halves.
 
@@ -264,7 +258,9 @@ Dot-source from the repository root so the inspector still works under `-Selecte
 | File | Entry points | Use for |
 | --- | --- | --- |
 | `Write-ErrorLog.ps1` | `Write-ErrorLog` | Error logging. Eight parameters, all of which should be passed. |
-| `Resolve-LicenseGate.ps1` | `Get-TenantLicenseCatalog`, `Test-LicenseRequirement`, `Resolve-LicenseRequirementName` | Proactive license checks. |
+| `Resolve-LicenseGate.ps1` | `Add-LicenseGateEvidence`, `Get-TenantLicenseCatalogCached`, `Test-LicenseRequirement`, `Get-LicenseGateDetail`, `Get-TenantSubscribedSkusCached`, `Resolve-LicenseRequirementName` | Proactive license checks. The cached readers memoise the tenant catalog once per run. |
+| `Resolve-LicenseName.ps1` | `Get-ProductDisplayName`, `Get-ServicePlanDisplayName`, `Get-LicenseReferenceDate` | Microsoft's published names for SKU and service plan identifiers, read from the reference CSV in `Reference/`. |
+| `Exchange-Helpers.ps1` | `Get-ExchangeMailboxInventory`, `Get-ExchangeInboxRuleSet`, `Test-SystemInboxRule`, `Test-ForwardingInboxRule` | Exchange mailbox inventory and inbox rules, read once per run and shared across inspectors. |
 | `Resolve-LicenseError.ps1` | `Test-LicenseBlockedError`, `Get-ApiErrorStatus` | Reactive license checks. |
 | `Dns-Helpers.ps1` | `Resolve-DnsRecordValue -Name -Type <TXT\|CNAME\|MX> [-Server]` | Cross-platform DNS. Throws `Non-existent domain` on NXDOMAIN so callers can distinguish absent from unresolvable. |
 | `Intune-Helpers.ps1` | `Get-IntuneWindowsSurfaceSnapshot` and 23 others | Intune. Reads both the settings catalog and custom OMA-URI, because a CSP node can be written from either and reading one silently passes every tenant that used the other. Memoised per run. |
@@ -274,7 +270,7 @@ Dot-source from the repository root so the inspector still works under `-Selecte
 
 * **Never hardcode `graph.microsoft.com`.** Build URIs from the detected endpoint so sovereign tenants work: `"https://$($global:graphURI)/beta/..."`.
 * **Paginate.** Loop on `@odata.nextLink`, accumulating into a `List[Object]`. `Invoke-IntunePagedGraph` and `Invoke-CloudPkiGraphGet` do this for their domains; elsewhere it is manual.
-* **Globals available to you:** `$finding`, `$global:graphURI`, `$global:SoteriaRunId`, `$global:ServicePrincipalName`, `$out_path`, `$UserPrincipalName`, `$Domain`, and `$Auth`.
+* **Globals available to you:** `$finding`, `$global:graphURI`, `$global:SoteriaRunId`, `$global:ServicePrincipalName`, `$global:TenantId`, `$global:TenantType`, `$global:tenantDomain`, `$global:AppId`, `$global:deliverables_path` (where to write any supporting file), `$out_path`, `$UserPrincipalName`, `$Domain`, and `$Auth`.
 * **`Invoke-GraphRequest`** is the Microsoft.Graph module's alias for `Invoke-MgGraphRequest`, not a local function.
 * **Serialization depth is 50.** Deeper objects log a warning and lose data.
 * **Inspectors needing application authentication** must be added to the harness exclusion list so they do not run and fail under `-Auth MFA`.

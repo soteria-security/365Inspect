@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-ServicePrincipalKeyCredentials {
     Try {
@@ -33,7 +33,7 @@ Function Inspect-ServicePrincipalKeyCredentials {
                 Name  = $sp.displayName
                 Prop  = [PSCustomObject]@{
                     ServicePrincipalType  = $sp.servicePrincipalType
-                    AssociatedApplication = $sp.appDisplayName
+                    AssociatedApplication = if ([string]::IsNullOrWhiteSpace($sp.appDisplayName)) { 'None (external application)' } else { $sp.appDisplayName }
                     AppId                 = $sp.appId
                     CredentialDetails     = @()    # array of PSCustomObject for each certificate
                     Credentials           = ''    # flattened text for Excel
@@ -77,7 +77,7 @@ Function Inspect-ServicePrincipalKeyCredentials {
 
         $results | Select-Object Name, @{n = 'Service Principal Type'; e = { $_.Prop.ServicePrincipalType } }, @{n = 'Associated Application'; e = { $_.Prop.AssociatedApplication } }, @{n = 'AppId'; e = { $_.Prop.AppId } }, @{n = 'Credentials'; e = { $_.Prop.Credentials } } | Export-Excel -Path (Join-Path $path 'Service_Principal_Certificate_Credentials.xlsx') -AutoSize -AutoFilter -TableStyle Medium16
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -92,9 +92,9 @@ Function Inspect-ServicePrincipalKeyCredentials {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 $cloudPkiHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'CloudPKI-Helpers.ps1')
 
@@ -11,6 +15,28 @@ $cloudPkiHelper = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'CloudPKI-
 
 Function Inspect-CloudPKIExtendedKeyUsage {
     Try {
+        # SOTERIA-VERIFIED 2026-10-21: the Intune service rejects a deviceManagement read on a
+        # tenant with no Intune entitlement, and the refusal arrives as a Graph 401 wrapping an
+        # Intune "Forbidden" body carrying no licence wording, so Test-LicenseBlockedError cannot
+        # classify it and the inspector surfaced as Errored and dropped out of the score. The
+        # catalogue answers the licensing question before the call, which a 401 cannot: widening
+        # the classifier instead would mask a genuine missing permission.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Cloud PKI' -Catalog @(Get-TenantLicenseCatalogCached)
+
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
+                        'Recommendation'  = "Acquire $('Microsoft Cloud PKI') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
+            Return $finding
+        }
+
         $pki = Get-CloudPkiAuthorities
 
         If ($pki.State -eq 'Unlicensed') {
@@ -18,12 +44,13 @@ Function Inspect-CloudPKIExtendedKeyUsage {
                     Name  = "Licensing - $($finding.FindingName)"
                     Prop  = [PSCustomObject]@{
                         'Status'          = 'Unlicensed'
-                        'RequiredLicense' = "$($finding.LicenseRequirement)"
+                        'RequiredLicense' = 'Microsoft Cloud PKI'
                         'GraphResponse'   = (Get-CloudPkiValueOrDefault -Value $pki.Detail)
                         'Recommendation'  = 'Acquire Microsoft Intune Suite or the standalone Microsoft Cloud PKI add-on, then re-run this inspector.'
                     }
                     State = ''
                 }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Cloud PKI'
             Return $finding
         }
 
@@ -36,6 +63,7 @@ Function Inspect-CloudPKIExtendedKeyUsage {
 
         $anyPurposeRows = [System.Collections.Generic.List[object]]::new()
         $unconstrainedRows = [System.Collections.Generic.List[object]]::new()
+        $anyPurposeCbaTrusted = $false
 
         ForEach ($authority in $pki.Authorities) {
             $usages = @($authority.extendedKeyUsages)
@@ -44,11 +72,13 @@ Function Inspect-CloudPKIExtendedKeyUsage {
 
             If ($usages.Count -eq 0) {
                 $direct = $null
+                $errorMark = $Error.Count
                 Try {
                     $direct = Invoke-MgGraphRequest -Method GET -Uri "https://$(Get-CloudPkiGraphRoot)/beta/deviceManagement/cloudCertificationAuthority/$($authority.id)"
                 }
                 Catch {
                     Write-Verbose "Inspect-CloudPKIExtendedKeyUsage: direct read of $($authority.id) unavailable; relying on the collection response."
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 }
                 If ($null -ne $direct) {
                     $usages = @($direct.extendedKeyUsages)
@@ -84,6 +114,7 @@ Function Inspect-CloudPKIExtendedKeyUsage {
 
             If ($hasAnyPurpose) {
                 $anyPurposeRows.Add($row) | Out-Null
+                If ($isCbaTrusted -and $trust.CbaEnabled) { $anyPurposeCbaTrusted = $true }
             }
             Else {
                 $unconstrainedRows.Add($row) | Out-Null

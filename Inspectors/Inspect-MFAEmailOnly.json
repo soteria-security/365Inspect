@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Users with Only Email MFA Method",
-  "Description": "The Microsoft 365 user accounts returned have only email Multi-Factor Authentication configured. In this configuration, when valid credentials are passed during a login attempt, the initiator is prompted to register additional Multi-Factor Authentication methods, potentially allowing an authenticated attacker to takeover the authenticated account. Note that this module relies on reading settings configured within Microsoft Online/Microsoft Entra and may not account for Conditional Access Policies or the use of third-party MFA solutions.",
-  "Remediation": "Review the list of returned accounts and ensure users are required to register supported Multi-Factor Authentication methods. Prioritize the administrative accounts.",
+  "Description": "The Microsoft 365 user accounts returned have only email Multi-Factor Authentication configured. In this configuration, when valid credentials are passed during a login attempt, the initiator is prompted to register additional Multi-Factor Authentication methods, potentially allowing an authenticated attacker to takeover the authenticated account. Note that this module relies on reading settings configured within Microsoft Online/Microsoft Entra and may not account for Conditional Access Policies or the use of third-party MFA solutions.\n\nOne or more of the returned accounts that have only email Multi-Factor Authentication configured hold administrative roles, so a privileged account is exposed to takeover through the weaker email factor.",
+  "Remediation": "<p>Review the list of returned accounts and ensure users are required to register supported Multi-Factor Authentication methods. Prioritize the administrative accounts.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who currently have only email-based MFA are required to register a stronger method such as an authenticator app or security key; until they do, they may be prompted to enroll and could be unable to complete strong authentication.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators require the listed users to register supported MFA methods and phase out email-only; run a registration campaign and provide a Temporary Access Pass for onboarding so these users are not locked out when email MFA is removed.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

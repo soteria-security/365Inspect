@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -17,13 +17,13 @@ Function Inspect-AZPSModules {
             "23d8f6bd-1eb0-4cc2-a08c-7bf525c67bcd" = "Power BI PowerShell"
         }
 
-
         $results = [System.Collections.Generic.List[Object]]::new()
         $svcPrincipals = [System.Collections.Generic.List[Object]]::new()
         $graphFlag = $false
 
         # Check for Service Principals
         foreach ($application in $applications.GetEnumerator()) {
+            $errorMark = $Error.Count
             try {
                 $svcPrincipal = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals?`$filter=appId eq '$($application.key)'" -ErrorAction Stop).Value
 
@@ -51,16 +51,19 @@ Function Inspect-AZPSModules {
                     }
                     State = ''
                 })
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
         }
 
         if ($graphFlag) {
             $results = $results | Where-Object { $_.Name -ne "Microsoft Graph Command Line Tools" -and $_.Name -ne "Microsoft Graph PowerShell" }
         }
+        else {
+        }
 
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -75,9 +78,9 @@ Function Inspect-AZPSModules {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 

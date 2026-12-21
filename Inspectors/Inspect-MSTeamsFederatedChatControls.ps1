@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -17,9 +17,14 @@ Function Inspect-MSTeamsFederatedChatControls {
         # Policy that turns federation off for a subset of users.
         $usesAllowList = ("$($fedConfig.AllowedDomains)" -match 'Domain=')
         $restrictedPolicies = @()
+        $errorMark = $Error.Count
         Try {
             $restrictedPolicies = @(Get-CsExternalAccessPolicy -ErrorAction Stop | Where-Object { $_.EnableFederationAccess -eq $false })
-        } Catch { }
+        } Catch {
+            Write-Warning "Inspect-MSTeamsFederatedChatControls: Get-CsExternalAccessPolicy failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+        }
 
         if (-not $usesAllowList -and $restrictedPolicies.Count -eq 0) { Return $null }
 
@@ -66,9 +71,10 @@ Function Inspect-MSTeamsFederatedChatControls {
         if ($rows.Count -gt 0) {
             $finding.AffectedObjects = $rows
             $discriminator = if ($disabledCount -gt 0) { 'EnforcementControlsDisabled' } else { 'ControlsPendingAvailability' }
+            If ($discriminator -in @('ControlsPendingAvailability')) { Return $null }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -81,9 +87,9 @@ Function Inspect-MSTeamsFederatedChatControls {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

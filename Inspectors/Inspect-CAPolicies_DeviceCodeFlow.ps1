@@ -1,20 +1,49 @@
 $ErrorActionPreference = "Stop"
 
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
+
+. $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAPolicies_DeviceCodeFlow {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
+        $discriminator = $null
 
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - No Conditional Access Policies Enforce Device Code Authentication Restrictions'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable Conditional Access.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
+        }
 
-            $secureDefault = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy").Value)
+        If ($licensed) {
 
-            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value
+            $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
+
+            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value
 
             If ($secureDefault.IsEnabled -eq $true) {
-
+                $finding.AffectedObjects = "Secure Defaults is enabled. Conditional Access is not supported, so no policy can restrict Device Code Authentication flows."
+                $discriminator = 'SecureDefaultsEnabled'
             }
             ElseIf (($secureDefault.IsEnabled -eq $false) -and ($conditionalAccess.count -eq 0)) {
                 $finding.AffectedObjects = "No Conditional Access Policies found, and Secure Defaults is disabled"
+                $discriminator = 'NoPolicies'
             }
             else {
                 $totalCount = ($conditionalAccess | Measure-Object).Count
@@ -36,28 +65,46 @@ Function Inspect-CAPolicies_DeviceCodeFlow {
                 }
 
                 If ($noAction -eq $totalCount) {
+                    $discriminator = 'NoneBlock'
                     $finding.AffectedObjects = "No policies block the Device Code Authentication flow."
                 }
                 If ($disabledPolicies -and (! $alternatePolicies)) {
+                    $discriminator = 'DisabledOnly'
                     $finding.AffectedObjects = $disabledPolicies
                 }
                 ElseIf ($disabledPolicies -and $alternatePolicies) {
-                    $combined = @($disabledPolicies, $alternatePolicies)
-
-                    $finding.AffectedObjects = $combined
+                    $discriminator = 'DisabledAndAlternate'
+                    $finding.AffectedObjects = @($disabledPolicies) + @($alternatePolicies)
                 }
                 ElseIf ($alternatePolicies -and (! $disabledPolicies)) {
+                    $discriminator = 'AlternateOnly'
                     $finding.AffectedObjects = $alternatePolicies
                 }
             }
 
-            If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            If ($null -ne $discriminator) {
+                If ($discriminator -in @('NoPolicies')) { Return $null }
+            }
+
+            If (@($finding.AffectedObjects).Count -gt 0) {
                 Return $finding
             }
         }
     }
     Catch {
-        Return $_.Exception.Message
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

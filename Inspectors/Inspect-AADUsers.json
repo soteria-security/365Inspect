@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "User Account Metrics",
-  "Description": "Export of all user account metrics.",
-  "Remediation": "None.",
+  "Description": "Export of all user account metrics.\n\nUser account metrics have been collected for review. The presence of stale accounts may increase the severity of the finding.",
+  "Remediation": "<p>Soteria recommends reviewing the stale accounts identified in the exported metrics and disabling or removing any accounts that are no longer required.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact; this is a read-only inventory of user accounts and changes nothing in the environment.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No action is required; administrators use the exported account metrics for review only, with no configuration change and therefore no user-facing effect.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "User Consent to Risky Apps",
-  "Description": "User consent to risky apps is a non-default configuration setting. Risky apps are determined by publisher verification and the permissions the application(s) request.",
-  "Remediation": "While there are valid use cases for setting this configuration, it is recommended to review the need for this configuration periodically. Mitigation of this setting can be achieved by using the Update-MgPolicyAuthorizationPolicy PowerShell command as follows: Update-MgPolicyAuthorizationPolicy -AllowUserConsentForRiskyApps $false",
+  "Description": "User consent to risky apps is a non-default configuration setting. Risky apps are determined by publisher verification and the permissions the application(s) request.\n\nUser consent to risky apps is allowed in the tenant.",
+  "Remediation": "<p>While there are valid use cases for setting this configuration, it is recommended to review the need for this configuration periodically. Mitigation of this setting can be achieved by using the Update-MgPolicyAuthorizationPolicy PowerShell command as follows: Update-MgPolicyAuthorizationPolicy -AllowUserConsentForRiskyApps $false</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can no longer consent to apps deemed risky (unverified publishers or sensitive permissions) on their own; such apps are blocked or routed for administrator approval, so a few previously usable apps may pause for review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators disable user consent to risky apps (Update-MgPolicyAuthorizationPolicy) and review the need periodically; this reduces illicit-consent risk while adding admin review for the affected apps.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "False",
   "ReturnedValue": "",
   "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -AllowUserConsentForRiskyApps $false",

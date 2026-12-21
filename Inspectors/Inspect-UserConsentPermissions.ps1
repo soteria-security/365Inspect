@@ -1,17 +1,17 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-UserConsentPermissions {
     Try {
         $authPolicy = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").Value
 
-        $permissionGrantPolicies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/permissionGrantPolicies?`$expand=includes").value
+        $permissionGrantPolicies = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/permissionGrantPolicies").value
 
         $customEntries = [System.Collections.Generic.List[Object]]::new()
 
@@ -133,7 +133,7 @@ Function Inspect-UserConsentPermissions {
 
                 $delegatedPermissions.Prop | Add-Member -MemberType NoteProperty -Name "Unclassified Permissions" -Value $unclassifiedCount
 
-                $delegatedPermissions.Prop | Add-Member -MemberType NoteProperty -Name "Details" -Value "See supplemental document <i>UserConsentablePermissions.xlsx</i> for complete details"
+                $delegatedPermissions.Prop | Add-Member -MemberType NoteProperty -Name "Details" -Value "See supplemental document <i>Client Deliverables\UserConsentablePermissions.xlsx</i> for complete details"
 
                 $delegatedPermissions.TotalPermissionsProcessed = $count
             }
@@ -173,7 +173,7 @@ Function Inspect-UserConsentPermissions {
             $finding.AffectedObjects = $allAffected
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -188,9 +188,9 @@ Function Inspect-UserConsentPermissions {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

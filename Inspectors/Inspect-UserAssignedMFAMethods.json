@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "MFA Authentication Methods Assignments",
-  "Description": "This finding reviews the multi-factor authentication methods configured for licensed users in the tenant.",
-  "Remediation": "Ensure that all methods in use are appropriate and expected. It is recommended to avoid using the insecure SMS or email methods as a second form of authentication.",
+  "Description": "This finding reviews the multi-factor authentication methods configured for licensed users in the tenant.\n\nThe identified users are listed with their currently configured MFA authentication methods.",
+  "Remediation": "<p>Ensure that all methods in use are appropriate and expected. It is recommended to avoid using the insecure SMS or email methods as a second form of authentication.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users relying on weaker methods (SMS or email) may be guided to register a stronger method; if a weak method is removed, affected users re-enroll an authenticator app or security key.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review each user registered MFA methods and steer users off SMS and email toward stronger methods; run a registration push before removing weak methods to avoid lockouts.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Configured MFA method",
   "ReturnedValue": "",
   "PowerShellRemediation": "Not Applicable",

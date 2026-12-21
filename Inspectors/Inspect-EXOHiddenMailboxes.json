@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Exchange Mailboxes Hidden from Global Address Lists Found",
-  "Description": "There are documented cases of malicious actors creating hidden mailboxes to use for persistence or data exfiltration.",
-  "Remediation": "This finding refers to individual mailboxes that have been hidden from the Global Address List. Recommended remediation steps are to review the returned mailboxes and determine if this configuration is appropriate. Remove any unwanted configurations or mailboxes. A list of affected email addresses is included in this report.",
+  "Description": "There are documented cases of malicious actors creating hidden mailboxes to use for persistence or data exfiltration.\n\nOne or more Exchange Online mailboxes were found to be hidden from the Global Address Lists.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have been hidden from the Global Address List. Recommended remediation steps are to review the returned mailboxes and determine if this configuration is appropriate. Remove any unwanted configurations or mailboxes. A list of affected email addresses is included in this report.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> A mailbox hidden from the address list becomes visible again if the hiding is reversed; most users are unaffected, though legitimately hidden mailboxes (such as some service or resource mailboxes) should be left as intended.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review mailboxes hidden from the Global Address List and unhide or remove any that are unexpected; confirm legitimate cases before changing, because attackers sometimes hide mailboxes for persistence.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Set-Mailbox -Identity <Mailbox> -HiddenFromAddressListsEnabled $false",

@@ -8,8 +8,8 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Outbound Forwarding Enabled at Tenant",
-  "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack the organization or partners. Outbound spam filter policies can be configured to block forwarding to external parties at the Tenant (global) level.",
-  "Remediation": "Review the configuration and ensure that it is appropriate for the organization.",
+  "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack the organization or partners. Outbound spam filter policies can be configured to block forwarding to external parties at the Tenant (global) level.\n\nOne or more outbound spam filter policies have automatic external forwarding set to On.",
+  "Remediation": "<p>Review the configuration and ensure that it is appropriate for the organization.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who auto-forward mail externally may have that forwarding stopped if it is found inappropriate, so mail they expected to reach an external address no longer arrives there.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review external auto-forwarding configuration and disable or restrict it where it violates policy; identify legitimate business forwarding and allow it explicitly to avoid disrupting expected flows.</span>",
   "DefaultValue": "System Controlled",
   "ExpectedValue": "System Controlled or Off",

@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -38,11 +38,11 @@ Function Inspect-OneDriveSiteExternalSharing {
             $messages.Add($message)
         }
 
-        $messages | Export-Csv -Path (Join-Path @($out_path) 'OneDrive_Sharing_Per-User.csv') -NoTypeInformation
+        $messages | Export-Csv -Path (Join-Path $global:deliverables_path 'OneDrive_Sharing_Per-User.csv') -NoTypeInformation
 
         $finding.AffectedObjects = $messages
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -59,8 +59,9 @@ Function Inspect-OneDriveSiteExternalSharing {
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Warning $message
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

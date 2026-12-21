@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -35,6 +35,7 @@ Function Inspect-PurviewPriorityCleanup {
         }
 
         $lockedPolicies = @()
+        $errorMark = $Error.Count
         Try {
             $lockedPolicies = @(Get-RetentionCompliancePolicy -ErrorAction Stop |
                 Where-Object { $_.PSObject.Properties.Name -contains 'RestrictiveRetention' -and $_.RestrictiveRetention -eq $true })
@@ -48,6 +49,7 @@ Function Inspect-PurviewPriorityCleanup {
                     }
                     State = ''
                 }) | Out-Null
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
         foreach ($locked in $lockedPolicies) {
@@ -63,6 +65,7 @@ Function Inspect-PurviewPriorityCleanup {
         }
 
         foreach ($roleName in @('Priority Cleanup Admin', 'Priority Cleanup Viewer')) {
+            $errorMark2 = $Error.Count
             Try {
                 $assignments = @(Get-ManagementRoleAssignment -Role $roleName -ErrorAction Stop)
             }
@@ -75,6 +78,7 @@ Function Inspect-PurviewPriorityCleanup {
                         }
                         State = ''
                     }) | Out-Null
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
                 continue
             }
 
@@ -98,6 +102,7 @@ Function Inspect-PurviewPriorityCleanup {
         $watchedOperations = @('PriorityCleanupTagApplied', 'PriorityCleanupDelete', 'PriorityCleanupFileRecycled')
         $alertCmd = Get-Command Get-ProtectionAlert -ErrorAction SilentlyContinue
         If ($null -ne $alertCmd -and $alertCmd.Parameters.ContainsKey('IncludeRuleXml')) {
+            $errorMark3 = $Error.Count
             Try {
                 $alerts = @(Get-ProtectionAlert -IncludeRuleXml -ErrorAction Stop)
                 $matched = [System.Collections.Generic.List[string]]::new()
@@ -138,9 +143,11 @@ Function Inspect-PurviewPriorityCleanup {
                         }
                         State = ''
                     }) | Out-Null
+                While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
             }
         }
 
+        $errorMark4 = $Error.Count
         Try {
             $auditConfig = Get-AdminAuditLogConfig -ErrorAction Stop
             If (-not $auditConfig.UnifiedAuditLogIngestionEnabled) {
@@ -163,6 +170,7 @@ Function Inspect-PurviewPriorityCleanup {
                     }
                     State = ''
                 }) | Out-Null
+            While ($Error.Count -gt $errorMark4) { $Error.RemoveAt(0) }
         }
 
         If ($rows.Count -eq 0) {
@@ -176,10 +184,12 @@ Function Inspect-PurviewPriorityCleanup {
                 }) | Out-Null
         }
 
+        $key = if ($cleanupPolicies.Count -gt 0) { 'PoliciesConfigured' }
         elseif ($lockedPolicies.Count -gt 0) { 'CapabilityAvailableWithLockedRetention' }
         else { 'CapabilityAvailableUnused' }
 
         $finding.AffectedObjects = $rows
+        If ($key -in @('CapabilityAvailableUnused')) { Return $null }
 
         Return $finding
     }

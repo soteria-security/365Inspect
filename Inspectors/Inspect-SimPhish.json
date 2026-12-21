@@ -8,10 +8,10 @@
     "LastModifiedDate": ""
   },
   "FindingName": "Simulated Phishing Transport Rules - Security Bypasses",
-  "Description": "Mail flow (transport) rules can be configured to bypass spam filtering, Safe Links, and Safe Attachments for simulated phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses or modify the header of their emails and bypass security measures.",
-  "Remediation": "Review Mail Flow rules that bypass spam filtering for Simulated Phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses or modify the header of their emails and bypass security measures.",
+  "Description": "Mail flow (transport) rules can be configured to bypass spam filtering, Safe Links, and Safe Attachments for simulated phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses or modify the header of their emails and bypass security measures.\n\nEnabled mail flow rules that bypass spam filtering, Safe Links, Safe Attachments, or the junk folder for simulated phishing platforms were found in the tenant and have been exported for review.",
+  "Remediation": "<p>Review Mail Flow rules that bypass spam filtering for Simulated Phishing platforms. Bypassing Spam filtering, Safe Links and Safe Attachments by IP, domain, or header values allows attackers to spoof domains and addresses or modify the header of their emails and bypass security measures.</p>",
   "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; users may receive sanctioned phishing-simulation messages, and the review ensures attackers cannot abuse the same bypass to deliver real malicious mail.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review transport rules that bypass filtering for phishing-simulation platforms and tighten them to the exact simulation source (IPs, domains, headers); overly broad bypasses let attackers slip past Safe Links, Safe Attachments, and spam filtering, so scope them precisely.</span>",
-  "DefaultValue": "Not Applicable",
+  "DefaultValue": "None",
   "ExpectedValue": "Not Applicable",
   "ReturnedValue": "",
   "PowerShellRemediation": "Remove-TransportRule -Identity '<RuleName>'",

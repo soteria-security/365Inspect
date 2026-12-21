@@ -1,16 +1,33 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
+
 Function Inspect-CAAllResourcesWithExclusions {
     Try {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = "Acquire $('Microsoft Entra ID P1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
+            Return $finding
+        }
         $deadline = [datetime]"2026-06-15"
         $daysUntilDeadline = [int](($deadline - (Get-Date)).TotalDays)
 
-        $uri = "https://graph.microsoft.com/v1.0/identity/conditionalAccess/policies?`$select=id,displayName,state,conditions,grantControls,sessionControls"
+        $uri = "https://$(@($global:graphURI))/v1.0/identity/conditionalAccess/policies?`$select=id,displayName,state,conditions,grantControls,sessionControls"
         $policies = [System.Collections.Generic.List[Object]]::new()
         Try {
             $resp = Invoke-MgGraphRequest -Uri $uri -Method GET -ErrorAction Stop
@@ -50,7 +67,7 @@ Function Inspect-CAAllResourcesWithExclusions {
                     'ExcludedRoles'        = if ($excludeRoles.Count -gt 0) { "$($excludeRoles.Count) role(s)" } else { 'None' }
                     'EnforcementDeadline'  = $deadline.ToString('yyyy-MM-dd')
                     'DaysUntilEnforcement' = if ($daysUntilDeadline -gt 0) { "$daysUntilDeadline days" } else { 'ENFORCEMENT ACTIVE' }
-                    'Action'               = 'Review exclusions before June 15, 2026; use CA What-If tool to test impact'
+                    'Action'               = 'Enforcement began June 15, 2026. Review each exclusion now and use the CA What-If tool to confirm impact'
                 }
                 State = ''
             })
@@ -60,7 +77,7 @@ Function Inspect-CAAllResourcesWithExclusions {
             $finding.AffectedObjects = $rows
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) { Return $finding }
+        If (@($finding.AffectedObjects).Count -gt 0) { Return $finding }
     }
     Catch {
         Write-Warning "Error message: $($_.Exception.Message)"
@@ -69,9 +86,9 @@ Function Inspect-CAAllResourcesWithExclusions {
         $pscommandpath = $_.InvocationInfo.PSCommandPath; $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

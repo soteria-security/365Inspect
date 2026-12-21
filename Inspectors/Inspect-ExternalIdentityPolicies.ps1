@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
@@ -11,17 +11,22 @@ Function Inspect-ExternalIdentityPolicies {
 
         $results = [System.Collections.ArrayList]::new()
 
+        $discriminator = $null
+
         If ((! $ctpExternal.allowExternalIdentitiesToLeave) -and (! $ctpExternal.allowDeletedIdentitiesDataRemoval)) {
             $results.Add("External identities cannot utilize self-service methods to Leave the tenant") | Out-Null
+            $discriminator = 'SelfServiceLeaveDisabled'
         }
         If ($ctpExternal.allowDeletedIdentitiesDataRemoval) {
             $results.Add("External identities data is automatically deleted when an external user is removed from the tenant.") | Out-Null
+            $discriminator = 'DeletedIdentitiesDataRemovalEnabled'
         }
 
         If ($results) {
             $finding.AffectedObjects = $results
 
-            If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+            If (@($finding.AffectedObjects).Count -gt 0) {
+                If ($discriminator -in @('SelfServiceLeaveDisabled')) { Return $null }
                 Return $finding
             }
         }
@@ -37,9 +42,9 @@ Function Inspect-ExternalIdentityPolicies {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

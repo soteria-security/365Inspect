@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-UnscopedExchangeAppPermissions {
     Try {
@@ -124,6 +124,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
         # failure reason onto the memo instead and surface it in the finding itself.
         if ($null -eq $global:SoteriaExoAppAccessPolicies -or "$($global:SoteriaExoAppAccessPolicies.Stamp)" -ne $memoStamp) {
             $aapState = @{ Available = $false; Data = @(); Error = ''; ErrorType = ''; Stamp = $memoStamp }
+            $errorMark = $Error.Count
             Try {
                 $aapState.Data = @(Get-ApplicationAccessPolicy -ErrorAction Stop)
                 $aapState.Available = $true
@@ -132,6 +133,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
                 $aapState.Error = "$($_.Exception.Message)"
                 $aapState.ErrorType = "$($_.Exception.GetType().FullName)"
                 Write-Warning "Get-ApplicationAccessPolicy could not be read: $($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
             $global:SoteriaExoAppAccessPolicies = $aapState
         }
@@ -141,6 +143,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
         # object ID or display name) back to an AppId.
         if ($null -eq $global:SoteriaExoServicePrincipalMap -or "$($global:SoteriaExoServicePrincipalMap.Stamp)" -ne $memoStamp) {
             $spState = @{ Available = $false; Data = @{}; Error = ''; Stamp = $memoStamp }
+            $errorMark2 = $Error.Count
             Try {
                 $exoServicePrincipals = @(Get-ServicePrincipal -ErrorAction Stop)
                 foreach ($exoSp in $exoServicePrincipals) {
@@ -162,6 +165,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
             Catch {
                 $spState.Error = "$($_.Exception.Message)"
                 Write-Warning "Get-ServicePrincipal (Exchange Online) could not be read: $($_.Exception.Message)"
+                While ($Error.Count -gt $errorMark2) { $Error.RemoveAt(0) }
             }
             $global:SoteriaExoServicePrincipalMap = $spState
         }
@@ -181,6 +185,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
                 Stamp       = $memoStamp
             }
             foreach ($roleName in $applicationRoleMap.Keys) {
+                $errorMark = $Error.Count
                 Try {
                     $roleAssignments = @(Get-ManagementRoleAssignment -Role $roleName -ErrorAction Stop)
                     $rbacState.RolesQueried++
@@ -193,6 +198,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
                     $rbacState.RolesFailed++
                     $rbacState.FailedRoles.Add("$($roleName): $($_.Exception.Message)")
                     if ([string]::IsNullOrEmpty($rbacState.Error)) { $rbacState.Error = "$($_.Exception.Message)" }
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                     Continue
                 }
 
@@ -292,6 +298,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
             if ($microsoftOwnerTenants -contains $sp.appOwnerOrganizationId) { continue }
 
             $assignments = [System.Collections.Generic.List[Object]]::new()
+            $errorMark = $Error.Count
             Try {
                 $assignmentQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals/$($sp.id)/appRoleAssignments")
                 if ($null -ne $assignmentQuery.Value) { $assignments.AddRange($assignmentQuery.Value) }
@@ -301,6 +308,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
                 }
             }
             Catch {
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 If ($_.Exception.Message -match "(429)") {
                     Start-Sleep -Seconds 5
                     $assignmentQuery = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals/$($sp.id)/appRoleAssignments")
@@ -320,6 +328,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
                 $appRoleId = $assignment.appRoleId
 
                 if (-not $resourceCache.ContainsKey($resourceId)) {
+                    $errorMark3 = $Error.Count
                     Try {
                         $resourceSp = (Invoke-GraphRequest -Method GET -Uri "https://$($global:graphURI)/beta/servicePrincipals/$resourceId`?`$select=id,displayName,appRoles")
                         $resourceCache[$resourceId] = @{
@@ -335,6 +344,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
                             DisplayName = $assignment.resourceDisplayName
                             Roles       = @{}
                         }
+                        While ($Error.Count -gt $errorMark3) { $Error.RemoveAt(0) }
                     }
                 }
 
@@ -481,11 +491,13 @@ Function Inspect-UnscopedExchangeAppPermissions {
         # all, so it outranks everything. Otherwise tenant-wide send or mail-write exposure is the
         # Critical case, whether it arises from no scoping at all or from a scoped RBAC assignment
         # that the surviving Entra grant unions away.
+        $discriminator = if (-not $aapAvailable) { 'ScopingStateUndetermined' }
         elseif (@($rows | Where-Object { $_.WriteTier }).Count -gt 0) { 'UnscopedMailSendOrWrite' }
         elseif (@($rows | Where-Object { $_.Category -eq 'ScopingDefeated' }).Count -gt 0) { 'ScopingDefeatedByEntraGrant' }
         else { 'UnscopedMailRead' }
 
         $finding.AffectedObjects = $rows
+        If ($discriminator -in @('ScopingStateUndetermined')) { Return $null }
 
         Return $finding
     }
@@ -502,7 +514,7 @@ Function Inspect-UnscopedExchangeAppPermissions {
         Write-Verbose "Write to log"
         Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

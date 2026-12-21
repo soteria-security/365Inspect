@@ -1,20 +1,20 @@
 $ErrorActionPreference = "Stop"
 
 # Import error log function
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
 Function Inspect-IdentityProviders {
     Try {
-        $providers = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/identityProviders").Value
+        $providers = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/identityProviders").Value | Where-Object { $_.'@odata.type' -ne '#microsoft.graph.builtInIdentityProvider' }
 
         $results = [System.Collections.Generic.List[Object]]::new()
 
         ForEach ($provider in $providers) {
             $props = [PSCustomObject]@{
                 ProviderType = $provider.'@odata.type'
-                ClientId     = $provider.clientId
+                ClientId     = if ([string]::IsNullOrWhiteSpace($provider.clientId)) { 'None' } else { $provider.clientId }
             }
 
             If ($null -ne $provider.issuerUri) {
@@ -43,7 +43,7 @@ Function Inspect-IdentityProviders {
             $finding.AffectedObjects = $results
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -58,9 +58,9 @@ Function Inspect-IdentityProviders {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

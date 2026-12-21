@@ -1,8 +1,12 @@
 $ErrorActionPreference = "Stop"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
+
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
+
+. $licenseGate
 
 # Returns $true if any enabled policy in the evaluate response enforces a strong access control.
 # Strong controls: block, MFA, compliant device, domain-joined device, or authentication strength.
@@ -36,9 +40,22 @@ Function Test-HasStrongControl {
 
 Function Inspect-CAWhatIfGapAnalysis {
     Try {
-        $tenantLicense = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding definitions
+        # declare, resolved through the shared rule table rather than a token comparison kept here. One
+        # vocabulary, one place to correct a rule, and the catalog is read once per run.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P1' -Catalog @(Get-TenantLicenseCatalogCached)
 
-        If (-not ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*")) {
+        If (-not $licensed) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - Conditional Access What-If Gap Analysis: High-Risk Scenarios Not Controlled'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P1'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID P1 or higher to enable Conditional Access.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P1'
 
             Return $finding
         }
@@ -53,9 +70,12 @@ Function Inspect-CAWhatIfGapAnalysis {
         )).Value
 
         # High-risk scenario definitions. Each scenario drives one evaluate POST per sampled user.
+        # RiskTier drives the severity of findings; partial gaps (only some users affected) are
+        # downgraded one tier (Critical -> High, High -> Medium).
         $scenarios = @(
             @{
                 Name     = "Legacy Auth: Exchange ActiveSync (EAS)"
+                RiskTier = "Critical"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -75,6 +95,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "Legacy Auth: Other Legacy Clients (IMAP, POP, SMTP Auth)"
+                RiskTier = "Critical"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -94,6 +115,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "High Sign-In Risk: Browser"
+                RiskTier = "Critical"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -113,6 +135,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "Medium Sign-In Risk: Mobile and Desktop Clients"
+                RiskTier = "High"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -132,6 +155,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "Device Code Flow: Unmanaged Device Accessing Office 365"
+                RiskTier = "Critical"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -152,6 +176,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "Browser Access from Untrusted Network: No MFA Required"
+                RiskTier = "High"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -172,6 +197,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "Non-Compliant Device: Mobile and Desktop Clients"
+                RiskTier = "High"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -191,6 +217,7 @@ Function Inspect-CAWhatIfGapAnalysis {
             },
             @{
                 Name     = "High User Risk: Any Modern Auth Access"
+                RiskTier = "Critical"
                 Body     = @{
                     appliedPoliciesOnly                  = $true
                     signInIdentity       = @{
@@ -213,13 +240,23 @@ Function Inspect-CAWhatIfGapAnalysis {
         # Track gaps per scenario: how many sampled users had no strong control, and which UPNs.
         $scenarioGapCounts   = @{}
         $scenarioGapUPNs     = @{}
+        $scenarioErrorCounts = @{}
 
         foreach ($scenario in $scenarios) {
-            $scenarioGapCounts[$scenario.Name]  = 0
-            $scenarioGapUPNs[$scenario.Name]    = [System.Collections.Generic.List[Object]]::new()
+            $scenarioGapCounts[$scenario.Name]   = 0
+            $scenarioGapUPNs[$scenario.Name]     = [System.Collections.Generic.List[Object]]::new()
+            $scenarioErrorCounts[$scenario.Name] = 0
         }
 
         $totalUserCount = ($sampleUsers | Measure-Object).Count
+
+        If ($totalUserCount -eq 0) {
+            Throw "Conditional Access What-If gap analysis could not run: the user sample query returned no enabled Member-type users, so no scenario could be evaluated."
+        }
+
+        $evalAttempted = 0
+        $evalFailed    = 0
+        $lastEvalError = ''
 
         foreach ($user in $sampleUsers) {
             foreach ($scenario in $scenarios) {
@@ -228,6 +265,9 @@ Function Inspect-CAWhatIfGapAnalysis {
                 $bodyObj.signInIdentity.userId = $user.id
                 $bodyJson = $bodyObj | ConvertTo-Json -Depth 10 -Compress
 
+                $evalAttempted += 1
+
+                $errorMark = $Error.Count
                 Try {
                     $response = Invoke-GraphRequest -Method POST `
                         -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/evaluate" `
@@ -242,41 +282,82 @@ Function Inspect-CAWhatIfGapAnalysis {
                     }
                 }
                 Catch {
-                    # Per-call failures are non-fatal; log and continue so one bad call does not abort the scan.
+                    $evalFailed += 1
+                    $lastEvalError = "$($_.Exception.Message)"
+                    $scenarioErrorCounts[$scenario.Name] += 1
                     Write-Warning "CA What-If eval failed for user $($user.userPrincipalName) / scenario '$($scenario.Name)': $_"
+                    While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
                 }
             }
         }
 
-        # Build AffectedObjects.
-        $results = [System.Collections.Generic.List[Object]]::new()
+        If ($evalFailed -eq $evalAttempted) {
+            Throw "Conditional Access What-If gap analysis could not run: all $($evalAttempted) evaluate call(s) against /identity/conditionalAccess/evaluate failed. Last error: $($lastEvalError)"
+        }
+
+        # Build AffectedObjects and determine the overall risk rating.
+        $results    = [System.Collections.Generic.List[Object]]::new()
+        $maxRating  = "Informational"
+
+        $ratingOrder = @{
+            "Critical"      = 5
+            "High"          = 4
+            "Medium"        = 3
+            "Low"           = 2
+            "Informational" = 1
+        }
 
         foreach ($scenario in $scenarios) {
-            $gapCount = $scenarioGapCounts[$scenario.Name]
+            $gapCount       = $scenarioGapCounts[$scenario.Name]
+            $errorCount     = $scenarioErrorCounts[$scenario.Name]
+            $evaluatedCount = $totalUserCount - $errorCount
+
             if ($gapCount -eq 0) { continue }
 
-            if ($gapCount -eq $totalUserCount) {
-                $scopeLabel = "Systemic gap ($($totalUserCount) of $($totalUserCount) sampled users affected)"
+            if ($gapCount -eq $evaluatedCount) {
+                $scopeLabel = "Systemic gap ($($gapCount) of $($evaluatedCount) evaluated user(s) affected)"
             }
             else {
                 $affectedUPNs = $scenarioGapUPNs[$scenario.Name] -join "; "
-                $scopeLabel   = "Partial gap ($($gapCount) of $($totalUserCount) sampled users affected: $($affectedUPNs))"
+                $scopeLabel   = "Partial gap ($($gapCount) of $($evaluatedCount) evaluated user(s) affected: $($affectedUPNs))"
+            }
+
+            # Partial gaps are downgraded one tier; they may reflect user-scoped policy exclusions.
+            $scenarioRisk = $scenario.RiskTier
+            if ($gapCount -lt $evaluatedCount) {
+                switch ($scenarioRisk) {
+                    "Critical" { $scenarioRisk = "High" }
+                    "High"     { $scenarioRisk = "Medium" }
+                    "Medium"   { $scenarioRisk = "Low" }
+                }
+            }
+
+            if ($ratingOrder[$scenarioRisk] -gt $ratingOrder[$maxRating]) {
+                $maxRating = $scenarioRisk
             }
 
             $result = [PSCustomObject]@{
                 Name = $scenario.Name
                 Prop = [PSCustomObject]@{
-                    Gap   = "No enforced policy provides a strong control (MFA, block, compliant device, or authentication strength)"
-                    Scope = $scopeLabel
+                    Gap      = "No enforced policy provides a strong control (MFA, block, compliant device, or authentication strength)"
+                    Scope    = $scopeLabel
+                    Coverage = $(If ($errorCount -eq 0) {
+                            "$($evaluatedCount) of $($totalUserCount) sampled user(s) evaluated"
+                        }
+                        Else {
+                            "$($evaluatedCount) of $($totalUserCount) sampled user(s) evaluated; $($errorCount) evaluate call(s) failed and are excluded from the severity calculation"
+                        })
+                    Severity = $scenarioRisk
                 }
             }
 
             $results.Add($result)
         }
 
+        $gapCount = $results.Count
         $finding.AffectedObjects = $results
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -297,8 +378,9 @@ Function Inspect-CAWhatIfGapAnalysis {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname        = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

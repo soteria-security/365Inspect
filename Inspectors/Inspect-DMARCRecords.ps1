@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$dnsHelpers = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1'
+$dnsHelpers = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Dns-Helpers.ps1')
 
 . $dnsHelpers
 
@@ -15,25 +15,25 @@ Function Inspect-DMARCRecords {
         $domains_without_records = [System.Collections.Generic.List[Object]]::new()
 
         ForEach ($domain in $domains.Id) {
-            $dmarc_record = $null
-
+            $dmarc_record = @()
+            $errorMark = $Error.Count
             Try {
-                $dmarc_record = @(Resolve-DnsRecordValue -Name "_dmarc.$domain" -Type TXT | Where-Object { $_ -match "DMARC1" })
+                $dmarc_record = @(Resolve-DnsRecordValue -Name "_dmarc.$domain" -Type TXT | Where-Object { $_ -match 'DMARC1' })
             }
             Catch {
-                $dmarc_record = $null
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
-            If (-NOT $dmarc_record) {
+            If ($dmarc_record.Count -eq 0) {
                 $domains_without_records.Add($domain)
             }
         }
 
-        If ($null -ne $domains_without_records) {
+        If ($domains_without_records.Count -gt 0) {
             $finding.AffectedObjects = $domains_without_records
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -48,9 +48,9 @@ Function Inspect-DMARCRecords {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-        Return $null
+        Throw
     }
 }
 

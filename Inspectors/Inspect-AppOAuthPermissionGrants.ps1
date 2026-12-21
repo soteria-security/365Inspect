@@ -1,11 +1,11 @@
 $ErrorActionPreference = "Stop"
 $WarningPreference = "Continue"
 
-$errorHandling = Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1'
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-AppOAuthPermissionGrants {
     Try {
@@ -19,14 +19,19 @@ Function Inspect-AppOAuthPermissionGrants {
 
             $apiPermissions = $app | Where-Object { $_.ConsentType -eq 'AllPrincipals' }
 
+            $errorMark = $Error.Count
             Try {
                 $user = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$($app.PrincipalId)" -ErrorAction Stop).displayName
             }
             Catch {
                 $user = ''
+                While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
             }
 
             $appDetails = Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$($app.ClientId)"
+
+            $delegatedScopes = (@($delegatedPermissions.Scope) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join ', '
+            $apiScopes = (@($apiPermissions.Scope) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join ', '
 
             $result = [PSCustomObject]@{
                 User                    = $user
@@ -37,8 +42,8 @@ Function Inspect-AppOAuthPermissionGrants {
                     [string]$appDetails.appDisplayName
                 }
                 'Publisher Name'        = $appDetails.publisherName
-                'Delegated Permissions' = ($delegatedPermissions.Scope -join ', ')
-                'API Permissions'       = ($apiPermissions.Scope -join ', ')
+                'Delegated Permissions' = if ([string]::IsNullOrWhiteSpace($delegatedScopes)) { 'None' } else { $delegatedScopes }
+                'API Permissions'       = if ([string]::IsNullOrWhiteSpace($apiScopes)) { 'None' } else { $apiScopes }
             }
 
             $result | Export-Csv (Join-Path $path 'Application_OAuth_Permission_Grants.csv') -NoTypeInformation -Append
@@ -57,10 +62,20 @@ Function Inspect-AppOAuthPermissionGrants {
         }
 
         If ($results.count -gt 0) {
+            $susPermissions = $results | Where-Object { $_.Prop.'Delegated Permissions' -cmatch "offline_access" -or $_.Prop.'API Permissions' -cmatch "EWS.AccessAsUser.All" -or $_.Prop.'Delegated Permissions' -cmatch "ReadWrite" -or $_.Prop.'API Permissions' -cmatch "ReadWrite.All" }
+
+            if (@($susPermissions | Where-Object { ($_.Prop.'Delegated Permissions' -cmatch "EWS.AccessAsUser.All") -or ($_.Prop.'API Permissions' -cmatch "EWS.AccessAsUser.All") }).Count -gt 0) {
+                $discriminator = 'HighRiskPermissionGrant'
+            }
+            Else {
+                $discriminator = 'PermissionGrantsFound'
+            }
+
             $finding.AffectedObjects = $results
+            If ($discriminator -in @('PermissionGrantsFound')) { Return $null }
         }
 
-        If (@($finding.AffectedObjects | Where-Object { $null -ne $_ }).Count -gt 0) {
+        If (@($finding.AffectedObjects).Count -gt 0) {
             Return $finding
         }
     }
@@ -75,9 +90,9 @@ Function Inspect-AppOAuthPermissionGrants {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
-Return $null
+        Throw
     }
 }
 
