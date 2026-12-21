@@ -161,17 +161,18 @@ Function Inspect-CAPolicies {
                         $IncludedRoles = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($role in $policy.conditions.users.includeroles) {
                             $errorMark5 = $Error.Count
-                            Try {
-                                $IncludedRoles.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$role").DisplayName)
-                            }
-                            Catch {
-                                $exc = $_.Exception
-
-                                If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
-                                    $IncludedRoles.Add($role)
+                            $roleName = $null
+                            Foreach ($roleUri in @("https://$(@($global:graphURI))/v1.0/directoryRoleTemplates/$role", "https://$(@($global:graphURI))/v1.0/roleManagement/directory/roleDefinitions/$role")) {
+                                Try {
+                                    $roleName = (Invoke-GraphRequest -Method GET -Uri $roleUri).DisplayName
                                 }
-                                While ($Error.Count -gt $errorMark5) { $Error.RemoveAt(0) }
+                                Catch {
+                                    $roleName = $null
+                                }
+                                If ($roleName) { Break }
                             }
+                            If ($roleName) { $IncludedRoles.Add($roleName) } Else { $IncludedRoles.Add($role) }
+                            While ($Error.Count -gt $errorMark5) { $Error.RemoveAt(0) }
                         }
                     }
 
@@ -182,17 +183,18 @@ Function Inspect-CAPolicies {
                         $ExcludedRoles = [System.Collections.Generic.List[Object]]::new()
                         Foreach ($role in $policy.conditions.users.excluderoles) {
                             $errorMark6 = $Error.Count
-                            Try {
-                                $ExcludedRoles.Add((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryObjects/$role").DisplayName)
-                            }
-                            Catch {
-                                $exc = $_.Exception
-
-                                If ($exc.Message -match 'does not exist or one of its queried reference-property objects are not present.') {
-                                    $ExcludedRoles.Add($role)
+                            $roleName = $null
+                            Foreach ($roleUri in @("https://$(@($global:graphURI))/v1.0/directoryRoleTemplates/$role", "https://$(@($global:graphURI))/v1.0/roleManagement/directory/roleDefinitions/$role")) {
+                                Try {
+                                    $roleName = (Invoke-GraphRequest -Method GET -Uri $roleUri).DisplayName
                                 }
-                                While ($Error.Count -gt $errorMark6) { $Error.RemoveAt(0) }
+                                Catch {
+                                    $roleName = $null
+                                }
+                                If ($roleName) { Break }
                             }
+                            If ($roleName) { $ExcludedRoles.Add($roleName) } Else { $ExcludedRoles.Add($role) }
+                            While ($Error.Count -gt $errorMark6) { $Error.RemoveAt(0) }
                         }
                     }
 

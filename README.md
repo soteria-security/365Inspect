@@ -61,7 +61,7 @@ Install the required modules:
     Install-Module -Name MicrosoftTeams -AllowClobber -Force
     Install-Module -Name ImportExcel -AllowClobber -Force
 
-PnP.PowerShell is pinned on purpose. Releases 3.4.0 and later crash the PowerShell process during the SharePoint connection, so 365*Inspect* caps it at 3.3.0. See [Version caps](docs/USER-GUIDE.md#version-caps).
+PnP.PowerShell is pinned on purpose. Releases 3.4.0 and 3.4.1 crash the PowerShell process during the SharePoint connection, so 365*Inspect* caps it at 3.3.0. See [Version caps](docs/USER-GUIDE.md#version-caps).
 
 On Linux and macOS, add DnsClient-PS, because `Resolve-DnsName` is unavailable there:
 

@@ -10,7 +10,7 @@ Install through to reading results. For authentication specifics see [AUTHENTICA
 
 ### Modules
 
-The script validates these on startup and offers to install anything missing or outside the supported range. Pass `-SkipModuleCheck` to bypass the check entirely, which also bypasses the version caps described below.
+The script validates these on startup and offers to install anything missing or outside the supported range. Pass `-SkipModuleCheck` to bypass the check. Version caps still apply, because 365*Inspect* imports MicrosoftTeams and PnP.PowerShell at the selected version when it connects.
 
 | Module | Minimum version | Maximum version | Platforms |
 | --- | --- | --- | --- |
@@ -18,25 +18,25 @@ The script validates these on startup and offers to install anything missing or 
 | Microsoft.Graph | 2.1.0 | None | All |
 | Microsoft.Graph.Beta | 2.1.0 | None | All |
 | PnP.PowerShell | 1.10.0 | **3.3.0** | All |
-| MicrosoftTeams | 4.4.1 | None | All |
+| MicrosoftTeams | 8.0.0 | None | All |
 | ImportExcel | 7.8.4 | None | All |
 | PowerShellGet | 2.2.5 | None | Windows only |
 | DnsClient-PS | 1.1.1 | None | Linux and macOS only |
 
 `Resolve-DnsName` does not exist outside Windows, so the DNS inspectors use DnsClient-PS there instead.
 
+PowerShellGet is detected with `Get-Module -ListAvailable`, because PowerShell 7 ships it built in. A missing or older copy produces a warning, not a failed check.
+
 ### Version caps
 
-A module entry may carry a maximum version as well as a minimum. Where one exists, the dependency check selects the highest installed version inside that window rather than the newest version present, and imports it with `-RequiredVersion`. A cap is added only when the newest release is known to break a run, and it is lifted once the upstream fix ships in a stable release.
+A module entry may carry a maximum version as well as a minimum. Where one exists, the dependency check selects the highest installed version inside that window rather than the newest version present, and imports it with `-RequiredVersion` when connecting. A cap is added only when the newest release is known to break a run, and it is lifted once the upstream fix ships in a stable release.
 
-**PnP.PowerShell is capped at 3.3.0.** Releases 3.4.0 and later crash the host process with a stack overflow as soon as `Connect-PnPOnline` runs. The dependency resolver introduced in 3.4.0 rebinds an already loaded `Microsoft.Identity.Client` by simple name without comparing versions, then recurses until the stack is exhausted. 365*Inspect* connects to Microsoft Graph and Exchange Online before SharePoint, and both load an older copy of that assembly first, so the crash is deterministic rather than intermittent. The symptom is a very long repeated stack trace through `PnPPowerShellModuleInitializer.ResolveDependency` and an exit code of `0xC00000FD`. It is tracked upstream as [pnp/powershell issue 5480](https://github.com/pnp/powershell/issues/5480), fixed in the repository but not yet carried by a stable release.
+**PnP.PowerShell is capped at 3.3.0.** Releases 3.4.0 and 3.4.1 crash the host process with a stack overflow as soon as `Connect-PnPOnline` runs. The dependency resolver introduced in 3.4.0 rebinds an already loaded `Microsoft.Identity.Client` by simple name without comparing versions, then recurses until the stack is exhausted. 365*Inspect* imports MicrosoftTeams before any other module, and Teams loads its copy of that assembly at import, so the crash is deterministic rather than intermittent. The symptom is a very long repeated stack trace through `PnPPowerShellModuleInitializer.ResolveDependency` and an exit code of `0xC00000FD`. It is tracked upstream as [pnp/powershell issue 5480](https://github.com/pnp/powershell/issues/5480), fixed in 3.5.0; the cap remains until 3.5.0 passes interactive sign-in testing.
 
 Two interactions are worth knowing:
 
 * **The update check is skipped for capped modules.** `Update-Check` calls `Remove-DupeModules`, which uninstalls every version except the one the gallery reports as latest. For a capped module that would delete the only usable build, so the dependency check does not run the update check against it.
-* **`-SkipModuleCheck` bypasses the cap.** That switch skips the dependency check entirely, so PowerShell auto-loads the newest installed version the first time a PnP cmdlet runs. If you pass `-SkipModuleCheck`, import the capped version yourself first:
-
-      Import-Module PnP.PowerShell -RequiredVersion 3.3.0
+* **`-SkipModuleCheck` keeps the cap only while a version inside the window is installed.** With none installed, the newest version loads.
 
 ### Platform differences
 
@@ -139,7 +139,8 @@ The four report formats are not equivalent, and the difference matters when you 
 
 ## Troubleshooting
 
-* **The process dies with `Stack overflow` and exit code `0xC00000FD` just after `Connecting to SharePoint Service`.** PnP.PowerShell 3.4.0 or later is loaded. It is capped at 3.3.0 for this reason, but `-SkipModuleCheck` bypasses the cap. Run `Import-Module PnP.PowerShell -RequiredVersion 3.3.0` before launching, or drop `-SkipModuleCheck`. See [Version caps](#version-caps).
+* **The process dies with `Stack overflow` and exit code `0xC00000FD` just after `Connecting to SharePoint Service`.** PnP.PowerShell 3.4.0 or 3.4.1 is loaded. It is capped at 3.3.0 for this reason, and it loads anyway when no version inside the cap is installed, or when it was imported before launch. Install a version inside the cap with `Install-Module PnP.PowerShell -RequiredVersion 3.3.0 -Scope CurrentUser`, then run from a new PowerShell session. See [Version caps](#version-caps).
+* **The run stops with "MicrosoftTeams bundles Microsoft.Identity.Client ... older than ...".** On PowerShell 7, Teams and Exchange Online share one copy of that assembly and Teams loads first. Update MicrosoftTeams.
 * **Dependency check fails and the script exits.** Install the named modules at or above the minimum version, or re-run and accept the installation prompt. `-SkipModuleCheck` bypasses validation but does not fix a genuinely missing module.
 * **You are prompted for a PnP PowerShell Application ID.** Since September 2024, PnP.PowerShell requires tenants to register their own application. Create one with `Register-PnPEntraIDAppForInteractiveLogin -ApplicationName "<name>" -Tenant <tenant>.onmicrosoft.com -Interactive`, then pass the resulting ID as `-PnpPowerShellApplicationId`. See the [PnP registration guide](https://pnp.github.io/powershell/articles/registerapplication.html).
 * **Thumbprint authentication throws on Linux or macOS.** There is no certificate store to resolve against. Use `-CertificatePath` with a .pfx file.

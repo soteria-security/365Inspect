@@ -293,9 +293,31 @@ $sccDependentInspectors = @(
 
 
 # ── Service connections ───────────────────────────────────────────────────────
+$coreModules = @(
+    @{ Name = 'MicrosoftTeams'; MinimumVersion = '8.0.0' }
+    @{ Name = 'ExchangeOnlineManagement'; MinimumVersion = '3.9.0' }
+    @{ Name = 'Microsoft.Graph'; MinimumVersion = '2.1.0' }
+    @{ Name = 'Microsoft.Graph.Beta'; MinimumVersion = '2.1.0' }
+    @{
+        Name             = 'PnP.PowerShell'
+        MinimumVersion   = '1.10.0'
+        MaximumVersion   = '3.3.0'
+        VersionCapReason = 'PnP.PowerShell 3.4.0 and 3.4.1 crash the host process with a stack overflow in Connect-PnPOnline when another module has already loaded Microsoft.Identity.Client, which is always the case here because MicrosoftTeams loads it first. See https://github.com/pnp/powershell/issues/5480. The fix shipped in 3.5.0; lift this cap once 3.5.0 passes interactive sign-in testing.'
+    }
+    @{ Name = 'ImportExcel'; MinimumVersion = '7.8.4' }
+)
+
 function Connect-Services {
-    # MicrosoftTeams ships the newest Microsoft.Identity.Client (MSAL). A process loads one MSAL version, so Teams must import before Graph, Exchange Online, and PnP load an older build.
-    Import-Module -Name MicrosoftTeams -ErrorAction Stop
+    if ($Auth -ne 'ALREADY_AUTHED' -and -not (Get-Module -Name MicrosoftTeams)) {
+        if ($PSVersionTable.PSEdition -eq 'Core') {
+            $teamsMsal = Get-ModuleMsalVersion -Name 'MicrosoftTeams'
+            $exoMsal = Get-ModuleMsalVersion -Name 'ExchangeOnlineManagement'
+            if ($teamsMsal -and $exoMsal -and $teamsMsal -lt $exoMsal) {
+                throw "MicrosoftTeams bundles Microsoft.Identity.Client $teamsMsal, older than the $exoMsal bundled by ExchangeOnlineManagement. PowerShell 7 loads one copy for both modules, so Exchange Online sign-in would fail. Update MicrosoftTeams: Install-Module -Name MicrosoftTeams -Scope CurrentUser -Force"
+            }
+        }
+        Import-ServiceModule -Name 'MicrosoftTeams'
+    }
     $graphEnv = switch ($Environment) {
         'USGovGCCHigh' { 'USGov' } 'USGovDoD' { 'USGovDoD' } 'China' { 'China' } default { 'Global' }
     }
@@ -354,6 +376,7 @@ function Connect-Services {
 
         try {
             Write-Output 'Connecting to SharePoint Service'
+            Import-ServiceModule -Name 'PnP.PowerShell'
             $org_name = ($global:tenantDomain -replace '\.onmicrosoft\.com.*')
             if ($PnpPowerShellApplicationId) { $pnpApp = $PnpPowerShellApplicationId }
             else { $pnpApp = Read-Host -Prompt 'Enter the Application/Client ID of the app registration used for PnP.PowerShell' }
@@ -363,7 +386,6 @@ function Connect-Services {
 
         try {
             Write-Output 'Connecting to Microsoft Teams'
-            Import-Module -Name MicrosoftTeams -ErrorAction Stop
             $teamsParams = @{}
             if ($teamsEnv) { $teamsParams.TeamsEnvironmentName = $teamsEnv }
             Connect-MicrosoftTeams @teamsParams
@@ -404,6 +426,7 @@ function Connect-Services {
 
         try {
             Write-Output 'Connecting to SharePoint Service'
+            Import-ServiceModule -Name 'PnP.PowerShell'
             $org_name = ($global:tenantDomain -replace '\.onmicrosoft\.com.*')
             $pnpParams = @{ AzureEnvironment = $pnpEnv; Url = "https://$org_name-admin.sharepoint.com"; ClientId = $appID; Tenant = $global:tenantDomain }
             if ($CertificatePath) { $pnpParams.CertificatePath = $CertificatePath; $pnpParams.CertificatePassword = $CertificatePassword }
@@ -413,7 +436,6 @@ function Connect-Services {
         catch { Write-Host 'Error connecting to ' -NoNewLine -ForegroundColor Red; Write-Host 'PnP/SharePoint'; $_.Exception; break }
 
         try {
-            Import-Module -Name MicrosoftTeams -ErrorAction Stop
             $teamsParams = @{ ApplicationId = $appID; TenantId = $global:TenantId }
             if ($appCertificate) { $teamsParams.Certificate = $appCertificate } else { $teamsParams.CertificateThumbprint = $thumbprint }
             if ($teamsEnv) { $teamsParams.TeamsEnvironmentName = $teamsEnv }
@@ -521,12 +543,9 @@ function Get-UsableModuleVersion([hashtable]$module) {
     $minimumVersion = [Version]$module.MinimumVersion
     $maximumVersion = if ($module.ContainsKey('MaximumVersion')) { [Version]$module.MaximumVersion } else { $null }
 
-    $installed = @(Get-InstalledModule -Name $module.Name -AllVersions -ErrorAction SilentlyContinue)
-    if ($installed.Count -eq 0) { return $null }
-
     $usable = @(
-        $installed |
-        ForEach-Object { [Version](($_.Version -split '-')[0]) } |
+        Get-Module -ListAvailable -Name $module.Name |
+        ForEach-Object { $_.Version } |
         Where-Object { $_ -ge $minimumVersion -and ($null -eq $maximumVersion -or $_ -le $maximumVersion) } |
         Sort-Object -Descending
     )
@@ -535,40 +554,34 @@ function Get-UsableModuleVersion([hashtable]$module) {
     return $usable[0]
 }
 
+function Import-ServiceModule([string]$Name) {
+    if (Get-Module -Name $Name) { return }
+    $version = Get-UsableModuleVersion -module ($coreModules | Where-Object { $_.Name -eq $Name })
+    if ($version) { Import-Module -Name $Name -RequiredVersion $version -ErrorAction Stop }
+    else { Import-Module -Name $Name -ErrorAction Stop }
+}
+
+function Get-ModuleMsalVersion([string]$Name) {
+    $version = Get-UsableModuleVersion -module ($coreModules | Where-Object { $_.Name -eq $Name })
+    $module = Get-Module -ListAvailable -Name $Name | Where-Object { $_.Version -eq $version } | Select-Object -First 1
+    if (-not $module) { return $null }
+    Get-ChildItem -Path $module.ModuleBase -Recurse -Filter 'Microsoft.Identity.Client.dll' |
+        ForEach-Object { [Version]$_.VersionInfo.FileVersion } |
+        Sort-Object -Descending | Select-Object -First 1
+}
+
 function Confirm-InstalledModules {
-    $coreModules = @(
-        @{ Name = 'MicrosoftTeams'; MinimumVersion = '4.4.1' }
-        @{ Name = 'ExchangeOnlineManagement'; MinimumVersion = '3.9.0' }
-        @{ Name = 'Microsoft.Graph'; MinimumVersion = '2.1.0' }
-        @{ Name = 'Microsoft.Graph.Beta'; MinimumVersion = '2.1.0' }
-        @{
-            Name             = 'PnP.PowerShell'
-            MinimumVersion   = '1.10.0'
-            MaximumVersion   = '3.3.0'
-            VersionCapReason = 'PnP.PowerShell 3.4.0 and later crash the host process with a stack overflow in Connect-PnPOnline when an older Microsoft.Identity.Client is already loaded, which is always the case here because Graph and Exchange Online connect first. See https://github.com/pnp/powershell/issues/5480. Lift this cap once a fixed stable release ships.'
-        }
-        @{ Name = 'ImportExcel'; MinimumVersion = '7.8.4' }
-    )
-    $winModules = @(
-        @{ Name = 'PowerShellGet'; MinimumVersion = '2.2.5' }
-    )
     $unixModules = @(
         @{ Name = 'DnsClient-PS'; MinimumVersion = '1.1.1' }
     )
 
-    $modules = if ($onWindows) { $coreModules + $winModules } else { $coreModules + $unixModules }
+    $modules = if ($onWindows) { $coreModules } else { $coreModules + $unixModules }
 
     if ($onWindows) {
-        try {
-            $psGetVersion = Get-InstalledModule -Name PowerShellGet -ErrorAction Stop
-            if ($psGetVersion.Version -lt '2.2.5') {
-                Write-Host '[-] ' -ForegroundColor Red -NoNewline
-                Write-Warning 'PowerShellGet is outdated. Run: Update-Module -Name PowerShellGet -Force'
-            }
-        }
-        catch {
+        $psGetVersion = (Get-Module -ListAvailable -Name PowerShellGet | Sort-Object Version -Descending | Select-Object -First 1).Version
+        if (-not $psGetVersion -or $psGetVersion -lt [Version]'2.2.5') {
             Write-Host '[-] ' -ForegroundColor Red -NoNewline
-            Write-Warning 'PowerShellGet not found in PSGallery. Run: Install-Module -Name PowerShellGet -MinimumVersion 2.2.5 -Force'
+            Write-Warning 'PowerShellGet 2.2.5 or later is required. Run: Install-Module -Name PowerShellGet -MinimumVersion 2.2.5 -Scope CurrentUser -Force'
         }
     }
 
@@ -587,11 +600,9 @@ function Confirm-InstalledModules {
                 # Capped modules deliberately skip Update-Check. Remove-DupeModules keeps only the
                 # gallery-latest build, which would uninstall the very version this cap selects.
                 Write-ColorOutput Yellow "`t    Held at or below v$($maximumVersion): $($module.VersionCapReason)"
-                Import-Module -Name $module.Name -RequiredVersion $installedVersion
             }
             else {
                 Update-Check -moduleName $module.Name -installedVersion $installedVersion
-                Import-Module -Name $module.Name
             }
 
             $count++
@@ -613,11 +624,9 @@ function Confirm-InstalledModules {
                 try {
                     if ($maximumVersion) {
                         Install-Module -Name $module.Name -AllowClobber -Scope CurrentUser -Force -RequiredVersion $maximumVersion
-                        Import-Module -Name $module.Name -RequiredVersion $maximumVersion
                     }
                     else {
                         Install-Module -Name $module.Name -AllowClobber -Scope CurrentUser -Force -MinimumVersion $module.MinimumVersion
-                        Import-Module -Name $module.Name -MinimumVersion $module.MinimumVersion
                     }
                     $count++
                 }
