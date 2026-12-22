@@ -1,22 +1,49 @@
 {
-    "FindingName": "MSOnline (MSOL) PowerShell Module Enabled on Tenant",
-    "Description": "Microsoft's legacy Azure AD PowerShell Module MSOnline (MSOL) PowerShell is not disabled on the tenant. This module does not support Modern Authentication and is deprecated as of March 30, 2024 with no updates or support beyond migrating existing scripts and workloads to Microsoft Graph.",
-    "Remediation": "Remediation of this finding may be completed by running the below PowerShell command.",
-    "DefaultValue": "Not Applicable",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "RiskRating": "",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "<pre><code class=\"language-powershell\">Update-MgPolicyAuthorizationPolicy -BlockMsolPowerShell:$true</code></pre>",
-    "References": [
-        {
-            "Url": "https://techcommunity.microsoft.com/t5/microsoft-entra-blog/important-azure-ad-graph-retirement-and-powershell-module/ba-p/3848270",
-            "Text": "Important: Azure AD Graph Retirement and Powershell Module Deprecation"
-        },
-        {
-            "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.identity.signins/update-mgpolicyauthorizationpolicy?view=graph-powershell-1.0",
-            "Text": "Update-MgPolicyAuthorizationPolicy"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00217",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "MSOnline (MSOL) PowerShell Module Enabled on Tenant",
+  "Description": "The blockMsolPowerShell setting on the tenant authorization policy is not enabled.\n\nThe value of this control is commonly misread as being about a retired PowerShell module, which would make it moot now that the module itself is gone. It is not. Microsoft documents the setting as doing two things: \"To disable the use of the MSOnline PowerShell module set this property to true. This also disables user-based access to the legacy service endpoint used by the MSOnline PowerShell module. This doesn't affect Microsoft Entra Connect or Microsoft Graph.\"\n\nThe second clause is the one that matters. The legacy provisioning endpoint is a service-side surface that exists independently of whether any particular client module is still shipped or supported. Leaving the setting off keeps user-based access to that endpoint available; turning it on closes it while leaving Microsoft Entra Connect and Microsoft Graph untouched.\n\nThe MSOnline module itself was deprecated and has since been retired, and Microsoft Entra ID directs all remaining scripted administration to Microsoft Graph PowerShell. Enabling this setting is therefore low-risk in any estate that has completed that migration, and the finding is a prompt to confirm the migration is complete as much as it is a prompt to flip the setting.\n\nThe legacy MSOnline (MSOL) PowerShell module is enabled on the tenant.",
+  "Remediation": "<p>Remediation of this finding may be completed by running the following PowerShell command: Update-MgPolicyAuthorizationPolicy -BlockMsolPowerShell:$true</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this blocks a deprecated legacy administrative PowerShell module that everyday users do not use.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators block the legacy MSOnline PowerShell module; confirm no automation or admin script still depends on MSOnline (it is deprecated and lacks modern authentication) and migrate any such scripts to Microsoft Graph PowerShell before blocking.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -BlockMsolPowerShell:$true",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/microsoft-entra-blog/important-azure-ad-graph-retirement-and-powershell-module/ba-p/3848270",
+      "Text": "Important: Azure AD Graph Retirement and Powershell Module Deprecation"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoft.graph.identity.signins/update-mgpolicyauthorizationpolicy?view=graph-powershell-1.0",
+      "Text": "Update-MgPolicyAuthorizationPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/authorizationpolicy?view=graph-rest-beta",
+      "Text": "authorizationPolicy resource type"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
 }

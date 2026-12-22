@@ -1,0 +1,40 @@
+$ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
+
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
+
+. $errorHandling
+
+Function Inspect-ADFSConfiguration {
+    Try {
+
+        $orgs_with_ADFS = [System.Collections.Generic.List[Object]]::new()
+        Get-OrganizationConfig |
+        ForEach-Object -Process { if ($null -ne $_.AdfsIssuer) { $orgs_with_ADFS.Add($_.Name) } }
+
+        If ($orgs_with_ADFS.Count -NE 0) {
+            $finding.AffectedObjects = $orgs_with_ADFS
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
+}
+
+return Inspect-ADFSConfiguration

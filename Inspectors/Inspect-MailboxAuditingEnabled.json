@@ -1,21 +1,68 @@
 {
-    "FindingName": "Mailboxes without Mailbox Auditing Enabled",
-    "Description": "The Exchange mailboxes listed above do not have Mailbox Auditing enabled. Mailbox Auditing enables the logging of certain actions performed by mailbox owners and administrators and is a valuable source of data for the investigation and analysis of security incidents such as business email compromises. It is recommended that Mailbox Auditing be enabled for the affected mailboxes. Note that it is possible mailbox auditing is enabled globally, which would supersede these findings.",
-    "Remediation": "Mailbox auditing can be quickly enabled for a user with the Set-Mailbox commandlet as follows: Set-Mailbox -Identity [user_email] -AuditEnabled $true. A list of affected email addresses for this finding is embedded in this report.",
-    "DefaultValue": "True",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00086",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Mailboxes without Mailbox Auditing Enabled",
+  "Description": "Mailbox Auditing enables the logging of certain actions performed by mailbox owners and administrators and is a valuable source of data for the investigation and analysis of security incidents such as business email compromises. It is recommended that Mailbox Auditing be enabled for the affected mailboxes. Note that it is possible mailbox auditing is enabled globally, which would supersede these findings.\n\nThe Exchange mailboxes listed in the affected objects do not have Mailbox Auditing enabled.",
+  "Remediation": "<p>Mailbox auditing can be quickly enabled for a user with the Set-Mailbox commandlet as follows: Set-Mailbox -Identity [user_email] -AuditEnabled $true. A list of affected email addresses for this finding is embedded in this report.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; actions on the listed mailboxes begin to be logged, supporting investigations.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable mailbox auditing on the affected mailboxes (Set-Mailbox -AuditEnabled $true); this is transparent to users and ensures owner and delegate actions are recorded.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-Mailbox -Identity <UserId> -AuditEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/enable-mailbox-auditing?view=o365-worldwide",
+      "Text": "Manage mailbox auditing"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-mailbox?view=exchange-ps",
+      "Text": "Set-Mailbox Commandlet Reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/enable-mailbox-auditing?view=o365-worldwide",
-            "Text": "Manage mailbox auditing"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Audit",
+          "Control": "6.1.1",
+          "ControlName": "(L1) Ensure 'AuditDisabled' organizationally is set to 'False'",
+          "ControlDescription": "The value False indicates that mailbox auditing on by default is turned on for the organization. Mailbox auditing on by default in the organization overrides the mailbox auditing settings on individual mailboxes. For example, if mailbox auditing is turned off for a mailbox (the AuditEnabled property on the mailbox is False), the default mailbox actions are still audited for the mailbox, because mailbox auditing on by default is turned on for the organization. Turning off mailbox auditing on by default ($true) has the following results: Mailbox auditing is turned off for your organization."
         },
         {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-mailbox?view=exchange-ps",
-            "Text": "Set-Mailbox Commandlet Reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Audit",
+          "Control": "6.1.2",
+          "ControlName": "(L1) Ensure mailbox audit actions are configured",
+          "ControlDescription": "Mailbox audit logging is turned on by default in all organizations. This effort started in January 2019, and means that certain actions performed by mailbox owners, delegates, and admins are automatically logged. The corresponding mailbox audit records are available for admins to search in the mailbox audit log. Mailboxes and shared mailboxes have actions assigned to them individually in order to audit the data the organization determines valuable at the mailbox level."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

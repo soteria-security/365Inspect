@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.7",
+    "InspectorID": "00241",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.16.02",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Email MFA Authentication Method Enabled Without Active Use Case",
+  "Description": "Leaving unused authentication methods enabled increases risk without providing operational benefit.\n\nThe Email authentication method is enabled on the tenant, however Self Service Password Reset (SSPR) is not enabled and external identity OTP is disabled. Email MFA exists exclusively to support SSPR; with no active use case justifying it, this method should be disabled to reduce unnecessary attack surface.",
+  "Remediation": "<p>If Email MFA is not required for SSPR or external identity scenarios, disable the method by navigating to Microsoft Entra &gt; Protection &gt; Authentication methods &gt; Email OTP and setting the state to Disabled. This can also be accomplished via Microsoft Graph PowerShell: Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'email' -State 'disabled'</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If email one-time passcode is disabled, users who relied on it for self-service password reset must use another registered method; most users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators decide whether self-service password reset is needed and disable email OTP if not; confirm no SSPR-dependent process relies on email verification before disabling.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Email authentication method: disabled (when SSPR is not in use)",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'Email' -State 'disabled'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods",
+    "Text": "Authentication methods and features - Microsoft Entra ID"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.7",
+          "ControlName": "(L2) Ensure the email OTP authentication method is disabled",
+          "ControlDescription": "Authentication methods support a wide variety of scenarios for signing in to Microsoft 365 resources. Some of these methods are inherently more secure than others but require more investment in time to get users enrolled and operational. The email one-time passcode feature is a way to authenticate B2B collaboration users when they can't be authenticated through other means, such as Microsoft Entra ID, Microsoft account (MSA), or social identity providers."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00006",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "MFA Authentication Methods Allowed",
+  "Description": "The identified MFA authentication methods are currently configured on the Tenant via Authentication Policies.\n\nSMS and voice are the weakest of the enabled methods. Both deliver a shared secret over a channel vulnerable to SIM swap, number porting, interception, and social engineering of the mobile carrier, none of which requires compromising a password. A Temporary Access Pass is a time-limited passcode intended for bootstrapping a stronger credential, so its risk lies in its lifetime and reuse settings rather than in the channel; review defaultLifetimeInMinutes, maximumLifetimeInMinutes, and isUsableOnce in the affected objects rather than treating its presence alone as the defect.\n\nPhone-based methods are also being withdrawn. Microsoft is retiring Microsoft-provided telephony delivery for SMS and voice authentication on a schedule that differs by population: 2027-02-01 for all users except Global Administrators and external users, with internal guest users included on that date, and 2027-07-01 for Global Administrators and external users. After the applicable date, a user whose only available MFA method is SMS or voice meets a blocking passkey registration prompt, and Microsoft states there is no opt out from that enforcement.\n\nThe timeline applies to public cloud environments only; other clouds follow on a later schedule that Microsoft has not announced. Azure AD B2C is out of scope. The retirement reaches self-service password reset as well as multifactor authentication.\n\nAn organization with a business, regulatory, or technical requirement for a telephony channel may contract a telecom provider through Microsoft Security Store and keep SMS and voice running through it. Where the affected objects show a telephony provider as Configured, that path has been taken for the method in question. Where they show Unknown, no provider settings were returned, which Microsoft does not document for an unconfigured tenant and which this assessment therefore does not read as \"no provider configured\". The SMS method is assessed in more detail by its own dedicated finding.\n\nThe enabled MFA authentication methods configured on the tenant are listed in the affected objects, and include at least one of SMS, voice call, or Temporary Access Pass (TAP).",
+  "Remediation": "<p>Ensure that all methods in use are appropriate and expected. It is recommended to avoid using the insecure SMS or email methods as a second form of authentication.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> None from this finding, which records the current configuration. If a listed method is later disabled, users who registered only that method must enroll another before they can complete MFA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators confirm the listed methods match the intended authentication strategy, and that any method present but unwanted is disabled deliberately rather than left enabled by default.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured MFA method",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/v1.0/policies/authenticationMethodsPolicy'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods",
+      "Text": "What authentication and verification methods are available in Microsoft Entra ID?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement",
+      "Text": "Passkeys by default and retirement of Microsoft-provided SMS and voice authentication"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.1",
+          "ControlName": "(L1) Ensure Microsoft Authenticator is configured to protect against MFA fatigue",
+          "ControlDescription": "Microsoft provides supporting settings to enhance the configuration of the Microsoft Authenticator application. These settings provide users with additional information and context when they receive MFA passwordless and push requests, including the geographic location of the request, the requesting application, and a requirement for number matching."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.5",
+          "ControlName": "(L1) Ensure weak authentication methods are disabled",
+          "ControlDescription": "Authentication methods support a wide variety of scenarios for signing in to Microsoft 365 resources. Some of these methods are inherently more secure than others but require more investment in time to get users enrolled and operational. SMS and Voice Call rely on telephony carrier communication methods to deliver the authenticating factor. The recommended state is to Disable these methods: SMS Voice Call"
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

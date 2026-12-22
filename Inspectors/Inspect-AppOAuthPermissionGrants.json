@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00182",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Application OAuth Permission Grants Found",
+  "Description": "OAuth permission grants give the associated application access to organizational or user information, and in turn grants those permissions to whoever is controlling the application. It is recommended to periodically review the applications and permissions users consent to in the organization.\n\nOAuth permission grants were found that include high-risk permissions such as EWS.AccessAsUser.All. The grants have been exported for review.",
+  "Remediation": "<p>Remove unapproved or excessive OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users of an application whose OAuth grant is revoked may be prompted to re-consent (now routed to an administrator) or may lose features that depended on the removed permission.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators revoke unapproved or excessive OAuth permission grants and enable the admin consent workflow; revocation takes effect quickly, so confirm the application is not relied upon before removing access.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgOauth2PermissionGrant -OAuth2PermissionGrantId <OAuth2PermissionGrantId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Service Principal",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/manage-apps/configure-admin-consent-workflow",
+      "Text": "Configure the admin consent workflow in Azure Active Directory"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/detect-and-remediate-illicit-consent-grants?view=o365-worldwide",
+      "Text": "Detect and Remediate Illicit Consent Grants"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

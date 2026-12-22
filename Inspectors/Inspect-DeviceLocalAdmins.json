@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00032",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.15.09"
+  },
+  "FindingName": "Conflicting Policies Leave Local Group Membership Undefined",
+  "Description": "Microsoft documents that when policies create a conflict for a group membership, the conflicting settings from each policy are not sent to the device. The conflict is reported in the Microsoft Intune admin center, and nothing is applied until it is resolved. Microsoft also states that applying more than one LocalUsersAndGroups policy to the same device is not allowed and results in a conflict.\n\nThis finding therefore reports no effective membership. Naming a winner would be a false assurance, because Intune's own resolution is that neither policy applies.\n\nTwo behaviours make this easy to create accidentally and hard to notice:\n\n  • Replace beats Update, and Microsoft does not treat that as a conflict. Where the same group is configured with both a Replace and an Update action, the Replace action wins. Microsoft explicitly notes this can occur when multiple policies are deployed to the same device, or when the configuration service provider is also configured through Microsoft Graph. A Replace rule authored elsewhere can therefore silently override an Update rule an administrator believes is in force.\n  • Two configuration surfaces write the same node. A settings-catalog Local user group membership policy and a custom OMA-URI profile targeting ./Device/Vendor/MSFT/Policy/Config/LocalUsersAndGroups/Configure are independent paths to the same configuration service provider node and conflict with each other exactly as two settings-catalog policies would. This inspector reads both surfaces, which is why a conflict between them is visible here.\n\nThe legacy RestrictedGroups/ConfigureGroupMembership configuration service provider is a third way to reach the same outcome. Microsoft recommends using LocalUsersAndGroups instead from Windows 10 version 20H2 onward and states that applying both policies to the same device is unsupported and may yield unpredictable results.\n\nWhile the conflict stands, the local Administrators group on the affected devices holds whatever membership it held before, which in a newly built estate is the default: the account that joined the device, plus any principals granted through the Microsoft Entra device registration policy.",
+  "Remediation": "<p>Soteria recommends consolidating to a single policy per local group per device.</p>\n<ol>\n<li>In the Microsoft Intune admin center, go to <strong>Endpoint security</strong> &gt; <strong>Account protection</strong> and open each policy named in this finding. Also review <strong>Devices</strong> &gt; <strong>Configuration</strong> for custom OMA-URI profiles targeting <code>./Device/Vendor/MSFT/Policy/Config/LocalUsersAndGroups/Configure</code> or <code>./Device/Vendor/MSFT/Policy/Config/RestrictedGroups/ConfigureGroupMembership</code>.\n</li>\n<li>Compare the group assignments and identify the devices that fall inside more than one policy's scope.\n</li>\n<li>Decide the intended membership for the built-in Administrators group on those devices, then express it in exactly one policy. Prefer the settings-catalog <strong>Local user group membership</strong> profile over a custom OMA-URI profile, and retire any <code>RestrictedGroups</code> profile rather than running it alongside LocalUsersAndGroups.\n</li>\n<li>Remove the redundant assignments. Where two policies must coexist for scoping reasons, make sure they do not target the same local group on the same device.\n</li>\n<li>After the devices next check in, confirm the conflict has cleared in the per-setting status view, then verify the effective membership of the Administrators group on a sample device rather than relying on the reported status.\n</li>\n</ol>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users who previously received local administrator rights on Entra-joined Windows devices by default may lose that elevation, so they can no longer install software or change protected system settings without help.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators restrict the local-administrator assignment on Entra-joined devices (via AutoPilot or device settings); plan for help-desk requests where users genuinely need elevation, and consider a managed elevation solution.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/devices/assign-local-admin",
+      "Text": "How to manage the local administrators group on Microsoft Entra joined devices"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/devices/assign-local-admin#manage-regular-users",
+      "Text": "Manage regular users"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-localusersandgroups",
+      "Text": "LocalUsersAndGroups Policy CSP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/endpoint-security-account-protection-policy",
+      "Text": "Manage account protection settings with endpoint security policies in Microsoft Intune"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.3",
+          "ControlName": "(L1) Ensure the GA role is not added as a local administrator during Entra join",
+          "ControlDescription": "This setting controls whether the Global Administrator role is automatically added to the local administrators group on a device during the Microsoft Entra join process. The recommended state is No."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.4",
+          "ControlName": "(L1) Ensure local administrator assignment is limited during Entra join",
+          "ControlDescription": "This setting determines if the Microsoft Entra user registering their device as Microsoft Entra join will be added to the local administrators group. This setting applies only once during the actual registration of the device as Microsoft Entra join. The recommended state is Selected or None."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID,Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

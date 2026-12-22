@@ -1,23 +1,24 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-function Inspect-SharepointLinkExpiry {
+Function Inspect-SharepointLinkExpiry {
     Try {
         If ((Get-PnPTenant).SharingCapability -eq "ExternalUserAndGuestSharing") {
             If ((Get-PnPTenant).RequireAnonymousLinksExpireInDays -eq -1) {
-                Return [string](Get-PnPTenant).RequireAnonymousLinksExpireInDays
+                $finding.AffectedObjects = "Require Anonymous Links to Expire In: $([string](Get-PnPTenant).RequireAnonymousLinksExpireInDays) Days"
             }
-            Else {
-		
-            }
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -27,8 +28,9 @@ function Inspect-SharepointLinkExpiry {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

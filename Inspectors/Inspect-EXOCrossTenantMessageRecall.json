@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00391",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.13.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Cross-Tenant Message Recall Enabled",
+  "Description": "Cross-tenant message recall in Exchange Online (MC1423106; rollout mid-August through early September 2026 for Worldwide, GCC, GCC High, and DoD) allows senders in explicitly allow-listed external Microsoft 365 tenants to recall messages they sent to your users, removing them from recipient mailboxes the same way intra-tenant recall does. The feature is disabled by default and is enabled through Exchange Online PowerShell with an allow-list of external tenant IDs (Set-CrossTenantRecallConfiguration, per MC1423106; the Microsoft Learn cmdlet reference was still unpublished when checked on 2026-11-06, returning HTTP 404). Enablement is a trust decision with an evidence-integrity consequence: a compromised or hostile allow-listed partner tenant can recall phishing or fraud messages from recipient mailboxes to remove evidence during a business email compromise investigation. This inspector reports the enabled state and the allow-listed tenant IDs for review, and returns no finding while the feature or its cmdlets are not yet available in the tenant.",
+  "Remediation": "<p>Soteria recommends confirming that enablement reflects a documented trust decision and that every allow-listed tenant ID belongs to a recognized partner organization. Remove unrecognized entries, and disable the feature if it is not required. Because allow-listed external senders can remove delivered messages from recipient mailboxes, mail investigation runbooks should treat external recall activity as a potential evidence-tampering signal and preserve message copies early in an investigation.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When enabled, users can see messages from allow-listed external senders disappear via recall, matching the intra-tenant recall experience; recipient recall notifications apply if enabled. Disabling the feature restores the prior behavior where external recalls fail.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the allow-list of external tenant IDs against known partners and disable the feature or prune the list; mail investigation runbooks should treat external recall activity as a potential evidence-tampering signal.</span>",
+  "DefaultValue": "Cross-tenant message recall is disabled; recall attempts from external tenants fail.",
+  "ExpectedValue": "Disabled, or enabled with an allow-list containing only recognized partner tenant IDs and a documented trust decision.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CrossTenantRecallConfiguration -CrossTenantRecallEnabled $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1423106",
+      "Text": "MC1423106: Introducing cross-tenant message recall in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/work-with-cloud-based-message-recall",
+      "Text": "Work with Cloud-based Message Recall"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

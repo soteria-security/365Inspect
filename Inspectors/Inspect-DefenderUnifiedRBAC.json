@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00450",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Defender Unified RBAC Assignments Grant Authorization Control",
+  "Description": "Microsoft Defender unified RBAC is the permissions model for the Microsoft Defender portal across Defender for Endpoint, Defender for Office 365, Defender for Identity, Defender Vulnerability Management, Defender for Cloud, Security Exposure Management, Defender for Cloud Apps, and onboarded Microsoft Sentinel workspaces. Microsoft documents a specific Authorization permission whose purpose is to let a custom role \"grant access to security groups or individual users to manage roles and permissions in Microsoft Defender unified RBAC\", explicitly removing the need for a Microsoft Entra global role to manage those permissions.\n\nAn assignment carrying that permission is therefore a control-plane grant rather than an operational one: its holder can change who holds Defender access, including granting themselves additional permissions. This inspector enumerates the assignment store, joins each assignment to its role definition, and lists every assignment whose definition grants an action in the authorization namespace.\n\nThis finding describes the contents of the Defender unified RBAC assignment store only. It is not a statement of effective Defender access. Microsoft documents three paths that sit outside this store and are not evaluated here: existing Microsoft Entra global roles continue to be respected after activation, a Global Administrator retains the right to assign permissions including to itself, and Sentinel experiences in the Defender portal continue to respect ARM roles in addition to unified RBAC.\n\nThe presence of the unified RBAC model is not itself a finding. Microsoft is making it the default for new tenants and importing existing roles automatically, and until a workload is activated Defender continues to respect the previous model. What this finding reports is the privilege an assignment carries, not the migration.",
+  "Remediation": "<p>Review each affected assignment in the Microsoft Defender portal under System &gt; Permissions &gt; Roles. For each one, confirm the role definition genuinely requires the Authorization permission and that the assigned principals are the intended permission-management population.</p>\n<p>Where the grant is not warranted, edit the role definition to remove the Authorization permission, or remove the assignment and replace it with a role scoped to the operational permissions the principals actually need. Microsoft documents the creation of a role specifically for managing roles and permissions, so where delegated permission management is intended, isolate it in its own role rather than bundling it with operational permissions.</p>\n<p>Where the grant is warranted, record the decision and the assigned principals so the next assessment can distinguish a reviewed delegation from an unreviewed import.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct impact. This concerns administrative permissions inside the Microsoft Defender portal and does not change end-user access to any resource.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review each listed assignment against the intended Defender administration model and decide whether delegated permission management is warranted. Removing an Authorization grant from a role removes that role holder's ability to manage Defender roles, so permission management reverts to Microsoft Entra Security Administrators. Confirm an alternative administrative path exists before making the change.</span>",
+  "DefaultValue": "No custom Defender unified RBAC role grants the Authorization permission; permission management is held by Microsoft Entra Security Administrators",
+  "ExpectedValue": "Authorization-class permissions are granted only to a named, reviewed administrative population, and only where delegated permission management is a deliberate design decision",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'RoleManagement.Read.Defender'\n\nGet-MgBetaRoleManagementDefenderRoleAssignment |\n    Select-Object Id, DisplayName, RoleDefinitionId, AppScopeIds, PrincipalIds\n\nGet-MgBetaRoleManagementDefenderRoleDefinition -UnifiedRoleDefinitionId '<roleDefinitionId>' |\n    Select-Object -ExpandProperty RolePermissions",
+  "PowerShellModule": "Microsoft.Graph.Beta.DeviceManagement.Enrollment",
+  "AdminCenter": "Microsoft Defender XDR > System > Permissions > Roles",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com/mtp_roles"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-xdr/manage-rbac",
+      "Text": "Microsoft Defender unified role-based access control (RBAC)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/unifiedroleassignmentmultiple?view=graph-rest-beta",
+      "Text": "unifiedRoleAssignmentMultiple resource type (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-xdr/activate-defender-rbac",
+      "Text": "Activate Microsoft Defender unified RBAC"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-xdr/create-custom-rbac-roles",
+      "Text": "Create custom roles with Microsoft Defender unified RBAC"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Defender",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00235",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Site Information Exported",
+  "Description": "SharePoint per-site configuration is collected so that site-level settings can be reviewed.\n\nSharePoint site (per-site) configurations exported for further review.",
+  "Remediation": "<p>Recommendations for remediation will be outlined in other findings associated with specific configuration settings elsewhere in the report.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this is a read-only export of per-site SharePoint configuration for review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators review the per-site configuration export; remediation of any specific setting is handled by the related findings, so this export itself changes nothing.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "SharePoint Site",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/sharepoint/change-external-sharing-site",
+    "Text": "Change the sharing settings for a site"
+  },
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

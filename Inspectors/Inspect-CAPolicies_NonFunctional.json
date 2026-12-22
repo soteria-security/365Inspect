@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00475",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.20.11",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Enabled Conditional Access Policy Targets No Resources",
+  "Description": "A Conditional Access policy applies to a sign-in only when that sign-in matches the policy's target. The target is chosen from the single Select what this policy applies to menu under Assignments and Target resources, and it is one of three alternatives: resources, selected as specific applications or as one of the All, Office 365, and MicrosoftAdminPortals groupings; user actions, limited to registering security information and registering or joining a device; or an authentication context, used where a resource requests a step-up at the point of access.\n\nA policy that is enabled but carries none of the three is inert. Microsoft Entra ID evaluates it against no sign-in, so it grants nothing, blocks nothing, and produces no sign-in log evidence. The risk is not that the policy weakens the tenant directly. The risk is that it is counted as a control that exists: an enabled policy named for multifactor authentication, legacy authentication, device compliance, or a blanket block appears in the policy list, in change records, and in audit evidence as protection in place, while the condition it was written for goes entirely unenforced. A policy carrying a block grant control is the sharpest case, because the tenant is relying on it to deny something and it denies nothing. Where no other policy covers the same ground, the organization is operating without a control its own documentation says it has, and neither the policy list nor the sign-in logs will show the gap.\n\nMicrosoft Graph expresses this state by returning the single literal value None in the includeApplications collection. That value is not listed among the documented values for the property, which are a list of client IDs or one of All, Office365, and MicrosoftAdminPortals, so a check written only against the documented set will not see it. The condition is reported here whether the collection holds that sentinel or is genuinely empty.\n\nThis state is not reachable through the admin center, which requires a target selection before a policy can be created. It arises where policies are provisioned through the Microsoft Graph API, Terraform, or another automation path that writes the policy object directly, where a policy was scoped to a single application that has since been deleted from the tenant, and where a policy was built from a template and never finished.\n\nTwo limits on this check are worth stating. Policies targeting a user action or an authentication context are deliberately excluded, because they legitimately carry no application scope and flagging them would condemn working policies; Privileged Identity Management role activation policies fall into this group, because PIM enforces its activation requirement through an authentication context. Policies whose target is expressed only through an application filter are excluded for the same reason. Disabled policies are out of scope entirely. Policies in report-only mode are reported separately, at a rating that reflects a configuration defect caught before it reaches production rather than a control absent from it; where enforcing policies are also affected, any report-only policies in the same state are listed here alongside them and identified by their State.\n\nOne or more Conditional Access policies are enabled but target no resource, user action, or authentication context. A policy in this state is evaluated against no sign-in and enforces nothing, so any protection the organization believes it provides is absent.",
+  "Remediation": "<p>Treat each reported policy as a decision rather than a repair. The policy has never enforced anything, so giving it a target is a new enforcement action against live sign-ins, not a restoration of previous behavior.</p>\n<ol>\n<li>In the Microsoft Entra admin center, signed in as at least a Conditional Access Administrator, go to Entra ID, then Conditional Access, then Policies, and open the reported policy.\n</li>\n<li>Establish what the policy was intended to do, from its name, its grant controls, and its change history. Confirm whether another enabled policy already applies that control to the intended population.\n</li>\n<li>Where the intent is already covered, delete the policy so that the policy list reflects the controls actually in force.\n</li>\n<li>Where the intent is not covered, set Enable policy to Report-only before giving it a target, so the first evaluation is observed rather than enforced.\n</li>\n<li>Under Assignments and Target resources, open the Select what this policy applies to menu and choose the alternative the policy needs: Resources for application scope, User actions for security information registration or device registration, or Authentication context for a step-up at a resource that requests one.\n</li>\n<li>Review policy impact and the interactive and non-interactive sign-in logs across a full working cycle, confirm the policy now matches the sign-ins it was written for, then move Enable policy to On.\n</li>\n<li>Where policies are provisioned through automation, add a validation step to that pipeline so a policy object without a target is rejected before it reaches the tenant.\n</li>\n</ol>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> None. Removing or correcting an inert policy changes nothing for users, because the policy was never evaluated against their sign-ins. Users are affected only once a corrected policy begins to enforce, at which point the impact is that of the control the policy was written to apply.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators decide, per policy, whether the intent behind it is already covered elsewhere. A policy that duplicates working coverage should be deleted so the policy list stops overstating the controls in place. A policy whose intent is not covered should be scoped to its intended resources and brought up in report-only mode first, because it will begin enforcing against real sign-ins the moment it is given a target.</span>",
+  "DefaultValue": "The Microsoft Entra admin center requires a target resource selection before a Conditional Access policy can be created",
+  "ExpectedValue": "Every enabled Conditional Access policy targets at least one resource, user action, or authentication context",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'Policy.Read.All'\n\nGet-MgIdentityConditionalAccessPolicy -All | Where-Object {\n    $_.State -eq 'enabled' -and\n    @($_.Conditions.Applications.IncludeApplications | Where-Object { $_ -and $_ -ne 'None' }).Count -eq 0 -and\n    @($_.Conditions.Applications.IncludeUserActions).Count -eq 0 -and\n    @($_.Conditions.Applications.IncludeAuthenticationContextClassReferences).Count -eq 0 -and\n    $null -eq $_.Conditions.Applications.ApplicationFilter\n} | Select-Object Id, DisplayName, State",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps",
+      "Text": "Targeting Resources in Conditional Access Policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview",
+      "Text": "Microsoft Entra Conditional Access: Zero Trust Policy Engine"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccesspolicy?view=graph-rest-beta",
+      "Text": "conditionalAccessPolicy resource type"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-all-users-mfa-strength",
+      "Text": "Require MFA for all users with Conditional Access"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

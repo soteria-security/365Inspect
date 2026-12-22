@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00448",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.07.29",
+    "LastModifiedDate": "2026.07.30"
+  },
+  "FindingName": "Application Access Policies Rely on Deny Lists That Leave Every Other Mailbox Reachable",
+  "Description": "Application Access Policies constrain which mailboxes an application with tenant-wide Microsoft Entra permissions can reach. A policy can be present and still provide no meaningful protection. A policy naming an application that no longer exists in the tenant protects nothing while appearing in the configuration as a control. A policy using AccessRight DenyAccess is a deny list rather than an allow list, so every mailbox outside the named group remains reachable, including mailboxes created after the policy was written. A policy whose scope group is empty produces a restriction that may not match intent. This inspector reviews each configured policy for these conditions. It also records that the tenant depends on Application Access Policies at all: Microsoft has replaced this feature with Role Based Access Control for Applications and states that new access configuration should not use Application Access Policies because deprecation will be announced in the future.\n\nOne or more applications are governed only by Application Access Policies using AccessRight DenyAccess. A deny list blocks the named mailboxes and leaves every other mailbox in the organization reachable, including mailboxes created after the policy was written, so the application's access grows silently as the tenant grows. Every configured policy and its observed condition is listed in this finding.",
+  "Remediation": "<p>Replace each DenyAccess policy with a RestrictAccess policy that enumerates the mailboxes the application is permitted to reach. This inverts the default from permit to deny so that new mailboxes are excluded unless deliberately added. Enumerate the permitted mailbox set deliberately rather than deriving it from the existing deny group, and validate with Test-ApplicationAccessPolicy before removing the original policy.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact. These changes affect which mailboxes an application can reach, not how users interact with their own mail.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators audit each policy, convert deny lists to allow lists, remove policies for applications that no longer exist, and plan migration to RBAC for Applications. Converting a DenyAccess policy to RestrictAccess inverts its meaning, so the permitted mailbox set must be enumerated deliberately rather than derived from the existing group.</span>",
+  "DefaultValue": "No Application Access Policies are configured. Applications with Exchange data permissions granted in Microsoft Entra ID can reach every mailbox.",
+  "ExpectedValue": "Every configured policy uses AccessRight RestrictAccess, references an application that exists in the tenant, and scopes to a group whose membership matches intent; with migration to RBAC for Applications planned",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Get-ApplicationAccessPolicy | Format-List Identity,Description,ScopeName,AccessRight,AppId; Remove-ApplicationAccessPolicy -Identity '<PolicyIdentity>'; New-ApplicationAccessPolicy -AppId '<AppId>' -PolicyScopeGroupId '<GroupSmtpAddress>' -AccessRight RestrictAccess -Description '<Description>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online PowerShell",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    },
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Application Access Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-access-policies",
+      "Text": "Application Access Policies (legacy)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac",
+      "Text": "Role Based Access Control for Applications in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-applicationaccesspolicy",
+      "Text": "New-ApplicationAccessPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/test-applicationaccesspolicy",
+      "Text": "Test-ApplicationAccessPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

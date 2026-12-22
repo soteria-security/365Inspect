@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00402",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.20",
+    "LastModifiedDate": "2026.10.20"
+  },
+  "FindingName": "Intune Mobile Device Management Authority",
+  "Description": "Intune service plans are provisioned in this tenant, but the mobile device management (MDM) authority is not set to Intune. Microsoft requires an MDM authority to be set before any device can enroll for management, so no device is enrolled through Intune, no Intune compliance or configuration policy is evaluated, no enrollment restriction is enforced, and no remote wipe or retire action is available from Intune. The Intune service also rejects Microsoft Graph deviceManagement requests on a tenant in this state, returning HTTP 400 with \"Request not applicable to target tenant.\", so every Intune-dependent check in this assessment was skipped. Device posture for this tenant is therefore unassessed rather than confirmed compliant, and no Intune device compliance signal exists for Conditional Access to consume.\n\nIntune service plans are provisioned in this tenant, but the mobile device management authority is set to a value other than Intune, as shown in the affected objects. Intune device management is not in effect, so the provisioned Intune capability is unused and device posture for this tenant is unassessed.",
+  "Remediation": "<p>Confirm the current value in the Microsoft Intune admin center under Tenant administration &gt; Tenant status, on the Tenant details tab, where it appears as MDM authority. If Intune is the intended device management platform, set the MDM authority to Intune, then configure enrollment restrictions, compliance policies, and configuration profiles before enforcing any device-based Conditional Access policy. Plan the transition from the current authority deliberately, because devices managed under the previous authority need to be re-enrolled and devices need up to eight hours to check in and synchronize after the change. If device management is intentionally delivered by the current platform instead, remove or reassign the unused Intune service plans so that licensing matches deployed capability, and record that platform as the compensating control so this finding can be closed as accepted risk.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No immediate change for people, because devices are managed by the platform the current MDM authority names rather than by Intune. If the authority is moved to Intune, users are prompted to enroll their devices and may need to meet passcode, encryption, and update requirements before reaching corporate data.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators decide whether the current management platform stays authoritative or whether device management moves to Intune, then build the Intune enrollment, compliance, and configuration baseline. Sequence matters, because a device-based Conditional Access requirement enforced before Intune policies exist will lock users out.</span>",
+  "DefaultValue": "Unknown (no MDM authority set)",
+  "ExpectedValue": "Intune",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Tenant administration > Tenant status > Tenant details",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Intune Plan 1",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/fundamentals/setup-mdm-authority",
+      "Text": "Set the mobile device management authority"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-onboarding-organization?view=graph-rest-1.0",
+      "Text": "organization resource type (Intune onboarding)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-onboarding-mdmauthority?view=graph-rest-1.0",
+      "Text": "mdmAuthority enum type"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/developer/configure-graph-api-access",
+      "Text": "How to use Microsoft Entra ID to access Intune APIs in Microsoft Graph"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

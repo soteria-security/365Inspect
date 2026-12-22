@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00160",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Allows Infected File Downloads",
+  "Description": "By default, SharePoint Online allows files that Defender for Office 365 has detected as infected to be downloaded. The default configuration allowing infected files can lead to data loss, account compromise, or other undesirable effects to the organization.\n\nThe tenant permits download of infected files; DisallowInfectedFileDownload is set to False.",
+  "Remediation": "<p>Mitigation of the finding can be achieved by executing the following PowerShell command: Set-SPOTenant -DisallowInfectedFileDownload $true.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users can no longer download files that Defender has detected as infected from SharePoint or OneDrive; clean files download normally.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators block download of detected-infected files (Set-SPOTenant -DisallowInfectedFileDownload $true); this is transparent for clean content and prevents users and attackers from retrieving known-malicious files.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -DisallowInfectedFileDownload $true\nPnP.PowerShell - Set-PnPTenant -DisallowInfectedFileDownload $true",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell, PnP.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/virus-detection-in-spo?view=o365-worldwide",
+      "Text": "Built-in virus protection in SharePoint Online, OneDrive, and Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/virus-detection-in-spo?view=o365-worldwide#what-happens-when-a-user-tries-to-download-an-infected-file-by-using-the-browser",
+      "Text": "What happens when a user tries to download an infected file by using the browser?"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "7.3.1",
+          "ControlName": "(E5 L2) Ensure Office 365 SharePoint infected files are disallowed for download",
+          "ControlDescription": "By default, SharePoint online allows files that Defender for Office 365 has detected as infected to be downloaded."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

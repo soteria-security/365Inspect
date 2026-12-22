@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00181",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Entra Administrative Units Metrics",
+  "Description": "Microsoft Entra Administrative Units are resources similar to containers or groups that allow tenant administrators to isolate specific locations, departments, or groups and grant delegated management permissions for assigned members. For example, support specialist for a given region may be granted delegated permissions to manage users in a specific location.\n\nAdministrative Units are configured in the tenant. The Administrative Units and their summary metrics have been exported for review.",
+  "Remediation": "<p>Review any Administrative Units returned and determine if assignments and delegated roles are appropriate. If Administrative Units are not in use in the organization, it is recommended to determine if the organization may benefit from the use of Administrative Units.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this reviews administrative scoping, and users are affected only if delegated administration over their unit is later changed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review administrative units and their delegated role assignments to confirm scoping is appropriate; any resulting changes adjust which admins can manage which users or resources, with no direct effect on standard users.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/roles/administrative-units",
+      "Text": "Administrative units in Azure Active Directory"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/shows/windows-azure-active-directory/introduction-to-azure-active-directory-administrative-units",
+      "Text": "Introduction to Azure Active Directory Administrative Units"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

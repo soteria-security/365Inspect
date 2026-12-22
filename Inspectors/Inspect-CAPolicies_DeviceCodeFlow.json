@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00239",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.05.15",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "No Conditional Access Policies Enforce Device Code Authentication Restrictions",
+  "Description": "No Conditional Access Policies Enforce Device Code Authentication Restrictions. Microsoft recommends blocking Device Code Authentication due to the high risk nature of the method. From Microsoft documentation: \"Device code flow is used when signing into devices that might lack local input devices like shared devices or digital signage. Device code flow is a high-risk authentication flow that might be used as part of a phishing attack or to access corporate resources on unmanaged devices.\"\n\nConditional Access policies that target the Device Code Authentication flow were found, but they are not enabled.",
+  "Remediation": "<p>Create Conditional Access Policies that enforces Device Code Authentication restrictions. While the recommendation is to block, this action may not be desirable for all organizations or all scenarios. Navigate to Azure Active Directory/Microsoft Entra Navigate to Conditional Access (Security Conditional Access in Azure Active Directory/Protect &amp; Secure Conditional Access in Microsoft Entra) Select '+ New Policy' &gt; Select Users 'All Users' &gt; Select 'Cloud apps or actions' &gt; Select 'All cloud apps' &gt; Select 'Conditions' &gt; Select 'Authentication flows' &gt; Select 'Device code flow' &gt; Select 'Grant Controls' &gt; Select 'Block' (alternatively, select 'Require multifactor authentication') &gt; Change the 'Enable policy' value to 'On' &gt; Select 'Create'.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> A user who relied on device code sign-in (for example on an input-constrained or shared device) may find that flow blocked and must use a standard sign-in method instead; most users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators create a Conditional Access policy restricting device code flow; identify legitimate device-code scenarios (such as certain kiosk or command-line tools) before blocking broadly, and scope exceptions where genuinely required.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured Conditional Access Policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Block Device Code Flow' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') }; authenticationFlows = @{ transferMethods = 'deviceCodeFlow' } } -GrantControls @{ operator = 'OR'; builtInControls = @('block') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
+      "Text": "What is Conditional Access in Azure Active Directory?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/how-to-policy-authentication-flows",
+      "Text": "Block authentication flows with Conditional Access policy"
+    },
+    {
+      "Url": "https://cloudbrothers.info/en/protect-users-device-code-flow-abuse/",
+      "Text": "Protect your users from Device Code Flow abuse"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.12",
+          "ControlName": "(L1) Ensure the device code sign-in flow is blocked",
+          "ControlDescription": "The Microsoft identity platform supports the device authorization grant, which allows users to sign in to input-constrained devices such as a smart TV, IoT device, or a printer. To enable this flow, the device has the user visit a webpage in a browser on another device to sign in. Once the user signs in, the device is able to get access tokens and refresh tokens as needed. The recommended state is to Block access for Device code flow in Conditional Access."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

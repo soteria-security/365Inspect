@@ -1,25 +1,49 @@
 {
-    "FindingName": "Conditional Access Policies - Device Platforms",
-    "Description": "Conditional Access Policies were found that do not include, or explicitly exclude, device OS platforms. When a device platform is not included in a policy, or explicitly excluded from the policy, it is possible for attackers to change their useragent string and bypass security configurations. If left unconfigured, this setting defaults to 'all', targeting all device OS platforms. This finding does not account for separate policies that do target the listed device OS platforms. A manual review of Conditional Access Policies is required to determine if mitigating policies exist.",
-    "Remediation": "Review existing Conditional Access Policies and determine if all device platforms are accounted for. If device platforms are not accounted for, it is recommended to configure or create policies to target the missing platforms.",
-    "DefaultValue": "All",
-    "ExpectedValue": "All",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
-            "Text": "What is Conditional Access in Azure Active Directory?"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
-            "Text": "Common Conditional Access Policies"
-        },
-        {
-            "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
-            "Text": "Raising the Baseline Security for all Organizations in the World"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00184",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Conditional Access Policies - Device Platforms",
+  "Description": "This finding evaluates whether Conditional Access policies account for all device platforms so that no platform can be used to bypass security configurations.\n\nConditional Access Policies were found that satisfy Device platform recommendations, however these policies are in a disabled or Report Only state. When policies do not include, or explicitly exclude, device OS platforms and do not account for all other platforms, it is possible for attackers to change their useragent string and bypass security configurations. If 'Device platforms' is left unconfigured, this setting defaults to 'all', targeting all device OS platforms. This finding does not account for separate policies that do target the listed device OS platforms. A manual review of Conditional Access Policies is required to determine if mitigating policies exist.",
+  "Remediation": "<p>Review existing Conditional Access Policies and determine if all device platforms are accounted for. If device platforms are not accounted for, it is recommended to configure or create policies to target the missing platforms.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Sign-ins from device platforms that were previously unaccounted for now fall under Conditional Access controls, so users on those platforms may be challenged for MFA or blocked where they were not before.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review and extend Conditional Access policies so all device platforms are explicitly covered; test platform-targeted policies in report-only mode, because closing a platform gap can affect users on niche or previously unmanaged operating systems.</span>",
+  "DefaultValue": "All",
+  "ExpectedValue": "All",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Cover All Device Platforms' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') }; platforms = @{ includePlatforms = @('all') } } -GrantControls @{ operator = 'OR'; builtInControls = @('mfa') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
+      "Text": "What is Conditional Access in Azure Active Directory?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
+      "Text": "Raising the Baseline Security for all Organizations in the World"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

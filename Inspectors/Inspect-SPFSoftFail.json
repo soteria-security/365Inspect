@@ -1,21 +1,60 @@
 {
-    "FindingName": "Domains with SPF Soft Fail Configured",
-    "Description": "The domains listed above have SPF records that are configured with soft failure. Soft failure tells hosts receiving email that falsely purports to be from the organization that they should flag the email as failing a sender verification check, but should still deliver the email. This means that adversaries still have significant leeway to imitate the organization's brand and domains when sending email because many users will still see the fake email even though it failed the sender verification check.",
-    "Remediation": "Consider setting the SPF qualifier in the SPF DNS record for the affected domains to '-' (fail) rather than '~' (soft fail). This will help ensure that mail that does not truly originate from the organization's servers will be rejected by the recipients. However, it should be noted that once this action is taken, any mail from the organization's domain which does not pass a sender verification check may automatically be blocked by the recipient's mail servers. This can lead to dropped emails in cases where the organization's own SPF record is not set up properly and has not been adequately tested, causing sender verification failures. For this reason soft failure is often recommended as an intermediate step to test the benefits and configuration of SPF. Always proceed with appropriate caution during SPF rollouts and ensure that the difference between soft and hard failure is fully understood before implementing either.",
-    "DefaultValue": "Null for all custom domains",
-    "ExpectedValue": "v=spf1 include:spf.protection.outlook.com include:<domain name&rarr; -all",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00158",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Domains with SPF Soft Fail Configured",
+  "Description": "Soft failure tells hosts receiving email that falsely purports to be from the organization that they should flag the email as failing a sender verification check, but should still deliver the email. This means that adversaries still have significant leeway to imitate the organization's brand and domains when sending email because many users will still see the fake email even though it failed the sender verification check.\n\nThe domains listed above have SPF records that are configured with soft failure.",
+  "Remediation": "<p>Consider setting the SPF qualifier in the SPF DNS record for the affected domains to '-' (fail) rather than '~' (soft fail). This will help ensure that mail that does not truly originate from the organization's servers will be rejected by the recipients. However, it should be noted that once this action is taken, any mail from the organization's domain which does not pass a sender verification check may automatically be blocked by the recipient's mail servers. This can lead to dropped emails in cases where the organization's own SPF record is not set up properly and has not been adequately tested, causing sender verification failures. For this reason soft failure is often recommended as an intermediate step to test the benefits and configuration of SPF. Always proceed with appropriate caution during SPF rollouts and ensure that the difference between soft and hard failure is fully understood before implementing either.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; tightening SPF to hard fail means recipients are more likely to reject mail that spoofs the organization domains, improving anti-spoofing.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators change the SPF qualifier from soft fail to hard fail after confirming every legitimate sender is listed; an incomplete record with hard fail can cause legitimate mail to be rejected, so validate sources first.</span>",
+  "DefaultValue": "Null for all custom domains",
+  "ExpectedValue": "v=spf1 include:spf.protection.outlook.com include:'domain name' -all",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Domain",
+  "References": [
+    {
+      "Url": "https://postmarkapp.com/blog/explaining-spf",
+      "Text": "Explaining SPF Records"
+    },
+    {
+      "Url": "https://serverfault.com/questions/355511/is-using-softfail-over-fail-in-the-spf-record-considered-best-practice",
+      "Text": "Server Fault: Soft Fail over Fail best practices?"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://postmarkapp.com/blog/explaining-spf",
-            "Text": "Explaining SPF Records"
-        },
-        {
-            "Url": "https://serverfault.com/questions/355511/is-using-softfail-over-fail-in-the-spf-record-considered-best-practice",
-            "Text": "Server Fault: Soft Fail over Fail best practices?"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.8",
+          "ControlName": "(L1) Ensure that SPF records are published for all Exchange Domains",
+          "ControlDescription": "For each domain that is configured in Exchange, a corresponding Sender Policy Framework (SPF) record should be created."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

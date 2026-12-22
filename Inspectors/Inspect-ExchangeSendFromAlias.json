@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00243",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.20.04",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Send from Alias is Allowed",
+  "Description": "Exchange Send from Alias is allowed at the tenant level. The SendFromAliasEnabled setting in Exchange Online allows users to send email from any of their proxy addresses (aliases), rather than being restricted to their primary SMTP address. While this can offer flexibility for users who operate under multiple identities (e.g., departmental roles or project-specific addresses), it can also introduce risks. Specifically, this setting may hinder the ability to trace email activity back to a specific user, complicating incident response and auditing efforts. It may also facilitate impersonation or social engineering attacks, particularly if users are permitted to send from addresses that resemble other internal entities.\n\nSend from Alias is enabled at the tenant level.",
+  "Remediation": "<p>Before implementing this change, consult relevant stakeholders to understand if any workflows rely on alias-based communication. If the use of alias addresses does not align with the organization's communication policies or audit requirements, consider disabling this setting globally.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If send-from-alias is disabled, users can no longer send mail showing one of their proxy addresses (aliases) and messages send from their primary address only, so anyone who relied on alias-based sending must use the primary address.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable SendFromAliasEnabled after confirming no workflow depends on alias sending; communicate the change so users who sent as an alias understand mail will now use their primary address.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -SendFromAliasEnabled:$false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/active-directory/authentication/concept-authentication-methods",
+    "Text": "What authentication and verification methods are available in Azure Active Directory?"
+  },
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00253",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.22.08",
+    "LastModifiedDate": "2026.21.09"
+  },
+  "FindingName": "Email Security Does Not Block Incoming Mail to Default .onmicrosoft.com Domain",
+  "Description": "In the Exchange transport rules settings, it is possible to implement transport rules that block incoming mail to the default .onmicrosoft.com domain configured at the time of tenant creation. Attackers may abuse this configuration to bypass third-party email security solutions or transport rules targeting the organization's custom domains. It is recommended to configure a Transport Rule to block incoming mail to this domain.\n\nNo transport rules were found that block incoming mail to the default .onmicrosoft.com domain.",
+  "Remediation": "<p>Go to the Exchange Mail Flow rules screen and create a new rule which blocks incoming mail to {domain} domain.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users stop receiving mail addressed to the tenant default onmicrosoft.com domain; since legitimate mail normally uses the custom domain, day-to-day mail is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators add a transport rule blocking inbound mail to the default onmicrosoft.com domain; confirm no service or alias legitimately receives at the onmicrosoft.com address before enabling.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-TransportRule -Name 'Block Inbound to onmicrosoft.com' -SentToScope InOrganization -RecipientDomainIs '<tenant>.onmicrosoft.com' -DeleteMessage $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
+    "Text": "Manage Mail Flow Rules in Exchange Online"
+  },
+  "Frameworks": [],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

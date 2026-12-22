@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00194",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Blocked MIME Types in OWA",
+  "Description": "List of all Multipurpose Internet Mail Extensions (MIME) types blocked in OWA.\n\nThe blocked MIME types configured on each Outlook on the web mailbox policy have been exported for review.",
+  "Remediation": "<p>It is recommended to review these values for any unexpected items, and periodically review the blocked MIME types to ensure technical and company policies are enforced.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct change from the review; if the blocked MIME list is expanded, certain embedded content types are no longer rendered or accepted in OWA.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators review the OWA blocked MIME-type list and adjust via Set-OwaMailboxPolicy; expanding it increases protection but can affect how legitimate content renders, so validate first.</span>",
+  "DefaultValue": "application/x-javascript, application/javascript, application/msaccess, x-internet-signup, text/javascript, application/prg, application/hta, text/scriplet",
+  "ExpectedValue": "application/x-javascript, application/javascript, application/msaccess, x-internet-signup, text/javascript, application/prg, application/hta, text/scriplet",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -BlockedMimeTypes @{Add='application/octet-stream'}",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://support.microsoft.com/en-us/office/blocked-attachments-in-outlook-434752e1-02d3-4e90-9124-8b81e49a8519",
+      "Text": "Blocked attachments in Outlook"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-owamailboxpolicy?view=exchange-ps",
+      "Text": "Set-OwaMailboxPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

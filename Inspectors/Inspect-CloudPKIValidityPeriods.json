@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00438",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Certificate Validity Period Alignment",
+  "Description": "Three validity periods have to stay in order for a Microsoft Cloud PKI hierarchy to behave correctly. Microsoft states that the validity period of an issuing certification authority cannot be longer than the root certification authority it is anchored to, and that the certificate validity period configured on a Simple Certificate Enrollment Protocol certificate profile must be lower than the remaining validity period of the issuing certification authority's certificate. Microsoft supports a leaf certificate validity period of up to 24 months and advises planning for a validity period of five days or greater, because a period below five days has a high likelihood of the certificate entering a near-expiry or expired state that causes the mobile device management agent to reject it before installation. Leaf certificate lifetime also has to be read against the revocation mechanism. Microsoft hosts the certificate revocation list distribution point for each certification authority, states that the certificate revocation list validity period is seven days with publishing and refresh every 3.5 days, and states that the list is updated with every certificate revocation. A relying party that honors the list can therefore act on a revocation within at most seven days, so the longer a leaf certificate lives, the longer a compromised private key stays usable against any relying party that does not fetch the list.\n\nOne or more Microsoft Cloud PKI issuing certification authorities carry a validityEndDateTime that falls after the validityEndDateTime of the root certification authority they are anchored to. Microsoft states that the validity period of the issuing certification authority cannot be longer than the root certification authority, and the Microsoft Intune admin center does not offer a combination that breaks this rule, so a hierarchy in this state was created through the Microsoft Graph API with a custom validity period. Once the root certificate expires, every certificate that chains through it fails validation regardless of the issuing certification authority's remaining life, so the effective lifetime of this hierarchy is the root expiry, not the issuing certification authority expiry.",
+  "Remediation": "<p>Soteria recommends planning the replacement of this hierarchy against the root certification authority expiry date rather than the issuing certification authority expiry date, because validity periods are set at creation and cannot be edited. Build a replacement root and issuing certification authority hierarchy with the issuing authority expiring on or before the root, publish new trusted certificate profiles, repoint every Simple Certificate Enrollment Protocol certificate profile so leaf certificates are reissued from the replacement authority, update relying party trust stores, and retire the misaligned hierarchy within the three certification authority tenant limit. Record the root expiry date in the organization's certificate policy so that renewal planning starts from the correct date.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Shortening the certificate validity period increases how often devices renew certificates automatically; users normally see nothing, though a device that is offline through its renewal window may need to reconnect to obtain a new certificate.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators adjust the validity period and renewal threshold on each affected certificate profile and monitor renewal success; correcting a misaligned certification authority hierarchy is a replacement exercise.</span>",
+  "DefaultValue": "Root CA validity options are 5, 10, 15, 20, or 25 years; issuing CA options are 2, 4, 6, 8, or 10 years and cannot exceed the root; Intune supports a leaf validity period of up to 24 months; the Intune-hosted CRL is valid for seven days and refreshes every 3.5 days",
+  "ExpectedValue": "Issuing CA expiry on or before the anchoring root CA expiry, leaf validity shorter than the remaining issuing CA validity, and leaf validity of at least five days and no longer than the organization's stated tolerance for revocation latency",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/cloudCertificationAuthority?$select=id,displayName,cloudCertificationAuthorityType,certificationAuthorityIssuerId,validityPeriodInYears,validityStartDateTime,validityEndDateTime'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Cloud PKI",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Certification Authority",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (validity period options; issuing CA cannot exceed the root; CRL valid seven days, refreshed every 3.5 days)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune (CRL distribution points; validity period is seven days, publishing and refresh every 3.5 days)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-configuration/certificates/scep-profiles",
+      "Text": "Use SCEP certificate profiles with Microsoft Intune (Certificate validity period and Renewal threshold)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

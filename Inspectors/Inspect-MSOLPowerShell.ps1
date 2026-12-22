@@ -1,21 +1,26 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-MSOLPowerShell {
     Try {
-        $settings = (Invoke-GraphRequest -Method Get -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").value.blockMsolPowerShell
+        $settings = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/authorizationPolicy").value.blockMsolPowerShell
 
         If (! $settings) {
-            Return "MSOL PowerShell is enabled on the tenant."
+            $finding.AffectedObjects = "MSOL PowerShell is enabled on the tenant."
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -25,8 +30,9 @@ Function Inspect-MSOLPowerShell {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

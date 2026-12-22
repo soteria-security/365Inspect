@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00312",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Auto-Expanding Archive Disabled at Tenant or Mailbox Scope",
+  "Description": "Exchange Online Archiving (EOA) provides supplementary archive mailboxes that retain mail beyond the primary mailbox's quota. Auto-expanding archive grows the archive past the per-archive 100 GB / 1.5 TB limits as needed (Roadmap 560820, April 2026). When auto-expand is disabled at the organization level — or enabled organization-wide but not enabled on individual mailboxes — long-tenured users may hit archive caps and either silently drop newer mail (if MRM policy moves messages to a full target) or trigger NDRs. From a compliance standpoint, the inability of an archive to keep growing also undermines retention policies that depend on archive availability.\n\nAuto-expanding archive is disabled at the organization level in the tenant. The affected objects list the tenant-wide setting and any archive-enabled mailboxes that are not opted in.",
+  "Remediation": "<p>Enable auto-expanding archive at the organization level: Set-OrganizationConfig -AutoExpandingArchive. Verify per-mailbox enablement on archive-enabled mailboxes via Get-Mailbox -Identity <code>&lt;user&gt;</code> -Archive | Select-Object AutoExpandingArchiveEnabled. If disabled at the org level intentionally (e.g., contractual archive retention boundaries), document the exception.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users with large archive mailboxes stop hitting the storage cap as additional archive space is provisioned automatically; archived items remain searchable and the primary mailbox is unchanged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable auto-expanding archive at the tenant or per-mailbox level (the tenant setting is one-way and cannot be reverted); extra archive storage is provisioned automatically over time and may affect storage planning.</span>",
+  "DefaultValue": "AutoExpandingArchiveEnabled = false at tenant scope",
+  "ExpectedValue": "AutoExpandingArchiveEnabled = true at tenant scope, with archive-enabled mailboxes opted in",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "ExchangeOnlineManagement - Set-OrganizationConfig -AutoExpandingArchive $true\nExchangeOnlineManagement - Enable-Mailbox -Identity '<UPN>' -AutoExpandingArchive",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Purview > Data lifecycle management",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/autoexpanding-archiving",
+      "Text": "Enable auto-expanding archiving in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig",
+      "Text": "Set-OrganizationConfig"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

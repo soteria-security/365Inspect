@@ -1,54 +1,54 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-Function Inspect-MSTeamsAnonUsers{
-Try {
-
+Function Inspect-MSTeamsAnonUsers {
     Try {
-        $defaultPolicies = @("Tag:AllOn","Tag:RestrictedAnonymousAccess","Tag:AllOff","Tag:RestrictedAnonymousNoRecording","Tag:Default","Tag:Kiosk")
-    
-    $teamsPolicies = Get-CsTeamsMeetingPolicy | Where-Object {$_.Identity -notmatch ($defaultPolicies -join '|')}
-        $policies = @()
+        $defaultPolicies = @("Tag:AllOn", "Tag:RestrictedAnonymousAccess", "Tag:AllOff", "Tag:RestrictedAnonymousNoRecording", "Tag:Default", "Tag:Kiosk")
 
-        Foreach ($policy in $teamsPolicies) {
-            If ($policy.AllowAnonymousUsersToJoinMeeting -eq $true){
-                $policies += $policy.Identity
-            }
+        $errorMark = $Error.Count
+        Try {
+                $teamsPolicies = Get-CsTeamsMeetingPolicy | Where-Object { $_.Identity -notmatch ($defaultPolicies -join '|') }
+                $policies = [System.Collections.Generic.List[Object]]::new()
+
+                Foreach ($policy in $teamsPolicies) {
+                    If ($policy.AllowAnonymousUsersToJoinMeeting -eq $true) {
+                        $policies.Add($policy.Identity)
+                    }
+                }
+
+                If (($policies | Measure-Object).count -ne 0) {
+                    $finding.AffectedObjects = $policies
+                }
+        }
+        Catch {
+            Write-Warning -Message "Error processing request. Manual verification required."
+            $finding.AffectedObjects = "Error processing request."
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
         }
 
-        If (($policies | Measure-Object).count -ne 0){
-            Return $policies
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning -Message "Error processing request. Manual verification required."
-        Return "Error processing request."
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
     }
-
-    Return $null
-
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
-
 }
 
 Return Inspect-MSTeamsAnonUsers
-
-

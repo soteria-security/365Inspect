@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "2.0",
+    "InspectorID": "00301",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": "2026.08.07"
+  },
+  "FindingName": "Microsoft Entra Agent Identities Inventory and Governance",
+  "Description": "Microsoft Entra Agent ID gives AI agents first-class identities rather than running them under a borrowed user account or a shared service principal. The platform models an agent identity as a specialized service principal created from an agent identity blueprint, which is a specialized application. Both carry owner and sponsor relationships that designate the parties accountable for the agent's access and lifecycle. Agents hold permissions and act autonomously, so an agent with no accountable owner is standing privilege with no responsible party behind it. Microsoft also publishes a disabledByMicrosoftStatus on both objects, which reports when Microsoft has disabled an agent for suspicious, abusive, or malicious activity, or for a Microsoft Services Agreement violation. This inspector enumerates the agent identities and blueprints in the tenant, resolves their owners and sponsors, links each agent back to the blueprint it was created from, and reports agents that Microsoft has disabled or that have no accountable party.\n\nMicrosoft has disabled one or more agent identities or agent identity blueprints in this tenant. Microsoft applies this status for suspicious, abusive, or malicious activity, or for a violation of the Microsoft Services Agreement. The full agent inventory is listed, with the disabled objects identified by their Issue property.",
+  "Remediation": "<p>Treat each disabled object as a potential compromise. Determine which resources the agent could reach through its app role assignments and delegated permission grants, review Microsoft Entra sign-in and audit logs for activity attributable to it, and preserve that evidence before making changes. Remove the agent if it is not legitimate. If the agent is legitimate and the status is unexpected, open a support case with Microsoft rather than recreating the identity.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct impact for people; an AI agent (such as Copilot or a third-party agent) may lose capabilities if a manager application or permission it depends on is removed during review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review each agent identity blueprint and its manager applications, confirm ownership, and right-size permissions; removing an unneeded manager application or permission changes what an agent can do, so validate each agent's dependencies before revoking.</span>",
+  "DefaultValue": "No agent identities or blueprints (feature opt-in)",
+  "ExpectedValue": "Every agent identity and blueprint has an assigned owner and sponsor, none are disabled by Microsoft, and each maps to a documented business purpose with least-privilege permissions",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra > Identity > Applications",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Agent",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/agentid-platform-overview?view=graph-rest-1.0",
+      "Text": "Microsoft Entra Agent ID APIs in Microsoft Graph"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/agentidentity?view=graph-rest-1.0",
+      "Text": "agentIdentity resource (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/agentidentityblueprint?view=graph-rest-1.0",
+      "Text": "agentIdentityBlueprint resource (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/agent-id/identity-platform/agent-owners-sponsors-managers",
+      "Text": "Administrative relationships in Microsoft Entra Agent ID (owners, sponsors, and managers)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

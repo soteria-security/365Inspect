@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00444",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.29",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Outbound Connector Transport Security",
+  "Description": "Outbound connectors control how Exchange Online delivers mail to a named destination, and they carry the transport security settings applied to that delivery. Three settings decide how strongly the destination is verified. TlsSettings selects the TLS authentication level: EncryptionOnly encrypts the channel but performs no certificate authentication, CertificateValidation adds chain and revocation checking, and DomainValidation additionally verifies that the target certificate matches the domain named in TlsDomain. SmtpDaneMode and MtaStsMode govern whether delivery is protected against downgrade attacks and spoofed MX redirection. Microsoft states that setting either to None reduces the security of email sent over the connector and can result in messages being intercepted or redirected to malicious entities. Where an organization created a connector specifically to protect sensitive mail exchanged with a partner, a connector that enforces nothing does not deliver the protection it exists for.",
+  "Remediation": "<p>Return SmtpDaneMode and MtaStsMode to Opportunistic on the connectors listed below. Opportunistic applies the protocol where the destination supports it and falls back to standard delivery where it does not, so restoring it does not require the destination to change. If a specific destination was the reason for setting None, retest with Opportunistic before recording an exception.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change. Users do not see connector transport settings, and correctly configured TLS is transparent in the client.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Medium</span> Raising the TLS authentication level requires the destination to present a valid, matching certificate. Administrators should confirm the destination's certificate and TLS support before enforcing, because mail to that destination queues and eventually returns a non-delivery report if validation fails.</span>",
+  "DefaultValue": "TlsSettings is $null (blank). SmtpDaneMode is Opportunistic. MtaStsMode is Opportunistic. UseMXRecord is $true.",
+  "ExpectedValue": "TlsSettings is set to CertificateValidation or DomainValidation, with TlsDomain populated whenever DomainValidation is selected. SmtpDaneMode and MtaStsMode remain Opportunistic or stronger.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OutboundConnector -Identity \"<ConnectorName>\" -TlsSettings DomainValidation -TlsDomain <PartnerDomain>; Set-OutboundConnector -Identity \"<ConnectorName>\" -SmtpDaneMode Opportunistic -MtaStsMode Opportunistic",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center - Connectors",
+      "url": "https://admin.exchange.microsoft.com/#/connectors"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Connector",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-outboundconnector",
+      "Text": "New-OutboundConnector: TlsSettings, TlsDomain, SmtpDaneMode, and MtaStsMode semantics and defaults"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/use-connectors-to-configure-mail-flow",
+      "Text": "Configure mail flow using connectors in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-outboundconnector",
+      "Text": "Get-OutboundConnector: IncludeTestModeConnectors returns only test-mode connectors, so a full inventory requires both result sets"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

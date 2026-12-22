@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00285",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.21",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "App Governance Not Licensed",
+  "Description": "App Governance is the Microsoft Defender for Cloud Apps add-on that provides runtime detection, risk scoring, and policy-based response for third-party OAuth applications consented in the tenant. It is the primary Microsoft-native control for surfacing anomalous app behavior, overprivileged consent, and post-consent abuse such as unusual Graph API call volume or sensitive data exfiltration. While 365Inspect performs static posture checks against consent and application registration settings, those checks do not detect runtime app misuse. A tenant without App Governance entitlement has no Microsoft-native runtime visibility into OAuth applications and relies entirely on consent-time hardening to prevent compromise.\n\nThe tenant does not have an active App Governance service plan, so it has no Microsoft-native runtime visibility into OAuth applications.",
+  "Remediation": "<p>Procure the Microsoft Defender for Cloud Apps App Governance add-on (also bundled in Microsoft 365 E5 Security). Once licensed, navigate to the Microsoft Defender portal &gt; App governance and onboard the tenant. Configure default risk-based detection policies and review the App governance dashboard for high-privilege or unverified-publisher apps.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this adds monitoring of third-party OAuth applications and does not change how users access apps unless a later App Governance policy blocks a risky app.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators procure and onboard the Defender for Cloud Apps App Governance add-on and configure detection policies; this introduces new monitoring dashboards and may surface risky apps for action, but enabling it alone does not alter existing app access.</span>",
+  "DefaultValue": "Not licensed",
+  "ExpectedValue": "App Governance service plan provisioned and active",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Defender > App governance",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Defender for Cloud Apps",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-cloud-apps/app-governance-manage-app-governance",
+      "Text": "App governance in Microsoft Defender for Cloud Apps"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-cloud-apps/app-governance-get-started",
+      "Text": "Get started with App Governance"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-cloud-apps/app-governance-anomaly-detection-alerts",
+      "Text": "App governance threat detection alerts"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

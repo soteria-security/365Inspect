@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00382",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.17",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams AI-Generated Meeting Archive Retention Requires Review",
+  "Description": "Microsoft is introducing a tenant-wide policy that allows Copilot (and Facilitator) to retain key insights from Teams meetings beyond the transcript retention period, so Copilot can continue answering questions about past meetings after the underlying transcripts expire; administrators can also configure how long this AI-generated meeting archive is stored (roadmap 558933). Retaining AI-derived meeting content past the organization's defined transcript or retention window expands the data that must be governed and discoverable, and can conflict with data-minimization, retention, and eDiscovery commitments if enabled without review. At the time this inspector was authored, Microsoft does not document a Get-CsTeamsMeetingPolicy or Get-CsTeamsAIPolicy property (or Graph setting) that exposes the AI-generated meeting-archive retention configuration, so this control cannot be detected programmatically and is surfaced here for manual verification. Purview retention for Copilot and AI app interactions governs the related retention surface and should be reviewed alongside this setting.\n\nThis control cannot be detected programmatically and is surfaced here for manual verification.",
+  "Remediation": "<p>Confirm whether the tenant-wide AI-generated meeting archive is enabled and, if so, that the configured archive retention duration aligns with the organization's transcript/retention policy and data-minimization requirements; disable it or shorten the retention where retaining AI-derived meeting content beyond transcript expiry is not required. Review the related Microsoft Purview retention policy for Copilot and AI apps. Re-evaluate this finding once Microsoft exposes a programmatic surface (PowerShell cmdlet property or Graph setting) for the AI meeting-archive policy.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If the archive is disabled or its retention shortened, Copilot may no longer answer questions about older meetings once transcripts expire; current meeting experiences are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators verify the tenant policy and archive duration against retention and compliance requirements in the Teams admin center and Microsoft Purview; no programmatic configuration surface is currently documented, so the review is manual.</span>",
+  "DefaultValue": "Tenant policy state is configurable by the administrator; verify current setting",
+  "ExpectedValue": "AI-generated meeting archive is disabled, or its retention duration is constrained to the organization's defined retention period",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Teams admin center / Microsoft Purview",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    },
+    {
+      "name": "Microsoft Purview portal",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Review Required",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/retention-policies-copilot",
+      "Text": "Learn about retention for Copilot and AI apps"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/facilitator-teams",
+      "Text": "Set up Facilitator in Microsoft Teams"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

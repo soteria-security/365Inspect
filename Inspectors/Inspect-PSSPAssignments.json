@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00133",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Azure PowerShell Service Principal Assignments",
+  "Description": "Azure PowerShell Service Principal assignments were found. By default, Azure tenants allow all users to access the Azure Active Directory and Microsoft Graph PowerShell Modules. This finding indicates that PowerShell access has been restricted, however attackers with sufficient permissions may add themselves to this configuration. It is recommended to review assignments regularly.\n\nOne or more user, group, or directory role assignments were found on these PowerShell service principals and have been exported for review.",
+  "Remediation": "<p>The identified users were assigned to the listed Service Principals. Ensure that all assignments are appropriate and expected.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; users are affected only if an app-role assignment they relied on for a PowerShell module or service principal is removed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the listed service principal assignments to confirm each is expected; removing an unneeded assignment restricts that identity access, so validate before changing.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Assigned Users, Groups, or Directory Roles",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Service Principal",
+  "References": {
+    "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
+    "Text": "Azure AD Default Configuration Blunders"
+  },
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

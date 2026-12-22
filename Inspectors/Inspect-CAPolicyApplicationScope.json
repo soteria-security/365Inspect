@@ -1,0 +1,77 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00432",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.31.07",
+    "LastModifiedDate": "2026.31.07"
+  },
+  "FindingName": "Conditional Access Protection Does Not Reach Every Application and Every User",
+  "Description": "A Conditional Access policy evaluates a request only when the application named in that request falls inside the policy's application scope. When conditions.applications.includeApplications is set to the All sentinel, every request is evaluated regardless of which application it names. When it is instead set to a list of specific application identifiers, a request naming any application outside that list is never evaluated by the policy, and the multifactor authentication, device compliance, or authentication strength requirement the policy carries is simply not applied. The consequence is that a policy which appears to protect the tenant protects only an enumerated subset of it. An attacker who submits a fabricated or unregistered client identifier to the token endpoint names an application that cannot appear in any administrator-authored list, so a narrowly scoped policy is bypassed by construction rather than by exploiting a defect. This is the configuration gap that makes credential validation through spoofed OAuth client identifiers viable, because the request is evaluated against the credential but never against the protective policy. The Office365 and MicrosoftAdminPortals values are also named scopes rather than the All sentinel: each expands to a fixed, Microsoft-published set of applications and therefore leaves every application outside that set unevaluated. Narrow application scoping is legitimate in policies written to add a requirement for one sensitive application on top of a tenant-wide baseline. It is a gap only when no policy carrying the same protective control is scoped to all applications, which is the condition this inspector reports. This inspector therefore tests for the presence of the mitigating baseline first and reports only its absence. A qualifying tenant-wide baseline is an enabled policy that carries a protective grant control, sets conditions.applications.includeApplications to All with no entries in excludeApplications, sets conditions.users.includeUsers to All, and sets conditions.clientAppTypes to the all value. When at least one such policy exists and excludes no principals, every request is evaluated no matter which application identifier it names, so no finding is raised and any narrowly scoped policy present alongside it is treated as the deliberate addition that it is. Policies whose target is a user action or an authentication context rather than an application are excluded from evaluation entirely, because the All sentinel is not available to them: those policies fire on a directory operation or on a resource that requested a step-up, so they have no application scope to widen. Privileged Identity Management role activation policies fall into that category, since PIM enforces its activation requirement through an authentication context.\n\nNo enabled Conditional Access policy qualifies as a tenant-wide baseline. Every enabled policy that carries a protective grant control, a multifactor authentication requirement, a compliant or hybrid Entra joined device requirement, or an authentication strength reference, falls short of covering all applications for all users, and each is listed below with the specific requirement it fails. Because no policy covers every application, a request naming a fabricated or unregistered application identifier is evaluated against the credential but never against a protective policy: such an identifier cannot appear in any administrator-authored list, so the listed policies are bypassed by construction rather than by exploiting a defect. Where a listed policy was authored deliberately to add a requirement for one sensitive application, that policy is correct as written and the gap is the absence of a companion policy carrying the same control across all applications, all users, and all client application types. The evaluation summary entry records how many enabled protective policies were assessed and confirms that none met the baseline requirements.",
+  "Remediation": "<p>For each listed policy, decide whether it is the tenant-wide baseline or a targeted addition to one. Where it is the baseline, widen its scope: Microsoft Entra admin center &gt; Protection &gt; Conditional Access &gt; select the policy &gt; 'Target resources' &gt; set 'Include' to 'All resources (formerly All cloud apps)' &gt; 'Save'. Where it is a targeted addition, leave it and create or confirm a separate enabled policy carrying the same protective grant control scoped to all applications. Express any required exception through the 'Exclude' list rather than by narrowing the 'Include' list, because an exclusion keeps every unnamed application inside the policy scope. Deploy each change in report-only mode first, review the report-only results in the sign-in logs to identify service accounts and unattended workloads that would break, then enforce.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Widening a policy from a named application list to all applications means users are challenged for multifactor authentication or a compliant device in applications where they previously were not, so the number of authentication prompts increases until session and sign-in frequency settings settle.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators distinguish policies that are intended as tenant-wide baselines from those written deliberately to target one sensitive application, widen the former, deploy each change in report-only mode, and review report-only results in the sign-in logs before enforcing. Service accounts and unattended workloads that authenticate without an interactive session must be identified and either migrated to workload identities or excluded explicitly before enforcement.</span>",
+  "DefaultValue": "None. Conditional Access policies are not created by default, and the application scope is set by whoever authors the policy.",
+  "ExpectedValue": "At least one enabled Conditional Access policy carrying a protective grant control sets conditions.applications.includeApplications to All with no application exclusions, conditions.users.includeUsers to All, and conditions.clientAppTypes to all",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId '<policy-id>' -Conditions @{ applications = @{ includeApplications = @('All') } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Conditional Access policies",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_ConditionalAccess/ConditionalAccessBlade/~/Policies"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessapplications?view=graph-rest-beta",
+      "Text": "conditionalAccessApplications resource type (includeApplications and the All sentinel)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessgrantcontrols?view=graph-rest-beta",
+      "Text": "conditionalAccessGrantControls resource type (builtInControls values and the authenticationStrength relationship)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessusers?view=graph-rest-beta",
+      "Text": "conditionalAccessUsers resource type (includeUsers All sentinel and the exclusion collections)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/conditionalaccessconditionset?view=graph-rest-beta",
+      "Text": "conditionalAccessConditionSet resource type (clientAppTypes values and required conditions)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-cloud-apps",
+      "Text": "Conditional Access: Target resources"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant",
+      "Text": "Conditional Access: Grant controls"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes",
+      "Text": "Microsoft Entra authentication and authorization error codes (AADSTS700016 application not found in the directory)"
+    },
+    {
+      "Url": "https://www.proofpoint.com/us/blog/threat-insight/oauth-client-id-spoofing-why-fake-client-ids-are-gaining-traction-stealthy",
+      "Text": "Proofpoint: OAuth Client ID Spoofing, Why Fake Client IDs Are Gaining Traction for Stealthy Enumeration"
+    },
+    {
+      "Url": "https://www.milehighcyber.com/blog/attackers-testing-stolen-passwords-microsoft-tenant",
+      "Text": "Mile High Cyber: Attackers Are Testing Stolen Passwords Against Your Microsoft Tenant (recommends scoping Conditional Access to all cloud apps rather than known applications)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00292",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.27",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Phishing-Resistant Authentication Strength Not Enforced for Privileged Identity",
+  "Description": "Microsoft Entra Authentication Strengths let Conditional Access policies require a specific class of MFA — including phishing-resistant methods such as FIDO2, Windows Hello for Business, and certificate-based MFA. Phishing-resistant authentication is the strongest defense against OAuth-app illicit-consent phishing because it cannot be relayed by adversary-in-the-middle frameworks such as Evilginx or proxied via consent dialogs. The roles that can grant admin consent and modify application permissions (Global Administrator, Privileged Role Administrator, Application Administrator, Cloud Application Administrator) are the highest-value targets for OAuth phishing campaigns, and any compromise of those identities translates directly into tenant-wide compromise. Gaps were detected in the configuration or assignment of phishing-resistant authentication strength.\n\nNo phishing-resistant authentication strength is defined, or the Global Administrator role is not covered by a phishing-resistant Conditional Access policy.",
+  "Remediation": "<p>Define a Conditional Access policy that requires the built-in Phishing-resistant MFA authentication strength (or a custom strength that is a strict subset of windowsHelloForBusiness, fido2, x509CertificateMultiFactor) for the following targets: (1) the four privileged role groups noted in this finding; (2) the Register security info user action; and (3) any high-value cloud apps according to organization risk appetite. Enable the policy in production rather than report-only mode and validate via the What-If tool before enforcement. Issue FIDO2 hardware keys (or platform authenticators where supported) to all administrators ahead of the rollout.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users in scope (especially administrators) must authenticate with a phishing-resistant method such as a FIDO2 key, Windows Hello for Business, or a certificate; password-plus-app MFA no longer satisfies the policy, so affected users must enroll a phishing-resistant method.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators create a Conditional Access policy requiring the phishing-resistant MFA authentication strength for privileged roles and high-risk scenarios; ensure users have a phishing-resistant method registered first, and pilot to avoid locking out those who do not.</span>",
+  "DefaultValue": "Phishing-resistant authentication strength not defined or not assigned to a Conditional Access policy",
+  "ExpectedValue": "A phishing-resistant authentication strength is defined AND enforced via Conditional Access on Global Administrator, Privileged Role Administrator, Application Administrator, Cloud Application Administrator, AND on the Register Security Info user action",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -BodyParameter <CaPolicyRequiringPhishingResistantStrength>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Protection > Authentication methods > Authentication strengths / Conditional Access",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-strengths",
+      "Text": "Conditional Access authentication strengths"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-grant#require-authentication-strength",
+      "Text": "Require authentication strength as a Conditional Access grant control"
+    },
+    {
+      "Url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-074a",
+      "Text": "CISA: Phishing-Resistant MFA Implementation Guidance"
+    },
+    {
+      "Url": "https://www.whitehouse.gov/wp-content/uploads/2022/01/M-22-09.pdf",
+      "Text": "OMB M-22-09 (Federal Zero Trust Strategy)"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.5",
+          "ControlName": "(L2) Ensure 'Phishing-resistant MFA strength' is required for Administrators",
+          "ControlDescription": "Authentication strength is a Conditional Access control that allows administrators to specify which combination of authentication methods can be used to access a resource. For example, they can make only phishing-resistant authentication methods available to access a sensitive resource. But to access a non-sensitive resource, they can allow less secure multifactor authentication (MFA) combinations, such as password + SMS. Microsoft has 3 built-in authentication strengths. MFA strength, Passwordless MFA strength, and Phishing-resistant MFA strength."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

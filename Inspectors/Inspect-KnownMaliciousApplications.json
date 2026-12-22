@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00214",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Known Malicious Applications Found",
+  "Description": "Registered applications within the Tenant can grant excessive OAuth permissions to the associated application and in turn grants those permissions to whomever is controlling the application. Registered applications have been used more frequently to exfiltrate data or maintain persistence in tenants. Applications were found registered to this tenant that are known to either be malicious in nature, or have been used in malicious campaigns against Microsoft 365 tenants.\n\nOne or more applications matching known-malicious indicators were found registered to the tenant and have been exported for review.",
+  "Remediation": "<p>Remove unapproved applications and review OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; a user of an application identified as known-malicious loses it when it is removed, which is the intended outcome.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators remove the flagged known-malicious applications, revoke their grants, and stand up the admin consent workflow; treat any present as a likely compromise and review what the app accessed before and after removal.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgApplication -ApplicationId <ApplicationObjectId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": [
+    {
+      "Url": "https://darktrace.com/blog/how-abuse-of-perfectdata-software-may-create-a-perfect-storm-an-emerging-trend-in-account-takeovers",
+      "Text": "How Abuse of 'PerfectData Software' May Create a Perfect Storm: An Emerging Trend in Account Takeovers | Darktrace Blog"
+    },
+    {
+      "Url": "https://www.huntress.com/blog/legitimate-apps-as-traitorware-for-persistent-microsoft-365-compromise",
+      "Text": "Legitimate Apps as Traitorware for Persistent Microsoft 365 Compromise"
+    },
+    {
+      "Url": "https://huntresslabs.github.io/rogueapps/",
+      "Text": "RogueApps"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.1",
+          "ControlName": "(L2) Ensure user consent to apps accessing company data on their behalf is not allowed",
+          "ControlDescription": "Control when end users and group owners are allowed to grant consent to applications, and when they will be required to request administrator review and approval. Allowing users to grant apps access to data helps them acquire useful applications and be productive but can represent a risk in some situations if it's not monitored and controlled carefully."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,17 +1,49 @@
 {
-    "FindingName": "No Transport Rules to Block Domain Spoofing",
-    "Description": "No Exchange Online Transport Rules are in place to block emails that are spoofing Tenant owned domains. Domain spoofing occurs when an external entity sends email using a mail domain owned by another entity. There are legitimate use cases where domain spoofing is allowed. It is recommended to speak with stakeholders and determine if this type of rule is beneficial and if any exceptions are needed. Microsoft configures some Anti-Spoofing settings by default in the Anti-Phishing policies on tenants, this rule would complement default settings.",
-    "Remediation": "Go to the Exchange Mail Flow rules screen and create a new rule which blocks emails sent from outside the organization, to inside the organization, where the sender's domain is any of the organization's owned domains.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Configured Transport Rules",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-spoofing-protection?view=o365-worldwide",
-            "Text": "Anti-spoofing protection in EOP"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00048",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.21.09"
+  },
+  "FindingName": "No Transport Rules to Block Domain Spoofing",
+  "Description": "Exchange Online Transport Rules can be used to block emails that are spoofing Tenant owned domains. Domain spoofing occurs when an external entity sends email using a mail domain owned by another entity. There are legitimate use cases where domain spoofing is allowed. It is recommended to speak with stakeholders and determine if this type of rule is beneficial and if any exceptions are needed. Microsoft configures some Anti-Spoofing settings by default in the Anti-Phishing policies on tenants, this rule would complement default settings.\n\nOne or more enforcing Exchange Online Transport Rules block domain spoofing by matching the sender address against a text pattern rather than by using the sender domain condition. Pattern matching is an unanchored regular expression evaluated against the whole address, so the rule also blocks senders outside the organization's owned domains.",
+  "Remediation": "<p>Edit the rule identified in this finding. Replace the sender address matches condition with the sender domain condition, listing the organization's owned domains.</p>\n<p>Before enabling the rule, confirm what the existing Microsoft controls already block. Exchange Online Protection applies spoof intelligence and anti-phishing policies that evaluate SPF, DKIM, DMARC, and composite authentication, and those cover most owned-domain spoofing with far fewer false positives than a transport rule. Treat this rule as a complement to those controls rather than a replacement.</p>\n<p>Three settings determine whether the rule is safe to enable:</p>\n<p><strong>Use the sender domain condition, not a pattern match.</strong> The sender address matches condition (FromAddressMatchesPatterns) accepts unanchored regular expressions evaluated against the whole address, so a value such as example.net also matches senders including alerts@notexample.network.org and sales@example-networks.co.uk. The sender domain condition (SenderDomainIs) matches only the domain portion of the address, plus its subdomains.</p>\n<p><strong>Set Match sender address in message to Header.</strong> Header is the documented default and inspects only the From header. Header or envelope also inspects the Return-Path, which upstream gateways and forwarders commonly rewrite into the recipient's own domain. That rewriting can cause the rule to match inbound mail from unrelated senders.</p>\n<p><strong>Add exceptions before enabling.</strong> Identify every legitimate external service that sends using an owned domain, which typically includes notification, billing, payroll, survey, agenda, and e-signature platforms, and exempt them by sender IP range or sender address.</p>\n<p>Create or move the rule to Audit mode first. In that mode the rule writes the action it would have taken to the message tracking log and takes no action that affects message delivery, which allows the intended matches to be reviewed before enforcement. Move the rule to Enforce only after the audit results are clean.</p>\n<p>Prefer rejecting the message over quarantining it. Microsoft documents that the quarantine action stops rule evaluation, so every lower-priority transport rule is skipped for any message it acts on.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users receive fewer phishing messages that appear to come from internal or owned domains, because external mail spoofing those domains is blocked; a legitimate external sender using an owned domain must be allow-listed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators create a transport rule blocking external-to-internal mail that uses owned sender domains; first identify legitimate external services that send as an owned domain and allow-list them to prevent blocking expected mail.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured Transport Rules",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-TransportRule -Name 'Block Domain Spoofing' -FromScope NotInOrganization -SentToScope InOrganization -SenderDomainIs '<OwnedDomain>' -SenderAddressLocation Header -ExceptIfSenderIpRanges '<ApprovedSenderIpRange>' -RejectMessageReasonText 'Domain spoofing blocked' -Mode Audit\n# Run only after reviewing the message tracking log for unintended matches.\nSet-TransportRule -Identity 'Block Domain Spoofing' -Mode Enforce",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/anti-phishing-protection-spoofing-about",
+      "Text": "Anti-spoofing protection in EOP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/conditions-and-exceptions",
+      "Text": "Mail flow rule conditions and exceptions (predicates) in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-transportrule",
+      "Text": "New-TransportRule"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

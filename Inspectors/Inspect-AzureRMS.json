@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00018",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Online Not Connected to Azure Rights Management",
+  "Description": "The Azure Rights Management service is the cloud-based encryption service of Microsoft Purview Information Protection. It protects email, documents, and attachments with usage rights bound to the recipient's identity. Exchange Online uses the service only when the IRM configuration setting AzureRMSLicensingEnabled is True. Microsoft states that this value lets the Exchange Online organization connect directly to Azure Rights Management and enables Microsoft Purview Message Encryption.\n\nWith the setting False, users cannot send messages protected by Microsoft Purview Message Encryption, and mail flow rules cannot apply it, even though the tenant's subscriptions already include the capability. The condition removes an encryption control rather than exposing existing data: no content becomes readable because of it. The risk is that sensitive mail leaves the organization without protection the tenant is entitled to apply.\n\nMicrosoft activates the Rights Management service automatically for subscriptions obtained from the end of February 2018, and for earlier subscriptions when the tenant uses Exchange Online, unless AutomaticServiceUpdateEnabled is False in the IRM configuration. A False value is therefore usually the result of a deliberate change or of an older tenant that opted out of automatic service updates.\n\nThe tenant holds a subscription that includes Azure Rights Management, but the Exchange Online setting AzureRMSLicensingEnabled is False, so Exchange Online cannot connect to the Azure Rights Management service and Microsoft Purview Message Encryption is unavailable.",
+  "Remediation": "<p>Soteria recommends connecting Exchange Online to the Azure Rights Management service. First confirm the service is activated: connect with the AIPService module and run Get-AipService. A status of Enabled confirms activation; if the status is Disabled, run Enable-AipService. Microsoft states that the service can be activated only through PowerShell. Without an activated service, enabling the Exchange Online setting does not make encryption available.</p>\n<p>Then set AzureRMSLicensingEnabled to True in Exchange Online PowerShell and validate the configuration with Test-IRMConfiguration, which in Exchange Online checks connectivity to Azure Rights Management and validates the organization's trusted publishing domain.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Once Rights Management is enabled, users can apply and open protected (encrypted) emails and documents; recipients of protected content may need to authenticate to view it, and the protection travels with the file.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators confirm licensing and enable Azure Rights Management, turning on encryption and protection for mail and files so sensitivity labels and protection policies can be applied; disruption is minimal when enabled tenant-wide.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-IRMConfiguration -AzureRMSLicensingEnabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/information-protection/what-is-azure-rms",
+    "Text": "What is Azure Rights Management?"
+  },
+  "Frameworks": [],
+  "Service": "Tenant",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

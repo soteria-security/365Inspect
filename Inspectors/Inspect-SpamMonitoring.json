@@ -1,21 +1,60 @@
 {
-    "FindingName": "Suspicious Outgoing Spam Messages Not Monitored",
-    "Description": "The Outbound Spam Policy allows for admins to be sent copies of suspected/suspicious outbound messages that may be spam. This configuration can be used to detect and alert administrators to potentially compromised or abused accounts.",
-    "Remediation": "This setting is most easily accessible via the Set-HostedOutboundSpamFilterPolicy function in the Exchange Online PowerShell module. Use the Set-HostedOutboundSpamFilterPolicy function as listed below.",
-    "DefaultValue": "None",
-    "ExpectedValue": "A configured recipient mailbox",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "SecurityandCompliance",
-    "PowerShell": "<pre><code class=\"language-powershell\">Set-HostedOutboundSpamFilterPolicy -BccSuspiciousOutboundMail $true -BccSuspiciousOutboundAdditionalRecipients 'administrator@yourdomain'</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00155",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Suspicious Outgoing Spam Messages Not Monitored",
+  "Description": "The Outbound Spam Policy allows for admins to be sent copies of suspected/suspicious outbound messages that may be spam. This configuration can be used to detect and alert administrators to potentially compromised or abused accounts.\n\nOne or more outbound spam filter policies in the tenant do not copy suspicious outbound messages to a monitoring recipient. The affected policies have been exported for review.",
+  "Remediation": "<p>This setting is most easily accessible via the Set-HostedOutboundSpamFilterPolicy function in the Exchange Online PowerShell module. Use the Set-HostedOutboundSpamFilterPolicy function as follows: Set-HostedOutboundSpamFilterPolicy -BccSuspiciousOutboundMail $true -BccSuspiciousOutboundAdditionalRecipients 'administrator@yourdomain'</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; suspected spam they send is copied to a monitoring mailbox for review, helping detect a compromised account early.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable BCC of suspicious outbound mail (Set-HostedOutboundSpamFilterPolicy); designate the monitoring recipient and account for the added mail volume, as copies of flagged outbound messages are sent there.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "A configured recipient mailbox",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-HostedOutboundSpamFilterPolicy -Identity Default -BccSuspiciousOutboundMail $true -BccSuspiciousOutboundAdditionalRecipients <admin@domain>",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-hostedoutboundspamfilterpolicy?view=exchange-ps",
+      "Text": "Set-HostedOutboundSpamFilterPolicy Function Reference"
+    },
+    {
+      "Url": "http://www.thatlazyadmin.com/2019/04/01/configure-outbound-spam-notification-office-365-exchange-online/",
+      "Text": "Configure Outbound Spam Notification Office 365 Exchange Online"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-hostedoutboundspamfilterpolicy?view=exchange-ps",
-            "Text": "Set-HostedOutboundSpamFilterPolicy Function Reference"
-        },
-        {
-            "Url": "http://www.thatlazyadmin.com/2019/04/01/configure-outbound-spam-notification-office-365-exchange-online/",
-            "Text": "Configure Outbound Spam Notification Office 365 Exchange Online"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.6",
+          "ControlName": "(L1) Ensure Exchange Online Spam Policies are set to notify administrators",
+          "ControlDescription": "In Microsoft 365 organizations with mailboxes in Exchange Online or standalone Exchange Online Protection (EOP) organizations without Exchange Online mailboxes, email messages are automatically protected against spam (junk email) by EOP. Configure Exchange Online Spam Policies to copy emails and notify someone when a sender in the organization has been blocked for sending spam emails."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

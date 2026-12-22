@@ -1,29 +1,104 @@
 {
-    "FindingName": "Dangerous Default Permissions",
-    "Description": "Dangerous default configuration settings were found in the Tenant. By default, Azure tenants allow all users to access the Azure Active Directory blade, to read all other users' accounts, create groups, and invite guests. These default settings extend to guest accounts as well, allowing guests to perform these same actions. Other default configurations allow for Self-Service creation of accounts from accepted mail domains.",
-    "Remediation": "The excessive user permissions can be mitigated by running the listed PowerShell commands as a Global Admin. User access to the Azure AD blade can be restricted by navigating to the Azure Active Directory blade &rarr; User Settings and toggling the 'Restrict access to Azure AD administration portal' to Yes. Guest invites may be restricted by navigating to the Azure Active Directory blade &rarr; External Identities &rarr; External Collaboration Settings, or by going to the Azure Active Directory blade &rarr; User Settings &rarr; Manage external collaboration settings and toggling 'Members can invite' and 'Guests can invite' to No.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "<pre><code class=\"language-powershell\">$permissions = @{AllowedToCreateSecurityGroups = $False;AllowedToCreateApps = $false;AllowedToCreateTenants = $false;}; Update-MgPolicyAuthorizationPolicy -AllowEmailVerifiedUsersToJoinOrganization:$false -DefaultUserRolePermissions $permissions</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "2.0",
+    "InspectorID": "00029",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2024.08.10"
+  },
+  "FindingName": "Dangerous Default Permissions",
+  "Description": "By default, Azure tenants allow all users to access the Microsoft Entra blade, to read all other users' accounts, create groups, create new Microsoft Entra tenants, and invite guests. These default settings extend to guest accounts as well, allowing guests to perform these same actions. Other default configurations allow for Self-Service creation of accounts from accepted mail domains.\n\nDangerous default configuration settings were found in the Tenant.",
+  "Remediation": "<p>The excessive user permissions can be mitigated by running Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{allowedToCreateApps = $false; AllowedToCreateSecurityGroups = $false; AllowedToCreateTenants = $false; PermissionGrantPoliciesAssigned = @()} as a Global Admin. As the ability to read all users is critical to the operation of Microsoft services, the best viable mitigation is restricting a user's ability to access the Microsoft Entra blade. This access can be restricted by creating a Conditional Access Policy preventing non-administrator access to the Microsoft Admin Portals cloud application. This may be supplemented by navigating to the Microsoft Entra blade &gt; User Settings and toggling the 'Restrict access to Microsoft Entra administration portal' to Yes. Coupling this restriction with the PowerShell Service Principal restrictions outlined in Soteria's blog mitigate the ability for unprivileged accounts to enumerate the Microsoft Entra Directory.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Regular users lose the ability to perform tenant-level actions that were open by default, such as registering applications, creating security groups, or creating tenants; everyday productivity is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators tighten default user role permissions (apps, security groups, tenant creation, consent) through the authorization policy; verify no self-service workflow depended on these defaults, and delegate the capabilities to specific roles where needed.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -DefaultUserRolePermissions @{ AllowedToCreateApps = $false; AllowedToCreateSecurityGroups = $false; AllowedToCreateTenants = $false; PermissionGrantPoliciesAssigned = @() }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/directory-self-service-signup",
+      "Text": "Directory Self Service Signup"
+    },
+    {
+      "Url": "https://aadinternals.com/post/limit-user-access/",
+      "Text": "Block user access to Azure AD PowerShell and Graph API Explorer"
+    },
+    {
+      "Url": "https://www.pentestpartners.com/security-blog/azure-ad-attack-of-the-default-config/",
+      "Text": "Azure AD - Attack of the Default Config"
+    },
+    {
+      "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
+      "Text": "Azure AD Default Configuration Blunders"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/users-default-permissions#restrict-member-users-default-permissions",
+      "Text": "Restrict member users' default permissions"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/enterprise-users/directory-self-service-signup",
-            "Text": "Directory Self Service Signup"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "5.1.2.2",
+          "ControlName": "(L1) Ensure users cannot register applications",
+          "ControlDescription": "This setting controls whether standard users can register applications in the Microsoft Entra ID directory. When enabled, any user can create app registrations, which function as identity objects for applications."
         },
         {
-            "Url": "https://o365blog.com/post/limit-user-access/",
-            "Text": "Limit User Access"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "5.1.2.3",
+          "ControlName": "(L1) Ensure 'Restrict non-admin users from creating tenants' is set to 'Yes'",
+          "ControlDescription": "Non-privileged users can create tenants in the Microsoft Entra ID and Microsoft Entra administration portal under \"Manage tenant\". The creation of a tenant is recorded in the Audit log as category \"DirectoryManagement\" and activity \"Create Company\". By default, the user who creates a Microsoft Entra tenant is automatically assigned the Global Administrator role. The newly created tenant doesn't inherit any settings or configurations."
         },
         {
-            "Url": "https://www.pentestpartners.com/security-blog/azure-ad-attack-of-the-default-config/",
-            "Text": "Azure AD - Attack of the Default Config"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "5.1.2.4",
+          "ControlName": "(L1) Ensure access to the Entra admin center is restricted",
+          "ControlDescription": "This setting restricts non-administrators from loading a set of frequently visited pages in the Microsoft Entra admin center and Azure portal, including home, tenant overview, and the users list. What does it not do? It does not block programmatic access to Microsoft Entra data via PowerShell, Microsoft Graph API, or other tools like Visual Studio. It does not apply to users with an administrative role, including custom roles. It does not prevent all access to the admin center. Many areas are still reachable through alternate paths."
         },
         {
-            "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
-            "Text": "Azure AD Default Configuration Blunders"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Groups",
+          "Control": "5.1.3.1",
+          "ControlName": "(L1) Ensure users cannot create security groups",
+          "ControlDescription": "This setting allows users in the organization to create new security groups and add members to these groups in the Azure portal, API, or PowerShell. These new groups also show up in the Access Panel for all other users. If the policy setting on the group allows it, other users can create requests to join these groups. The recommended state is Users can create security groups in Azure portals, API or PowerShell set to No."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "External Identities",
+          "Control": "5.1.6.3",
+          "ControlName": "(L2) Ensure guest user invitations are limited",
+          "ControlDescription": "By default, all users in the organization, including B2B collaboration guest users, can invite external users to B2B collaboration. The ability to send invitations can be limited by turning it on or off for everyone, or by restricting invitations to certain roles. The recommended state is Only users assigned to specific admin roles can invite guest users or No one in the organization can invite guest users including admins (most restrictive)."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
 }

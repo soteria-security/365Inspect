@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00434",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Certification Authority Extended Key Usage Constraint",
+  "Description": "A certification authority in Microsoft Cloud PKI carries an extended key usage list that constrains what the certificates beneath it are permitted to do. Microsoft states that the Any Purpose extended key usage, object identifier 2.5.29.37.0, is not for use because it is overly permissive and a potential security risk, and Microsoft Defender for Identity treats a certificate template that carries a privileged or unconstrained extended key usage as an overly permissive template. Microsoft also documents that the root certification authority extended key usage set is a superset of the issuing certification authority, that an extended key usage that is not defined on the root cannot be selected on an issuing authority, and that the properties of a certification authority cannot be edited after it is created. A certification authority that carries Any Purpose, or that carries no extended key usage constraint at all, therefore permits certificates beneath it to be presented for any purpose a relying party will accept, including client authentication and smart card logon, without the constraint being visible in the issuance policy.\n\nOne or more Microsoft Cloud PKI certification authorities carry the Any Purpose extended key usage, object identifier 2.5.29.37.0, and at least one of those authorities is present in the Microsoft Entra certificate-based authentication trust store. Microsoft states that Any Purpose is not for use because it is overly permissive and a potential security risk. Because the authority is trusted for certificate-based authentication, a certificate issued beneath it is unconstrained in purpose and is accepted by Microsoft Entra ID as proof of user identity, so any certificate the authority produces is usable for tenant sign-in regardless of the purpose it was issued for.",
+  "Remediation": "<p>Soteria recommends immediate replacement of every affected certification authority, because extended key usages are fixed at creation and Microsoft states that if an additional extended key usage is later required, a new certification authority must be created. As an interim containment step, remove the affected certification authority from the Microsoft Entra certificate-based authentication trust store so that certificates beneath it are no longer accepted for sign-in, and confirm from the Microsoft Entra sign-in logs that no production authentication depends on it. Then define the minimum required extended key usage set, build a replacement root and issuing hierarchy, publish new trusted certificate profiles, repoint every Simple Certificate Enrollment Protocol certificate profile so leaf certificates are reissued, add only the replacement authority to the certificate-based authentication trust store, and pause and decommission the retired authority within the three certification authority tenant limit.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Replacing a certification authority reissues every certificate it produced, so users may see certificate enrollment activity and a brief interruption where a certificate secures Wi-Fi, virtual private network, or sign-in.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators must agree the minimum extended key usage set in advance, build a replacement hierarchy, republish trusted certificate profiles, repoint every Simple Certificate Enrollment Protocol profile, update relying party trust stores, and retire the old authority inside the three certification authority tenant limit.</span>",
+  "DefaultValue": "Extended key usages are chosen explicitly when the certification authority is created; the Microsoft Intune admin center does not offer Any Purpose (2.5.29.37.0)",
+  "ExpectedValue": "Every Microsoft Cloud PKI certification authority carries an explicit extended key usage list limited to the purposes the organization requires, and none carries Any Purpose (2.5.29.37.0)",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/cloudCertificationAuthority?$select=id,displayName,cloudCertificationAuthorityType,extendedKeyUsages'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Cloud PKI",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Certification Authority",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (Any Purpose 2.5.29.37.0 is not for use; properties cannot be edited after creation)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-for-identity/security-assessment-edit-overly-permissive-template",
+      "Text": "Microsoft Defender for Identity: edit overly permissive certificate templates with privileged EKU"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-cloudpkigraphservice-cloudcertificationauthority?view=graph-rest-beta",
+      "Text": "cloudCertificationAuthority resource type, Microsoft Graph beta (extendedKeyUsages property)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-configuration/certificates/scep-profiles",
+      "Text": "Use SCEP certificate profiles with Microsoft Intune (extended key usage selection)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

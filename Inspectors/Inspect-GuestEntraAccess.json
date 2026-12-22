@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00260",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.08.10",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Excessive Guest Access Permissions",
+  "Description": "By default, Azure tenants allow all users to access the Microsoft Entra blade and to read all other users' accounts. These default settings extend to guest accounts as well, allowing guests to perform these same actions.\n\nGuest access to the Microsoft Entra directory is not adequately restricted; the specific gaps detected (for example a missing Conditional Access policy, a policy that does not target all guest types, or a policy in a disabled or report-only state) are listed in this finding.",
+  "Remediation": "<p>As the ability to read all users is critical to the operation of Microsoft services, the best viable mitigation is restricting a user's ability to access the Microsoft Entra blade. This access can be restricted by creating a Conditional Access Policy preventing non-administrator access to the Microsoft Admin Portals cloud application. This may be supplemented by navigating to the Microsoft Entra blade &gt; User Settings and toggling the 'Restrict access to Microsoft Entra administration portal' to Yes.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Guest users lose the ability to browse the Microsoft Entra directory and enumerate other users; their access to the specific resources they were invited to (sites, files, teams) is unchanged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators restrict guest directory access (via a Conditional Access policy blocking non-admin portal access and tightened guest permissions); validate that guest collaboration on intended resources still works after restricting directory enumeration.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -BodyParameter @{ displayName = 'Block guest access to admin portals'; state = 'enabled'; conditions = @{ users = @{ includeUsers = @('GuestsOrExternalUsers') }; applications = @{ includeApplications = @('MicrosoftAdminPortals') } }; grantControls = @{ operator = 'OR'; builtInControls = @('block') } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/users-restrict-guest-permissions",
+      "Text": "Restrict guest access permissions in Azure Active Directory"
+    },
+    {
+      "Url": "https://www.pentestpartners.com/security-blog/azure-ad-attack-of-the-default-config/",
+      "Text": "Azure AD - Attack of the Default Config"
+    },
+    {
+      "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
+      "Text": "Azure AD Default Configuration Blunders"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/users-default-permissions#restrict-member-users-default-permissions",
+      "Text": "Restrict member users' default permissions"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "5.1.2.4",
+          "ControlName": "(L1) Ensure access to the Entra admin center is restricted",
+          "ControlDescription": "This setting restricts non-administrators from loading a set of frequently visited pages in the Microsoft Entra admin center and Azure portal, including home, tenant overview, and the users list. What does it not do? It does not block programmatic access to Microsoft Entra data via PowerShell, Microsoft Graph API, or other tools like Visual Studio. It does not apply to users with an administrative role, including custom roles. It does not prevent all access to the admin center. Many areas are still reachable through alternate paths."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

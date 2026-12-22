@@ -1,21 +1,68 @@
 {
-    "FindingName": "Microsoft Teams Consumer Communication Policies",
-    "Description": "Microsoft Teams External Access Policies allow communication with Teams users not managed by an organization.",
-    "Remediation": "Review Microsoft Teams External Access Policies and validate that all results are expected and no conflicting rules are in place.",
-    "DefaultValue": "No restrictions are in place for communication with public Skype or Teams users",
-    "ExpectedValue": "Not applicable",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Teams",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00104",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Consumer Communication Policies",
+  "Description": "Microsoft Teams External Access Policies allow communication with Teams users not managed by an organization.\n\nUsers are allowed to initiate communication with public Teams users.",
+  "Remediation": "<p>Review Microsoft Teams External Access Policies and validate that all results are expected, and no conflicting rules are in place.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users may no longer be able to chat with personal (consumer) Microsoft Teams accounts or unmanaged external users, so existing such conversations stop; communication within the organization and with trusted domains is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators disable or restrict external access for unmanaged and consumer accounts and limit to trusted domains; communicate the change, as it ends a channel some users may use to reach personal Teams contacts.</span>",
+  "DefaultValue": "No restrictions are in place for communication with public Skype or Teams users",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTenantFederationConfiguration -AllowTeamsConsumer $false",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-access",
+      "Text": "Manage external access (federation) - Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/communicate-with-users-from-other-organizations",
+      "Text": "Use guest and external access to collaborate with people outside your organization"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoftteams/manage-external-access",
-            "Text": "Manage external access (federation) - Microsoft Teams"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "8.2.2",
+          "ControlName": "(L1) Ensure communication with unmanaged Teams users is disabled",
+          "ControlDescription": "This policy setting controls chats and meetings initiated through the external access channel with unmanaged Teams users (those not managed by an organization, such as Microsoft Teams (free)). This does not govern anonymous meeting join via shared link, which is controlled separately. The recommended state is: People in my org can chat and have meetings with external users who have unmanaged Microsoft accounts set to Off."
         },
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoftteams/communicate-with-users-from-other-organizations",
-            "Text": "Use guest and external access to collaborate with people outside your organization"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "8.2.3",
+          "ControlName": "(L1) Ensure external Teams users cannot initiate conversations",
+          "ControlDescription": "This setting prevents external users who are not managed by an organization from initiating contact with users in the protected organization. The recommended state is to uncheck People in my org can chat and have meetings with external users who have unmanaged Microsoft accounts. Note: Disabling this setting is used as an additional stop gap for the parent setting which disables communication with unmanaged Teams users entirely."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
 }

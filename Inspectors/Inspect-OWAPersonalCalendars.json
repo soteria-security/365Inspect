@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00198",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Personal Calendars Enabled in OWA",
+  "Description": "The PersonalAccountCalendarsEnabled parameter specifies whether to allow users to connect to their personal Outlook.com or Google Calendar in Outlook on the web. When this setting is enabled, organizations may become vulnerable to abuse and exploitation through malicious calendar invites. Attackers have long abused calendar invites to deliver malicious payloads, with the most recent examples of such vulnerabilities include the now patched CVE-2023-23397.\n\nOne or more Outlook on the web mailbox policies allow users to connect personal Outlook.com or Google Calendar accounts. The affected policies have been exported for review.",
+  "Remediation": "<p>It is recommended to configure Outlook to disallow personal calendar synchronization. While convenient, this configuration expands the potential attack surface of the organization.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users can no longer connect personal Outlook.com or Google Calendar accounts in Outlook on the web, so personal calendars no longer appear alongside their work calendar.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators disable personal calendar connections (Set-OwaMailboxPolicy); communicate the change to users who linked personal calendars, since it removes that integration to reduce attack surface and data mixing.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OwaMailboxPolicy -Identity OwaMailboxPolicy-Default -PersonalAccountCalendarsEnabled $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://www.bleepingcomputer.com/news/security/critical-microsoft-outlook-bug-poc-shows-how-easy-it-is-to-exploit/",
+      "Text": "Critical Microsoft Outlook bug PoC shows how easy it is to exploit"
+    },
+    {
+      "Url": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-23397",
+      "Text": "Microsoft Outlook Elevation of Privilege Vulnerability"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-owamailboxpolicy?view=exchange-ps",
+      "Text": "Set-OwaMailboxPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Roles",
+          "Control": "6.3.2",
+          "ControlName": "(L1) Ensure the ability to add personal email accounts and calendars is disabled",
+          "ControlDescription": "Outlook on the web (OWA) mailbox policies include two settings that control personal account integration in Outlook. PersonalAccountsEnabled controls whether users can add personal email accounts (e.g., Outlook.com, Gmail, Yahoo) in the new Outlook for Windows. PersonalAccountCalendarsEnabled controls whether users can connect personal Outlook.com or Google calendars in Outlook on the web. Neither setting applies to classic Outlook for Windows, Outlook for Mac, or Outlook mobile apps."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

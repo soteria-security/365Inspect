@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00136",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Retention Policies",
+  "Description": "Retention Policies are intended to help organizations retain data required by regulatory compliance applicable to the organization.\n\nThe retention policies configured in the tenant have been exported for review.",
+  "Remediation": "<p>Validate that the current state of the policies returned are expected and meet organizational and regulatory requirements.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the review; users are affected only if a retention policy that governs their content is changed, altering how long items are kept or when they are deleted.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators validate retention policies meet organizational and regulatory requirements; any change to scope or duration affects content retention and deletion, so review against compliance obligations before modifying.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/create-retention-policies?view=o365-worldwide",
+      "Text": "Create and configure retention policies"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/get-retentioncompliancepolicy?view=exchange-ps",
+      "Text": "Get-RetentionCompliancePolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

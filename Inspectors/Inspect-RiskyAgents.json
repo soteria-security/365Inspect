@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00302",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Entra Identity Protection: Risky Agents Detected",
+  "Description": "Microsoft Entra Identity Protection extended its risk-detection model in April 2026 to include autonomous agents (riskyAgents and agentRiskDetection). Risk detections fire when an agent identity exhibits behavior consistent with compromise or anomalous use — for example, atypical sign-in patterns, anomalous token use, or inheriting risk from a compromised manager application. Agents flagged at Medium or High risk should be triaged immediately as you would a compromised user identity, since they typically hold service-level permissions and operate non-interactively.\n\nOne or more agent identities were detected at High risk and remain unresolved.",
+  "Remediation": "<p>For each risky agent reported, triage in the Microsoft Entra admin center under Identity Protection &gt; Risky Agents. Confirm whether the agent's behavior is expected; if not, dismiss the agent's session, rotate any associated credentials, and investigate the manager application. Consider tightening the agent's Conditional Access scope and lowering its privilege footprint if not already minimal. Configure automated remediation by setting an Identity Protection policy that blocks or requires re-authentication for agents at the appropriate risk level.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct impact for people; agent risk detections could not be read, so a risky agent identity may be operating without review.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators cannot triage agent risk from this assessment. Confirm whether the capability is available to this tenant in the Microsoft Entra admin center, and treat the gap as an evaluation gap rather than a licensing gap when scoping remediation.</span>",
+  "DefaultValue": "No risky agents detected",
+  "ExpectedValue": "Zero unresolved riskyAgents at Medium or High risk; all detections triaged and remediated",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra > Protection > Identity Protection > Risky Agents",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Agent",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/riskyagent",
+      "Text": "riskyAgent resource (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/agentriskdetection",
+      "Text": "agentRiskDetection resource"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/id-protection/overview-identity-protection",
+      "Text": "Microsoft Entra Identity Protection"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

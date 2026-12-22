@@ -1,17 +1,54 @@
 {
-    "FindingName": "Tenant Transport Rules",
-    "Description": "Tenant Exchange Transport Rules",
-    "Remediation": "Review Mail Flow rules and validate that all results are expected and no conflicting rules are in place.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Not applicable",
-    "Impact": "Informational",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00092",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Tenant Transport Rules",
+  "Description": "Tenant Exchange Transport Rules\n\nTenant Exchange transport rules were found and have been exported for review.",
+  "Remediation": "<p>Review Mail Flow rules and validate that all results are expected and no conflicting rules are in place.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the review; users are affected only if a mail flow rule that handles their messages is changed or removed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review transport rules to confirm all are expected and non-conflicting; because rules can block, redirect, or modify mail, validate any change, as conflicts or removals can disrupt mail flow.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
+    "Text": "Manage Mail Flow Rules in Exchange Online"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
-            "Text": "Manage Mail Flow Rules in Exchange Online"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.2",
+          "ControlName": "(L1) Ensure mail transport rules do not whitelist specific domains",
+          "ControlDescription": "Mail flow rules (transport rules) in Exchange Online can be configured to set the spam confidence level (SCL) of a message to -1, which bypasses spam and phishing filtering. When a rule applies this action to messages based on the sender's domain, all mail from that domain is treated as trusted and skips anti-malware and anti-phishing evaluation regardless of message content."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

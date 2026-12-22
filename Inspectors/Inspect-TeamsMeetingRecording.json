@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00374",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.13",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Cloud Meeting Recording Enabled in Global Policy",
+  "Description": "The organization-wide (Global) Microsoft Teams meeting policy permits cloud recording of meetings. Meeting recordings can capture sensitive discussions, shared content, and personally identifiable information, and once stored they expand the set of locations where that data must be governed and protected. Where recording is not required for a documented business or compliance purpose, disabling cloud recording in the default policy reduces inadvertent data retention and the associated exposure. Organizations that require recording for specific groups can grant it through a scoped custom policy rather than enabling it for everyone.\n\nThe organization-wide (Global) meeting policy permits cloud recording of meetings.",
+  "Remediation": "<p>In the Microsoft Teams admin center, edit the Global (Org-wide default) meeting policy under Meetings &gt; Meeting policies &gt; Recording &amp; transcription and set 'Cloud recording' to Off, or grant recording only through a scoped custom policy. This can also be set with PowerShell.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users covered by the default policy can no longer record meetings to the cloud; users who need recording must be assigned a custom policy that allows it.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable cloud recording in the Global policy; identify groups with a legitimate recording need and grant them a scoped custom policy, and communicate the change before enforcing.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity Global -AllowCloudRecording $false",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/meeting-policies-overview",
+      "Text": "Teams meeting policy settings for recording and transcription"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy",
+      "Text": "Set-CsTeamsMeetingPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Meetings",
+          "Control": "8.5.9",
+          "ControlName": "(L2) Ensure meeting recording is off by default",
+          "ControlDescription": "This setting controls the ability for a user to initiate a recording of a meeting in progress. The recommended state is Off for the Global (Org-wide default) meeting policy."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

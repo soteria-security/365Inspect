@@ -1,18 +1,39 @@
 {
-    "FindingName": "Federation Trusts in Tenant",
-    "Description": "Federation Trusts are configured to allow businesses to collaborate or to operate in a hybrid configuration. These same features meant to empower an organization can be abused by attackers to execute malicious actions and maintain access to the Tenant. Accounts used in this manner are not created in the Tenant's directory and as such, will not be visible when auditing accounts.",
-    "Remediation": "Examine any Federation Trusts returned in this finding and remove unknown, unwanted, or unused Trusts to mitigate risk of abuse.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Not applicable",
-    "Impact": "Informational",
-    "RiskRating": "Informational",
-    "AffectedObjects": "",
-    "Service": "Tenant,AzureAD",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/exchange/sharing/organization-relationships/organization-relationships",
-            "Text": "Organization relationships in Exchange Online"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00070",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Federation Trusts in Tenant",
+  "Description": "Federation Trusts are configured to allow businesses to collaborate or to operate in a hybrid configuration. These same features meant to empower an organization can be abused by attackers to execute malicious actions and maintain access to the Tenant. Accounts used in this manner are not created in the Tenant's directory and as such, will not be visible when auditing accounts.\n\nOne or more federation trusts were found in the tenant and have been exported for review.",
+  "Remediation": "<p>Examine any Federation Trusts returned in this finding and remove unknown, unwanted, or unused Trusts to mitigate risk of abuse.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact unless a trust that supported legitimate cross-organization collaboration is removed, which would end that collaboration path.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review federation trusts and remove unknown, unwanted, or unused ones; validate each trust against known partner relationships before removal to avoid breaking legitimate hybrid or partner scenarios.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-FederationTrust -Identity '<FederationTrustName>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/exchange/sharing/organization-relationships/organization-relationships",
+    "Text": "Organization relationships in Exchange Online"
+  },
+  "Frameworks": [],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

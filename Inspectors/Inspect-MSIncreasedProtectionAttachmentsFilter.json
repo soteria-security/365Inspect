@@ -1,0 +1,73 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.2",
+    "InspectorID": "00097",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.24.11"
+  },
+  "FindingName": "Microsoft Recommended Additional Attachment Types are Not Blocked",
+  "Description": "For increased protection, Microsoft's anti-malware FAQ recommends blocking an additional list of file extensions with the \"Any attachment file extension includes these words\" condition in mail flow rules. This check accepts either control: a type counts as blocked for a policy when the policy's common attachments filter is on and lists it, or when an enabled mail flow rule in Enforce mode with a delete, quarantine, or reject action matches it by extension. The common attachments filter is the stronger of the two, because it uses best-effort true-type detection, while mail flow rule extension matching does not inspect file properties and misses a renamed file.\n\nThe list evaluated is ade, adp, ani, bas, bat, chm, cmd, com, cpl, exe, hlp, ht, hta, inf, ins, isp, job, js, jse, lnk, mda, mdb, mde, mdz, msc, msi, msp, mst, pcd, pif, reg, scr, sct, shs, url, vb, vbe, vbs, wsc, wsf, and wsh. It is Microsoft's FAQ list plus exe and pif, without crt, which Soteria does not recommend blocking because certificate files are exchanged routinely in PKI work. The Default policy and every custom policy whose rule is enabled are evaluated. Recipients included in a Standard or Strict preset security policy are governed by the preset rather than by these policies.\n\nThe anti-malware policies listed in the affected objects do not block every additional file type Microsoft recommends, either through the common attachments filter or through an enforcing mail flow rule.",
+  "Remediation": "<p>In the Microsoft Defender portal, go to Email &amp; collaboration &gt; Policies &amp; rules &gt; Threat policies &gt; Anti-malware. For each listed policy, turn on the common attachments filter and add the types listed under UnfilteredFileType. Prefer the common attachments filter to a mail flow rule, because its true-type detection identifies a renamed file. Before taking action, confirm with key stakeholders whether any of these types is exchanged by email for a business reason.</p>\n<p>The PowerShell below adds the types while keeping the types the policy already blocks, following the method Microsoft documents for Set-MalwareFilterPolicy.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users no longer receive email carrying the listed script, installer, shortcut, help, and legacy database types; a legitimate sender of such a file must use an approved alternative such as a OneDrive or SharePoint link.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators add the missing types to the common attachments filter; expect occasional requests to release a quarantined message or to explain a rejected one.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": [
+    "$policy = '<PolicyName>'",
+    "$add = @('<type1>', '<type2>')",
+    "$current = @(Get-MalwareFilterPolicy -Identity $policy | Select-Object -ExpandProperty FileTypes)",
+    "Set-MalwareFilterPolicy -Identity $policy -EnableFileFilter $true -FileTypes @(@($current) + $add | Sort-Object -Unique)"
+  ],
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Defender portal",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com/antimalwarev2"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/anti-malware-protection-faq",
+      "Text": "Anti-malware protection FAQ"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/inspect-message-attachments",
+      "Text": "Use mail flow rules to inspect message attachments in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/anti-malware-policies-configure",
+      "Text": "Configure anti-malware policies in EOP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-malwarefilterpolicy",
+      "Text": "Set-MalwareFilterPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.11",
+          "ControlName": "(L2) Ensure comprehensive attachment filtering is applied",
+          "ControlDescription": "The Common Attachment Types Filter lets a user block known and custom malicious file types from being attached to emails. The policy provided by Microsoft covers 53 extensions, and an additional custom list of extensions can be defined. The list of 186 extensions provided in this recommendation is comprehensive but not exhaustive."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

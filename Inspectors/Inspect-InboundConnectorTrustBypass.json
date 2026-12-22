@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00443",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.29",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Inbound Connector Trust Configuration",
+  "Description": "Inbound connectors tell Exchange Online how to accept mail from a named external source and what trust to extend to it. A Partner connector can require TLS, restrict the accepted source IP addresses, and pin the subject of the sending server's TLS certificate. When none of those restrictions are set, the connector extends its trust on the basis of a claimed sender domain alone, which nothing authenticates. An OnPremises connector goes further: Microsoft documents that this type grants special rights to matching mail, including relay through the tenant to internet destinations and promotion of mail from other environments as internal. Because a connector decides whether a message is filtered as external mail or accepted as organizational mail, an over-trusting inbound connector is a direct path to inbound spoofing and filter bypass. It is also the object class Microsoft's connector-compromise playbook centers on: an inbound connector with the type value OnPremises is considered compromised when an attacker creates a new connector, or modifies an existing one, to send spam or phishing email.",
+  "Remediation": "<p>Set TreatMessagesAsInternal to $false on the connectors listed below unless an on-premises organization that does not run Exchange genuinely depends on it. Where hybrid mail flow is the requirement, use the Hybrid Configuration wizard instead, which configures the supported cross-premises settings without granting blanket internal trust. If the setting must remain, pair it with RestrictDomainsToIPAddresses so that only the known on-premises egress addresses can reach the connector.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change from tightening a connector, provided the restriction matches the sending infrastructure the partner actually uses. A restriction that does not match causes mail from that partner to be rejected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Medium</span> Administrators must confirm the partner's real source IP ranges or certificate subject before applying a restriction, and coordinate the change with the partner. Connector changes take effect on the next message, so an incorrect value interrupts partner mail immediately.</span>",
+  "DefaultValue": "RequireTls is $true. RestrictDomainsToIPAddresses is $false. RestrictDomainsToCertificate is $false. TreatMessagesAsInternal is $false. TrustedOrganizations and AssociatedAcceptedDomains are empty.",
+  "ExpectedValue": "TreatMessagesAsInternal is $false on every connector. Each Partner connector is bound by either RestrictDomainsToIPAddresses or RestrictDomainsToCertificate. TrustedOrganizations and AssociatedAcceptedDomains are empty unless a documented business requirement exists.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-InboundConnector -Identity \"<ConnectorName>\" -TreatMessagesAsInternal $false; Set-InboundConnector -Identity \"<ConnectorName>\" -RestrictDomainsToIPAddresses $true -SenderIPAddresses <PartnerSourceRanges>",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange Online Admin Center",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center - Connectors",
+      "url": "https://admin.exchange.microsoft.com/#/connectors"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Connector",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/new-inboundconnector",
+      "Text": "New-InboundConnector: TreatMessagesAsInternal, RequireTls, RestrictDomainsToIPAddresses, and RestrictDomainsToCertificate semantics and defaults"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/connectors-detect-respond-to-compromise",
+      "Text": "Respond to a compromised connector in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-xdr/alert-classification-malicious-exchange-connectors",
+      "Text": "Investigate and classify alerts for malicious Exchange connectors"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/use-connectors-to-configure-mail-flow",
+      "Text": "Configure mail flow using connectors in Exchange Online"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

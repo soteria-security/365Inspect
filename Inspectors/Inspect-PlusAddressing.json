@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00131",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Plus Addressing",
+  "Description": "Plus Addressing, also known as subaddressing, is available in Exchange Online. Plus Addressing is a defined way to support dynamic, disposable recipient (not sender) email addresses for mailboxes. Plus Addressing allows users additional methods of dynamically managing, filtering, and organizing incoming emails from subscribed services and mailing lists without the use of an email alias address. Plus Addressing may cause service disruptions if existing mail addresses contain the plus (+) symbol, as a result some organizations may need to retire those existing mailboxes or choose not to enable Plus Addressing for their users.\n\nPlus Addressing is enabled on the tenant.",
+  "Remediation": "<p>Plus Addressing may be disabled at the Tenant level using the following PowerShell command: Set-OrganizationConfig -DisablePlusAddressInRecipients $true</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If plus addressing is disabled, mail sent to dynamic plus-style addresses (for example name+tag at the domain) is no longer accepted for that recipient, so anyone relying on plus tags for filtering or signups loses them.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators decide whether to disable plus addressing (Set-OrganizationConfig -DisablePlusAddressInRecipients $true); confirm no user or workflow depends on plus tags before disabling, as it changes recipient address handling.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -DisablePlusAddressInRecipients $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://techcommunity.microsoft.com/blog/exchange/plus-addressing-now-available-in-exchange-online/1824651",
+      "Text": "Plus Addressing Now Available in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/recipients-in-exchange-online/plus-addressing-in-exchange-online",
+      "Text": "Plus Addressing in Exchange Online"
+    },
+    {
+      "Url": "https://webber.zone/2021/03/10/enable-plus-addressing-in-exchange-online-to-manage-your-inbox/",
+      "Text": "Enable 'Plus Addressing' in Exchange Online to manage your Inbox"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

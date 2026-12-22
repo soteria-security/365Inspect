@@ -1,55 +1,65 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-ServicePrincipalPasswordCredentials {
     Try {
-        $results = @()
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-        $servicePrincipals = @()
+        $servicePrincipals = [System.Collections.Generic.List[Object]]::new()
 
-        $query = (Invoke-GraphRequest -Method Get -Uri "https://$(@($global:graphURI))/beta/servicePrincipals")
+        $query = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/servicePrincipals")
 
-        $servicePrincipals += ($query).Value
+        if ($null -ne $query.Value) { $servicePrincipals.AddRange($query.Value) }
 
-        if ($query.'@odata.nextlink') {
-            $request = (Invoke-GraphRequest -Method Get -Uri "$($query.'@odata.nextlink')")
-            $servicePrincipals += $request.Value
-            while ($null -ne $request.'@odata.nextlink') {
-                $request = (Invoke-GraphRequest -Method Get -Uri "$($request.'@odata.nextlink')")
-                $servicePrincipals += $request.Value
-            }
+        while ($null -ne $query.'@odata.nextlink') {
+            $query = (Invoke-GraphRequest -Method GET -Uri "$($query.'@odata.nextlink')")
+            if ($null -ne $query.Value) { $servicePrincipals.AddRange($query.Value) }
         }
 
         $servicePrincipals = $servicePrincipals | Where-Object { $_.passwordCredentials.KeyId }
 
         ForEach ($sp in $servicePrincipals) {
             $result = [PSCustomObject]@{
-                Name                  = $sp.displayName
-                ServicePrincipalType  = $sp.servicePrincipalType
-                AssociatedApplication = $sp.appDisplayName
-                AppId                 = $sp.appId
-                Credential            = @()
+                Name  = $sp.displayName
+                Prop  = [PSCustomObject]@{
+                    ServicePrincipalType  = $sp.servicePrincipalType
+                    AssociatedApplication = $sp.appDisplayName
+                    AppId                 = $sp.appId
+                    Credential            = [PSCustomObject]@{
+                    }
+                }
+                State = ''
             }
 
             $credentials = $sp.passwordCredentials
 
+            $count = 0
+
             Foreach ($credential in $credentials) {
-                $result.Credential += "CredentialName: $($credential.displayName), ValidFrom: $($credential.startDateTime), ValidTo: $($credential.endDateTime)"
+                $count++
+
+                $result.Prop.Credential | Add-Member -MemberType NoteProperty -Name "CredentialName$count" -Value $($credential.displayName)
+                $result.Prop.Credential | Add-Member -MemberType NoteProperty -Name "ValidFrom$count" -Value $($credential.startDateTime)
+                $result.Prop.Credential | Add-Member -MemberType NoteProperty -Name "ValidTo$count" -Value $($credential.endDateTime)
             }
 
-            $result.Credential = $result.Credential -join '; '
-            $results += "ServicePrincipal: $($result.Name), Type: $($result.ServicePrincipalType), AssociatedApplication: $($result.AssociatedApplication), AppId: $($result.AppId) - $($result.Credential)"
+            $results.Add($result)
         }
 
-        Return $results
+        $finding.AffectedObjects = $results
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -59,8 +69,9 @@ Function Inspect-ServicePrincipalPasswordCredentials {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

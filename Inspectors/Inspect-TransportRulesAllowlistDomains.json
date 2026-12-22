@@ -1,21 +1,60 @@
 {
-    "FindingName": "Email Security Checks are Bypassed Based on Sender Domain",
-    "Description": "In the Exchange transport rules settings, it is possible to implement transport rules that bypass spam filtering and other email security capabilities (Exchange Online Protection) based on an IP address or domain (allowlisting). This makes a significant assumption of trust that should be reviewed and reconsidered. The transport rules listed herein bypass email security based on a domain allowlist.",
-    "Remediation": "Locate the rules 365Inspect has identified (they are listed in this report) and determine who created the rules. Pursue a dialogue or analysis of whether the Exchange Online Protection is necessary for continued operations and whether another solution is possible. If the rules are not necessary, remove the rules.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00167",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Email Security Checks are Bypassed Based on Sender Domain",
+  "Description": "In the Exchange transport rules settings, it is possible to implement transport rules that bypass spam filtering and other email security capabilities (Exchange Online Protection) based on an IP address or domain (allowlisting). This makes a significant assumption of trust that should be reviewed and reconsidered.\n\nThe transport rules listed herein bypass email security based on a domain allowlist.",
+  "Remediation": "<p>Locate the rules 365<em>Inspect</em> has identified (they are listed in this report) and determine who created the rules. Pursue a dialogue or analysis of whether the Exchange Online Protection is necessary for continued operations and whether another solution is possible. If the rules are not necessary, remove the rules.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users may receive fewer spoofed or malicious messages once over-broad allow-list bypass rules are removed, because mail from those domains is again filtered; legitimate senders may need a narrower, safer exception.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review transport rules that bypass spam, Safe Links, and Safe Attachments for whole domains, identify who created them, and remove or narrow them; broad domain allow-lists let attackers spoof those domains past filtering, so replace them with precise exceptions.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-TransportRule -Identity '<RuleName>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
+      "Text": "Manage Mail Flow Rules in Exchange Online"
+    },
+    {
+      "Url": "https://docs.sophos.com/central/Customer/help/en-us/central/Customer/tasks/bypassingexchange.html",
+      "Text": "Bypassing Exchange Online Protection in Office 365"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/exchange/security-and-compliance/mail-flow-rules/manage-mail-flow-rules",
-            "Text": "Manage Mail Flow Rules in Exchange Online"
-        },
-        {
-            "Url": "https://docs.sophos.com/central/Customer/help/en-us/central/Customer/tasks/bypassingexchange.html",
-            "Text": "Bypassing Exchange Online Protection in Office 365"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.2",
+          "ControlName": "(L1) Ensure mail transport rules do not whitelist specific domains",
+          "ControlDescription": "Mail flow rules (transport rules) in Exchange Online can be configured to set the spam confidence level (SCL) of a message to -1, which bypasses spam and phishing filtering. When a rule applies this action to messages based on the sender's domain, all mail from that domain is treated as trusted and skips anti-malware and anti-phishing evaluation regardless of message content."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

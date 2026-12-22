@@ -1,30 +1,53 @@
 {
-    "FindingName": "Exchange Mobile Device Mailbox Security Policies",
-    "Description": "Enabling and enforcing Exchange Mobile Device Mailbox Policies allows the organization to enforce basic device security requirements when devices are not enrolled in a Mobile Device Management platform, or the tenant is not licensed for Microsoft Endpoint Manager (formerly Intune).",
-    "Remediation": "Review any existing policies returned in this finding and ensure they meet organizational requirements. Create or modify policies as required to enforce the organization's desired mobile device security state. If the tenant is licensed for Microsoft Endpoint Management (Intune), Soteria strongly recommends configuring MDM or MAM policies instead as these solutions allow for greater controls over device security and may be used in conjunction with Conditional Access Policies.",
-    "DefaultValue": "Not Applicable",
-    "ExpectedValue": "None",
-    "Impact": "Review Required",
-    "RiskRating": "Review Required",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://www.sikich.com/insight/mobile-device-mailbox-policies-in-exchange-online/",
-            "Text": "MOBILE DEVICE MAILBOX POLICIES IN EXCHANGE ONLINE"
-        },
-        {
-            "Url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/exchange-activesync/mobile-device-mailbox-policies",
-            "Text": "Mobile device mailbox policies in Exchange Online"
-        },
-        {
-            "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/new-mobiledevicemailboxpolicy?view=exchange-ps",
-            "Text": "New-MobileDeviceMailboxPolicy"
-        },
-        {
-            "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-mobiledevicemailboxpolicy?view=exchange-ps",
-            "Text": "Set-MobileDeviceMailboxPolicy"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00211",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Mobile Device Mailbox Security Policies",
+  "Description": "Enabling and enforcing Exchange Mobile Device Mailbox Policies allows the organization to enforce basic device security requirements when devices are not enrolled in a Mobile Device Management platform, or the tenant is not licensed for Microsoft Endpoint Manager (formerly Intune).\n\nAn Exchange mobile device mailbox policy permits non-provisionable devices, so devices that cannot apply the policy are still allowed to synchronize. The configured policies have been exported for review.",
+  "Remediation": "<p>Review any existing policies returned in this finding and ensure they meet organizational requirements. Create or modify policies as required to enforce the organization's desired mobile device security state. If the tenant is licensed for Microsoft Endpoint Management (Intune), Soteria strongly recommends configuring MDM or MAM policies instead as these solutions allow for greater controls over device security and may be used in conjunction with Conditional Access Policies.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users syncing mail to mobile devices via Exchange ActiveSync may be required to meet basic security requirements such as a device PIN or encryption; a non-compliant device can be blocked from syncing until it conforms.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review and enforce Exchange mobile device mailbox policies (or move device management to Intune); communicate PIN and encryption requirements so users are not surprised when a device is quarantined or blocked from sync.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-MobileDeviceMailboxPolicy -Identity '<PolicyName>' -PasswordEnabled $true -AllowSimplePassword $false -MinPasswordLength 4",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Review Required",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://www.sikich.com/insight/mobile-device-mailbox-policies-in-exchange-online/",
+      "Text": "MOBILE DEVICE MAILBOX POLICIES IN EXCHANGE ONLINE"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/exchange-activesync/mobile-device-mailbox-policies",
+      "Text": "Mobile device mailbox policies in Exchange Online"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/new-mobiledevicemailboxpolicy?view=exchange-ps",
+      "Text": "New-MobileDeviceMailboxPolicy"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-mobiledevicemailboxpolicy?view=exchange-ps",
+      "Text": "Set-MobileDeviceMailboxPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

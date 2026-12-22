@@ -1,39 +1,35 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+Function Inspect-TransportRulesallowlistDomains {
+    Try {
+        $domain_allowlist_rules = (Get-TransportRule | Where-Object { ($_.State -eq "Enabled") -AND ($_.SetSCL -AND ($_.SetSCL -as [int] -LE 0) -AND $_.SenderDomainIs) }).Name
 
-function Inspect-TransportRulesallowlistDomains {
-Try {
+        $finding.AffectedObjects = $domain_allowlist_rules
 
-	$domain_allowlist_rules = (Get-TransportRule | Where-Object { $_.SetSCL -AND ($_.SetSCL -as [int] -LE 0) -AND $_.SenderDomainIs }).Name
-	
-	If ($domain_allowlist_rules.Count -eq 0) {
-		return $null
-	}
-	
-	return $domain_allowlist_rules
-
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
-
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 }
 
-return Inspect-TransportRulesallowlistDomains
-
-
+Return Inspect-TransportRulesallowlistDomains

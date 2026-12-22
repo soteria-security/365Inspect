@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00254",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Registered Applications Using Security Assertion Markup Language (SAML) Expiring in 30 Days or Less.",
+  "Description": "Security Assertion Markup Language (SAML) is an authentication standard used to exchange authentication data between Identity Providers and Service Providers for the purpose of access control evaluation. SAML is typically used for Single Sign-on (SSO).\n\nApplications using SAML, typically for Single Sign-on (SSO), with credentials expiring in 30 days or less were found within the tenant.",
+  "Remediation": "<p>Follow the tutorial instructions in the reference links below to create, upload, and manage certificates.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact when handled in advance; if a SAML signing certificate were allowed to expire, users would lose single sign-on to that application until it is renewed, so timely renewal prevents an outage.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators renew and manage SAML signing certificates before expiry; schedule rollover and coordinate with the application owner, because an expired certificate breaks SSO for all users of that app.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on",
+      "Text": "Tutorial: Manage certificates for federated single sign-on"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on#renew-a-certificate-that-is-set-to-expire-soon",
+      "Text": "Tutorial: Renew a certificate that is set to expire soon"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/tutorial-manage-certificates-for-federated-single-sign-on#create-a-new-certificate",
+      "Text": "Tutorial: Create a new certificate"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

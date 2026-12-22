@@ -1,30 +1,42 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-function Inspect-PasswordExpiry {
+Function Inspect-PasswordExpiry {
     Try {
-        $pass_expiry = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/v1.0/domains").Value
+        $pass_expiry = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/v1.0/domains").Value
 
-        $expPolicies = @()
-	
-        If (-NOT ($pass_expiry.PasswordValidityPeriodInDays -eq 2147483647)) {
-            Foreach ($x in $pass_expiry) {
+        $expPolicies = [System.Collections.Generic.List[Object]]::new()
+
+        Foreach ($x in $pass_expiry) {
+            If (-NOT ($x.PasswordValidityPeriodInDays -eq 2147483647)) {
                 If ($null -ne $x.PasswordValidityPeriodInDays) {
-                    $expPolicies += "$($x.Id) password expiration in days: $($x.PasswordValidityPeriodInDays)"
+                    $result = [PSCustomObject]@{
+                        Name  = $x.Id
+                        Prop  = [PSCustomObject]@{
+                            PasswordValidityPeriodInDays = $x.PasswordValidityPeriodInDays
+                        }
+                        State = ''
+                    }
+
+                    $expPolicies.Add($result)
                 }
             }
         }
 
         if ($null -ne $expPolicies) {
-            return $expPolicies
+            $finding.AffectedObjects = $expPolicies
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -34,9 +46,10 @@ function Inspect-PasswordExpiry {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 
-return Inspect-PasswordExpiry
+Return Inspect-PasswordExpiry

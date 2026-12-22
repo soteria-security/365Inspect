@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00216",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Authentication Methods Migration Not Complete",
+  "Description": "On September 30th, 2025, Microsoft is deprecating the legacy multifactor authentication and self-service password reset policies in favor of unified management of these features in Microsoft Entra's Authentication methods policies.",
+  "Remediation": "<p>Remediation of this finding can be completed following the processes outlined in the linked references. It is highly recommended to disable and test each method individually when performing migration steps.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No immediate change if migrated carefully; as legacy MFA and SSPR settings move to the unified Authentication Methods policy, users should keep the same available methods, though mis-migration could change which methods they can use.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators migrate legacy per-method MFA and SSPR settings into the unified Authentication Methods policy before the deprecation; test each method individually during migration, because errors can unexpectedly enable or disable methods for users.</span>",
+  "DefaultValue": "preMigration",
+  "ExpectedValue": "migrationComplete",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-authentication-methods-manage",
+    "Text": "How to migrate MFA and SSPR policy settings to the Authentication methods policy for Microsoft Entra ID"
+  },
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

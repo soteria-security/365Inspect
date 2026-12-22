@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00164",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Stale Guest Accounts Found",
+  "Description": "Guest users are often created in Microsoft Entra while sharing or collaborating on items with partners, clients, or customers. Tenants that use SharePoint and Teams extensively will often have a significant number of guest accounts in the tenant. It is a good idea to periodically review these accounts and ensure that they are still valid. Stale or inactive guest accounts present a risk to the organization as often times, there is no way for the organization to verify the account should still exist. Guest account holders may leave the organization they were with, transfer to another team or project, or the need to share or collaborate has ended. Accounts left enabled but unused can be abused by attackers to gain access to resources the guest account was granted access to, or potentially pivot to an internal account. Coupled with Microsoft's default user account permissions, guest accounts may also enumerate the organization's entire Microsoft Entra instance garnering potentially sensitive information that may be used to identify other attack paths.\n\nStale guest accounts were found in the tenant and represent a very large proportion of the total guest population.",
+  "Remediation": "<p>The returned list of accounts have shown no activity for the last 30 days or more. Organizational policies should determine the length of time to define when an account has become 'stale'. Review the list of returned accounts and determine if these accounts are still valid. Remove any accounts that are no longer needed. Alternatively, if the tenant is licensed for Microsoft Entra Premium 2 plan, Access Reviews may be configured to automate much of the process on a recurring basis.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Inactive guest users lose their access when their stale accounts are removed; active guests and internal users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review guests inactive for the organization defined period and remove or disable stale accounts; confirm the account is truly unused (and not seasonal) before removing, as it revokes the guest access to shared resources.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgUser -UserId <UserId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/clean-up-stale-guest-accounts",
+      "Text": "Clean up stale guest accounts using access reviews"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/governance/create-access-review",
+      "Text": "Create an access review of groups and applications in Azure AD"
+    },
+    {
+      "Url": "https://practical365.com/review-azure-ad-guest-accounts-annually/",
+      "Text": "Why It's a Good Idea to Review and Remove Inactive Azure AD Guest Accounts Annually"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

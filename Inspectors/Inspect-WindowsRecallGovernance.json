@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00459",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Windows Recall Policy Is Configured But Assigned To Nothing",
+  "Description": "Windows Recall periodically saves snapshots of the screen to the local device and analyses them so a user can search their own activity in natural language. Snapshots stay on the device, are encrypted, and are gated behind Windows Hello Enhanced Sign-in Security, but they are still a durable local record of everything displayed, including content the user was authorised to view once and content that no other control would have written to disk.\n\nRecall is governed through the WindowsAI Policy CSP. This inspector reads three nodes:\n\n| Node | Scope | Values | Editions | |---|---|---|---| | AllowRecallEnablement | Device | 0 Recall is not available, 1 Recall is available | Pro, Enterprise, Education, IoT Enterprise | | DisableAIDataAnalysis | Device and User | 0 users may choose to save snapshots, 1 snapshots are not saved and existing snapshots are deleted | Pro, Enterprise, Education, IoT Enterprise | | SetDataLossPreventionProvider | Device | String naming the provider registry location and binary | Enterprise and Education only |\n\nBoth configuration surfaces are read. Settings-catalog policies are read from configurationPolicies plus a per-policy /settings call, and custom profiles from deviceConfigurations filtered to windows10CustomConfiguration with a single-object GET per profile, because omaSettings are not returned on the collection read. An inspector reading only one surface silently passes every tenant that configured Recall through the other.\n\nThe observed value is reported, never the CSP default. Microsoft documents the default two ways on the same page. The AllowRecallEnablement parameter table gives a Default Value of 1 and describes value 1 as \"Recall is available\", while the prose immediately above it states \"By default, Recall is disabled for managed commercial devices. Recall isn't available on managed devices by default\" and \"If this policy isn't configured, end users will have the Recall component in a disabled state\". The management guide agrees with the prose: \"By default, Recall is disabled and removed on managed devices.\" DisableAIDataAnalysis carries the identical split, with a table reading \"0 (Default) | Enable Saving Snapshots for Recall\" against prose reading \"If the policy isn't configured, snapshots won't be saved for use with Recall\". Because the two readings disagree, an unconfigured node is reported as NotConfigured and is never resolved to an effective state. Soteria does not adopt either reading as fact, and neither should a remediation plan: configure the node explicitly and the ambiguity stops mattering.\n\nCopilot+ hardware applicability is unconfirmed, and this limit applies to every row. Recall requires a Copilot+ PC meeting the Secured-core standard, with a 40 TOPS NPU, 16 GB RAM, eight logical processors, and 256 GB of storage. Microsoft Graph publishes no field for any of that. The hardwareInformation complex type carries 40 properties and managedDevice carries 83, and a search of the entire Graph beta CSDL returns zero NPU, TOPS, or Copilot+ properties. This inspector therefore reports policy configuration, not device applicability. A tenant with no Copilot+ hardware today will still show an ungoverned policy surface, which is a forward-looking exposure rather than a live one, and a tenant that buys Copilot+ hardware tomorrow inherits whatever policy state it already had.\n\nIdentifier resolution. Settings-catalog nodes are matched at runtime by pattern on settingDefinitionId, accepting both the device_ and user_ prefixes, rather than against a fixed identifier table. The naming convention is evidenced by a live capture of user_vendor_msft_policy_config_windowsai_turnoffwindowscopilot. The three Recall identifiers themselves are derived from that convention and have not yet been observed in a live tenant, so a tenant that configures Recall and still reports NotConfigured is worth a manual check against the Intune portal before the result is trusted.\n\nAssignment is resolved explicitly. Neither collection response carries isAssigned, and treating a missing field as \"not assigned\" would mark every correctly assigned policy inert. Assignment is read per policy, and only for policies that already matched a Recall node. An exclusion-only assignment does not count as assigned, because it protects nothing.\n\nThis finding separates two states that look identical in a policy list. A Recall setting exists, it holds a defensible value, and it applies to nothing, because the policy carrying it has no include assignment.\n\nAssignment is resolved explicitly rather than inferred. Neither Intune collection response carries isAssigned, so a missing field is not treated as unassigned, which would invert the finding for every correctly assigned policy. An exclusion-only assignment is also not counted as assigned, because a policy that only excludes groups protects nothing.\n\nThe reason this rates alongside a missing control rather than below it is that it is more likely to be believed. An unconfigured tenant knows it has no Recall governance. A tenant in this state has a policy named for the control, holding the right value, that has never applied to a device.",
+  "Remediation": "<p>Assign each affected policy to the device or user population it was written for, in the Microsoft Intune admin center under <strong>Devices &gt; Configuration &gt; Policies</strong>, on the policy's <strong>Assignments</strong> tab.</p>\n<p>Pilot before broad assignment. The setting has never applied, so its first application is an untested change. A small device group confirms both that the value lands and that the device restart requirement, where Recall bits are being removed, is acceptable operationally.</p>\n<p>Check for exclusion-only assignments. A policy whose only assignment is an exclusion group is reported here as unassigned, because that is its practical effect. It needs an include target to do anything.</p>\n<p>Confirm the value is still the intended one before assigning it. A policy that has sat unassigned may predate the current position on Recall, and assigning a stale value is worse than assigning nothing.</p>\n<p>After assignment, confirm delivery on the per-policy device status view rather than on the policy definition, and re-run this assessment to confirm the node resolves to an assigned effective value.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Assigning the policy applies its settings for the first time. If the value disables Recall, users who had opted in lose the feature and their existing snapshots are deleted at the next restart. Treat the assignment as the change event and communicate it accordingly.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Adding an assignment is a small change with a real blast radius, because the setting has never taken effect before. Pilot to a small group first and confirm the setting applies as intended before broadening.</span>",
+  "DefaultValue": "Microsoft documents the AllowRecallEnablement default inconsistently: the parameter table gives 1 (Recall is available) while the prose states Recall is disabled and removed on managed devices",
+  "ExpectedValue": "AllowRecallEnablement is explicitly set to 0 and DisableAIDataAnalysis to 1, or, where Recall is a deliberate business decision, a Block-mode Purview Recall restriction is configured with SetDataLossPreventionProvider",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'DeviceManagementConfiguration.Read.All'\n\n$policies = (Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/configurationPolicies').value\n\nforeach ($p in $policies) {\n    $assignments = @((Invoke-MgGraphRequest -Method GET -Uri \"https://graph.microsoft.com/beta/deviceManagement/configurationPolicies/$($p.id)/assignments\").value)\n    $includes = @($assignments | Where-Object { \"$($_.target.'@odata.type')\" -notmatch 'exclusionGroupAssignmentTarget' })\n    if ($includes.Count -eq 0) {\n        [PSCustomObject]@{ Policy = $p.name; Id = $p.id; Assignments = $assignments.Count; Includes = 0 }\n    }\n}",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Devices > Configuration > Policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Intune Plan 1",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Device Configuration Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai",
+      "Text": "WindowsAI Policy CSP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/client-management/manage-recall",
+      "Text": "Manage Recall for Windows clients"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/dlp-recall-get-started",
+      "Text": "Get started with data loss prevention protections for Recall"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/endpoint-dlp-using",
+      "Text": "Endpoint DLP policy scenarios in Microsoft Purview"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

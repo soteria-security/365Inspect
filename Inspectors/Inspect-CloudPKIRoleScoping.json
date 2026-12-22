@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00441",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Administrative Delegation and Scope Tagging",
+  "Description": "Microsoft publishes three Microsoft Cloud PKI permissions that can be assigned to custom Microsoft Intune roles. Read CAs allows a user to read the properties of a certification authority. Create certificate authorities allows a user to create a root or issuing certification authority. Revoke issued leaf certificates allows a user to manually revoke a certificate issued by an issuing certification authority, and Microsoft notes that this permission also requires the read certification authority permission. Microsoft separately documents that the available permissions allow reading certification authorities, disabling and reenabling certification authorities, revoking issued leaf certificates, and creating certification authorities. Microsoft also states that the Microsoft Entra Intune Administrator role has the built-in permissions to create certification authorities, so that directory role is an implicit holder of the capability irrespective of Intune custom role design. The create permission is the most consequential of the three, because a new certification authority is a new trust anchor and a tenant is limited to three certification authorities in total counting root, issuing, and bring-your-own certification authority issuing, so a principal holding it can both establish new trust and exhaust the capacity needed to replace an existing hierarchy. The revoke permission is a denial-of-service capability, since revoking a leaf certificate removes access to whatever that certificate secures. Scope tags can be added to any certification authority created in the admin center and limit which administrators can see and act on the object.\n\nOne or more custom Microsoft Intune roles carry a Microsoft Cloud PKI permission that creates a trust anchor or destroys a credential, specifically the create certification authority permission or the revoke leaf certificate permission, and at least one assignment of those roles is not confined by a resource scope tag. Principals holding those assignments can act on every Cloud PKI object in the tenant. Because Microsoft limits a tenant to three certification authorities counting root, issuing, and bring-your-own certification authority issuing, a principal with the create permission can both introduce a new trust anchor and consume the capacity that would be needed to replace an existing hierarchy.",
+  "Remediation": "<p>Soteria recommends separating the create certificate authorities permission from the read and revoke permissions into distinct custom roles in the Microsoft Intune admin center under Tenant administration, Roles, and assigning the create role to a small named group of public key infrastructure owners, as a Microsoft Entra Privileged Identity Management eligible assignment where Microsoft Entra ID P2 licensing is held. Apply scope tags to every root and issuing certification authority under Tenant administration, Cloud PKI, and scope each Cloud PKI role assignment to the matching scope tag rather than to all devices. Review the membership of the Microsoft Entra Intune Administrator and Global Administrator roles at the same time, because Microsoft documents that the Intune Administrator role holds the built-in ability to create certification authorities regardless of Intune custom role design.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>None</span> Changing administrative delegation and scope tags has no effect on end users or on the certificates already issued to their devices.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators whose role assignment is narrowed by a scope tag lose visibility of certification authorities outside their scope, so the scope tag design has to be agreed before it is applied.</span>",
+  "DefaultValue": "Cloud PKI permissions are not present in any custom Intune role until an administrator adds them; the Microsoft Entra Intune Administrator role holds the built-in ability to create certification authorities; scope tags on a certification authority are optional",
+  "ExpectedValue": "Create certificate authorities held only by a named PKI owner group, separated from read and revoke, with every certification authority carrying a scope tag and every Cloud PKI role assignment scoped to it",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/roleDefinitions' | Select-Object -ExpandProperty value | Where-Object { ($_.rolePermissions.resourceActions.allowedResourceActions -join ' ') -match 'CloudPki|CloudCertification|CertificationAuthority' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Roles",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    },
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune (role requirements: Read CAs, Create certificate authorities, Revoke issued leaf certificates; scope tags)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (the Intune Administrator role has built-in permission to create CAs)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/fundamentals/role-based-access-control/scope-tags",
+      "Text": "Use role-based access control and scope tags for distributed IT in Microsoft Intune"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-rbac-roledefinition?view=graph-rest-beta",
+      "Text": "roleDefinition resource type, Microsoft Graph beta (rolePermissions and allowedResourceActions)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

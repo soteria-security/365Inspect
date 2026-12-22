@@ -1,21 +1,45 @@
 {
-    "FindingName": "eDiscovery Case Administrators",
-    "Description": "Microsoft Compliance Center eDiscovery provides a method for organizations to search and export content from Microsoft 365 and Office 365. eDiscovery searches are able to access all sources of information, including users' mailboxes to return the requested content. By default, no users are assigned the eDiscovery Administrator role and users may only access cases and searches that they have created.",
-    "Remediation": "Review the list of users who are assigned this role, determine if these assignments are appropriate for the Tenant and remove any users who should not hold this role.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Approved, designated users",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/get-started-core-ediscovery?view=o365-worldwide",
-            "Text": "Get started with Core eDiscovery in Microsoft 365"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/compliance/get-started-core-ediscovery?view=o365-worldwide#more-information-about-the-ediscovery-manager-role-group",
-            "Text": "More information about the eDiscovery Manager role group"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00050",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "eDiscovery Case Administrators",
+  "Description": "Microsoft Compliance Center eDiscovery provides a method for organizations to search and export content from Microsoft 365 and Office 365. eDiscovery searches are able to access all sources of information, including users' mailboxes to return the requested content. By default, no users are assigned the eDiscovery Administrator role and users may only access cases and searches that they have created.\n\nOne or more users are assigned the eDiscovery Administrator role in the tenant, and have been exported for review.",
+  "Remediation": "<p>Review the list of users who are assigned this role, determine if these assignments are appropriate for the Tenant and remove any users who should not hold this role.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this controls who can search and export organizational content, not regular user access.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review eDiscovery role membership and remove users who should not hold it; removed users lose the ability to run content searches and exports, so confirm legal and compliance staffing needs before removing.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Approved, designated users",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-eDiscoveryCaseAdmin -User '<UserId>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/get-started-core-ediscovery?view=o365-worldwide",
+      "Text": "Get started with Core eDiscovery in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/get-started-core-ediscovery?view=o365-worldwide#more-information-about-the-ediscovery-manager-role-group",
+      "Text": "More information about the eDiscovery Manager role group"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

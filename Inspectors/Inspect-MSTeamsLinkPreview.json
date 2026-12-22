@@ -1,21 +1,45 @@
 {
-    "FindingName": "Microsoft Teams Users Allowed to Preview Links in Messages",
-    "Description": "Microsoft Teams by default enables and allows users to preview links in messages. Some organizations may wish to disable this functionality. Changing these settings may have unintended consequences. Speak with stakeholders and understand what functionality may be affected before disabling this access.",
-    "Remediation": "This can be mitigated by navigating to the Teams admin center and turning off 'Allow URL Previews' under Messaging settings. This disables link previews globally. Alternatively, specific users and groups can be targeted by creating a new Messaging Policy and issuing the listed command in PowerShell.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Low",
-    "AffectedObjects": "",
-    "Service": "Teams",
-    "PowerShell": "<pre><code class=\"language-powershell\">Set-CsTeamsMessagingPolicy -Identity 'Policy Name' -AllowUrlPreviews $false</code></pre>",
-    "References": [
-        {
-            "Url": "https://document360.com/blog/how-to-turn-off-url-previews-in-microsoft-teams/",
-            "Text": "How to turn off URL previews in Microsoft Teams?"
-        },
-        {
-            "Url": "https://positive.security/blog/ms-teams-1-feature-4-vulns",
-            "Text": "MS Teams: 1 feature, 4 vulnerabilities"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00107",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Users Allowed to Preview Links in Messages",
+  "Description": "Microsoft Teams by default enables and allows users to preview links in messages. Some organizations may wish to disable this functionality. Changing these settings may have unintended consequences. Speak with stakeholders and understand what functionality may be affected before disabling this access.\n\nOne or more Teams messaging policies that allow URL previews were found, and the affected users have been collected for review.",
+  "Remediation": "<p>This can be mitigated by navigating to the Teams admin center and turning off 'Allow URL Previews' under Messaging settings. This disables link previews globally. Alternatively, specific users and groups can be targeted by creating a new Messaging Policy and issuing this command in PowerShell: Set-CsTeamsMessagingPolicy -Identity 'Policy Name' -AllowUrlPreviews $false</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If link previews are disabled, shared URLs in Teams messages appear as plain links without a preview card; functionality is otherwise unchanged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable URL previews (global or via messaging policy); this is a minor experience change that reduces automatic fetching of link content, with little user disruption.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMessagingPolicy -Identity 'Policy Name' -AllowUrlPreviews $false",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://document360.com/blog/how-to-turn-off-url-previews-in-microsoft-teams/",
+      "Text": "How to turn off URL previews in Microsoft Teams?"
+    },
+    {
+      "Url": "https://positive.security/blog/ms-teams-1-feature-4-vulns",
+      "Text": "MS Teams: 1 feature, 4 vulnerabilities"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
 }

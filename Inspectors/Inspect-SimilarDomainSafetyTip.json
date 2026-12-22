@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00151",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Similar Domain Safety Tips Disabled",
+  "Description": "Microsoft Defender for Office 365 Anti-Phishing policies allow organizations to enable safety tips that alert mail recipients to potential domain impersonation attempts. This option is only valid when Impersonation Protection is enabled in the policy.\n\nOne or more anti-phishing policies in the tenant have the similar-domain safety tip disabled while impersonation protection is enabled. The affected policies have been exported for review.",
+  "Remediation": "<p>Navigate to Security Center &gt; Email &amp; Collaboration &gt; Policies &amp; Rules &gt; Threat policies &gt; Anti-phishing and select the individual policies returned in this finding. Scroll down and select Edit actions, check the box next to Show domain impersonation safety tip, click Save. Repeat the process for all returned policies.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users see a safety tip on messages from look-alike domains that may be impersonating trusted senders, helping them spot phishing; the tip is informational and blocks nothing.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators enable the domain-impersonation safety tip in the anti-phishing policy; it is transparent to roll out and adds a non-blocking warning to suspected look-alike-domain mail.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-AntiPhishPolicy -Identity '<PolicyName>' -EnableSimilarDomainsSafetyTips $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-phishing-policies-mdo-configure?view=o365-worldwide",
+      "Text": "Configure anti-phishing policies in Microsoft Defender for Office 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/New-AntiPhishPolicy?view=exchange-ps",
+      "Text": "New-AntiPhishPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.7",
+          "ControlName": "(E5 L2) Ensure that an anti-phishing policy has been created",
+          "ControlDescription": "By default, Office 365 includes built-in features that help protect users from phishing attacks. Set up anti-phishing polices to increase this protection, for example by refining settings to better detect and prevent impersonation and spoofing attacks. The default policy applies to all users within the organization and is a single view to fine-tune anti- phishing protection. Custom policies can be created and configured for specific users, groups or domains within the organization and will take precedence over the default policy for the scoped users."
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

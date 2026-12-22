@@ -1,38 +1,42 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-DirSyncAdmins {
     Try {
-        $dirsyncAdmins = @()
+        $dirsyncAdmins = [System.Collections.Generic.List[Object]]::new()
 
-        $syncEnabled = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/organization").Value.onPremisesSyncEnabled
-        
+        $syncEnabled = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization").Value.onPremisesSyncEnabled
+
         If ($syncEnabled -eq $true) {
-            $adminRoles = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/directoryRoles").Value | Where-Object { $_.displayName -match "Administrator" }
+            $adminRoles = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryRoles").Value | Where-Object { $_.displayName -match "Administrator" }
 
             foreach ($role in $adminRoles) {
-                $members = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/directoryRoles/$($role.id)/members").Value
-                
+                $members = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/directoryRoles/$($role.id)/members").Value
+
                 foreach ($user in $members) {
                     If ($user.onPremisesSyncEnabled -eq $true) {
-                        $dirsyncAdmins += "$($user.displayName) - $($role.displayName)"
+                        $dirsyncAdmins.Add("$($user.displayName) - $($role.displayName)")
                     }
                 }
             }
         }
 
         If ($dirsyncAdmins) {
-            Return $dirsyncAdmins
+            $finding.AffectedObjects = $dirsyncAdmins
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -42,8 +46,9 @@ Function Inspect-DirSyncAdmins {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

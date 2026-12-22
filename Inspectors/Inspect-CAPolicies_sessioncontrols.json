@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00187",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Conditional Access Policies Found Defining Session Controls",
+  "Description": "This finding evaluates whether the tenant enforces session controls through Conditional Access policies.\n\nConditional Access Policies were found that enforce session controls, however they are in a disabled or report only state. Configuring session controls allow administrators to apply granular controls over authenticated user sessions, including settings to enforce maximum session lifetime, persistent browser sessions, and more.",
+  "Remediation": "<p>Create Conditional Access Policies that enforces session controls. Navigate to Microsoft Entra &gt; Navigate to Conditional Access (Security &gt; Conditional Access in Microsoft Entra/Protect &amp; Secure &gt; Conditional Access in Microsoft Entra) &gt; Select '+ New Policy' &gt; Select Users &gt; 'All Users' &gt; Select 'Cloud apps or actions' &gt; Select 'All cloud apps' &gt; Select desired conditions &gt; Select desired Grant controls &gt; Select 'Session' &gt; Configure desired session controls &gt; Change the 'Enable policy' value to 'On' &gt; Select 'Create'.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users may experience session limits such as more frequent sign-in prompts, restricted actions in unmanaged browsers, or limited downloads, depending on the controls configured; routine access from managed devices is typically smooth.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create Conditional Access policies with session controls (sign-in frequency, app-enforced restrictions, or Defender for Cloud Apps session control); pilot the controls, because aggressive limits increase re-authentication and can affect productivity if mis-tuned.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured Conditional Access Policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Session Controls' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') } } -SessionControls @{ signInFrequency = @{ isEnabled = $true; type = 'hours'; value = 8 }; persistentBrowser = @{ isEnabled = $true; mode = 'never' } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
+      "Text": "What is Conditional Access in Azure Active Directory?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
+      "Text": "Raising the Baseline Security for all Organizations in the World"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-session",
+      "Text": "Conditional Access: Session"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.4",
+          "ControlName": "(L1) Ensure Sign-in frequency is enabled and browser sessions are not persistent for Administrative users",
+          "ControlDescription": "In complex deployments, organizations might have a need to restrict authentication sessions. Conditional Access policies allow for the targeting of specific user accounts. Some scenarios might include: Resource access from an unmanaged or shared device Access to sensitive information from an external network High-privileged users Business-critical applications Note: This CA policy can be added to the previous CA policy in this benchmark \"Ensure multifactor authentication is enabled for all users in administrative roles\""
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.13",
+          "ControlName": "(L1) Ensure that periodic reauthentication is required for all users",
+          "ControlDescription": "Sign-in frequency defines the time period before a user is asked to sign in again when attempting to access a resource. The Microsoft Entra ID default configuration for user sign-in frequency is a rolling window of 90 days. The recommended state for all users is to enforce periodic reauthentication for 7 days or less."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

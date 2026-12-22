@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00470",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Conditional Access Depends on Global Secure Access Signaling That Is Not Enabled",
+  "Description": "The compliant network check has two halves that are configured in different places and can be changed independently. The Conditional Access policy references the compliant network named location. Whether that location can ever be satisfied depends on a separate tenant setting, Conditional Access signaling for Microsoft Entra ID, found under Global Secure Access, Settings, Session management, Adaptive access.\n\nMicrosoft states the risk directly: where an organization has active Conditional Access policies based on the compliant network check and later disables Global Secure Access signaling, it may unintentionally block targeted end users from the resources those policies cover, and the corresponding policies should be deleted before signaling is disabled.\n\nThis inspector read the signaling status through Microsoft Graph and found it is not enabled, while at least one enabled policy blocks every network location other than the compliant network location. That is an availability exposure rather than a confidentiality one, and its blast radius is set by the policy's scope. A policy targeting all users and all resources with no exclusions puts the entire tenant, including administrators, in that position.\n\nThe condition can arise from a deliberate rollback that did not remove the dependent policies, from an administrator disabling signaling without knowing a policy consumed it, or from a tenant that was never fully onboarded to Global Secure Access while the policy was authored in advance.\n\nThis inspector reports service state only. It does not evaluate which devices run the Global Secure Access client, and client coverage is not assessable through Microsoft Graph. Policy scope and exclusions are assessed by Inspect-CompliantNetworkCA.\n\nOne or more enabled Conditional Access policies block access from every network location except the Global Secure Access compliant network location, and Conditional Access signaling for Global Secure Access is not enabled in this tenant. Microsoft documents this combination as able to block the users those policies target.",
+  "Remediation": "<p>Soteria recommends resolving the mismatch in whichever direction matches the intended architecture, and not leaving the two settings disagreeing.</p>\n<p>Where Global Secure Access is intended to be in use, enable Conditional Access signaling for Microsoft Entra ID under Global Secure Access, Settings, Session management, Adaptive access, and confirm that the All Compliant Network locations named location is present under Conditional Access named locations. Confirm Global Secure Access client deployment across the targeted population before treating the policy as effective.</p>\n<p>Where Global Secure Access is not intended to be in use, delete or disable the dependent Conditional Access policies. Microsoft's guidance is to remove the policies first and change the signaling setting second, so that no interval exists in which a policy depends on a condition that cannot be met.</p>\n<p>Confirm in either case that emergency access accounts are excluded from the dependent policies, so that a future recurrence leaves an administrative path into the tenant.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change. This outcome records cloud availability.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No action is available inside the tenant.</span>",
+  "DefaultValue": "Conditional Access signaling for Global Secure Access is disabled until an administrator enables it",
+  "ExpectedValue": "Signaling is enabled wherever an enforced Conditional Access policy depends on the compliant network location",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center > Global Secure Access > Settings > Session management > Adaptive access",
+  "AdminUri": [
+    {
+      "name": "Global Secure Access",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/global-secure-access/reference-current-known-limitations",
+      "Text": "Known limitations for Global Secure Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/networkaccess-conditionalaccesssettings-get?view=graph-rest-beta",
+      "Text": "Get conditionalAccessSettings"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-token-protection",
+      "Text": "Conditional Access: Token protection"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

@@ -1,0 +1,61 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00476",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.12.04",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Deleted Principals Can Be Restored With Control-Plane Roles",
+  "Description": "Microsoft Entra ID soft-deletes users, Microsoft 365 groups, cloud security groups, and service principals, among other object types, and keeps them restorable for 30 days. Microsoft states that a soft-deleted user keeps all of its properties, including its object ID, group memberships, and roles, and that restoring the user restores that information. For groups and service principals Microsoft states that their properties are maintained, but it does not describe what happens on restore to the role assignments they hold, or to PIM eligible assignments. This inspector reads every active directory role assignment, and every PIM eligible assignment where the tenant is licensed for Privileged Identity Management, for built-in and custom roles alike, and looks up each assigned principal. A principal that no longer resolves is checked against the deleted items container. One found there is soft-deleted and restorable. One found in neither place is consistent with permanent deletion, which Microsoft states cannot be reversed.\n\nRoles are tiered by what they allow. Control-plane roles are Global Administrator, Privileged Role Administrator, Privileged Authentication Administrator, Partner Tier2 Support, and any built-in or custom role whose permissions include full directory control, management of role assignments or role definitions, or adding credentials to applications or service principals. Privileged roles are those Microsoft marks as privileged, meaning the role contains at least one sensitive resource action in the directory namespace. Microsoft states that a role with no classification is unclassified rather than not privileged, so for such a role the inspector checks its directory permissions for credential, password, authentication method, and full-control actions, and treats a role it still cannot classify as privileged. Roles Microsoft marks as not privileged form the lowest tier. A control-plane role assigned at an administrative unit, object, or application scope is treated as privileged rather than control plane, because it does not reach the whole tenant.\n\nThis outcome fired because at least one restorable principal holds a control-plane role at tenant scope. Microsoft Graph still returns these assignments against the deleted object's ID, and a restored object keeps that ID, so a restore can bring an assignment back into effect without anyone creating it. Microsoft documents that outcome for users and does not document it for groups or service principals. Microsoft lets an Application Administrator, Cloud Application Administrator, or Hybrid Identity Administrator restore a service principal, while restoring a user who held a privileged administrator role, or a role-assignable group, requires a more privileged role. Microsoft also states that if a deleted user still exists in the on-premises directory, the sync engine may restore the user during the next synchronization cycle. For a user, the person restoring must already hold an equal or higher role, so the exposure is persistence rather than escalation: a departed administrator's account, a retired automation identity, or an account an attacker created and that was deleted rather than purged during incident response returns with its privilege, whether it is restored in error, by a synchronization match, or on purpose. For a service principal, the roles that can restore it are not all control-plane roles, and a restored principal holding a tenant-control role is a route to that control for whoever holds its credentials.",
+  "Remediation": "<p>Soteria recommends confirming with the owner of each affected principal that the deletion was intended. For each principal that should stay deleted, remove its role assignments, starting with the highest role tier, and then permanently delete the object if no recovery is needed. Remove an active assignment by deleting the role assignment, and a PIM eligible assignment by submitting a role eligibility schedule request with the adminRemove action and the assignment's scope. The affected objects list each active assignment ID, and each eligible role definition ID and scope. For a principal deleted in error, restore it and review every role it held before it is used. Add role assignment removal to the deprovisioning procedure, so that deleting an identity does not leave its privilege waiting in the deleted items container.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> None. The affected principals are deleted, so removing their role assignments changes nothing for active users.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators confirm with each principal's owner that the deletion was intended, then remove the role assignments or permanently delete the object. A principal deleted in error is restored instead, and its roles are reviewed before it is used.</span>",
+  "DefaultValue": "Microsoft Entra ID keeps a soft-deleted user, group, or service principal restorable for 30 days, and a restored user keeps its roles",
+  "ExpectedValue": "No active or PIM eligible directory role assignment names a principal that is deleted or cannot be resolved",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgRoleManagementDirectoryRoleAssignment -UnifiedRoleAssignmentId '<AssignmentId>'\nNew-MgRoleManagementDirectoryRoleEligibilityScheduleRequest -BodyParameter @{ action = 'adminRemove'; principalId = '<PrincipalId>'; roleDefinitionId = '<RoleDefinitionId>'; directoryScopeId = '<DirectoryScopeId>'; justification = 'Principal deleted' }\nRemove-MgDirectoryDeletedItem -DirectoryObjectId '<PrincipalId>'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra admin center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Principal",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/architecture/recover-from-deletions",
+      "Text": "Recover from deletions"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/directory-deleteditems-restore?view=graph-rest-1.0",
+      "Text": "Restore deleted item (directory object)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/unifiedroledefinition?view=graph-rest-1.0",
+      "Text": "unifiedRoleDefinition resource type"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/unifiedroleassignment-delete?view=graph-rest-1.0",
+      "Text": "Delete unifiedRoleAssignment"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/fundamentals/users-restore",
+      "Text": "Restore or remove a recently deleted user"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/rbacapplication-post-roleeligibilityschedulerequests?view=graph-rest-1.0",
+      "Text": "Create roleEligibilityScheduleRequest"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,17 +1,54 @@
 {
-    "FindingName": "SharePoint Online Modern Authentication is Not Enabled",
-    "Description": "Modern Authentication is a SharePoint Online setting that allows authentication features such as MFA, smart cards, and certificate-based authentication to function. These authentication features, particularly MFA, are vital for the secure operation of an organization. It is recommended to enable SharePoint modern authentication.",
-    "Remediation": "Use the SharePoint PowerShell administration module to configure the OfficeClientADALDisabled setting. This enables SharePoint modern authentication programmatically. Additional steps should be taken to disable SharePoint Legacy Authentication to complement this action.",
-    "DefaultValue": "False",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "SharePoint",
-    "PowerShell": "Set-PNPTenant -OfficeClientADALDisabled $false",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00150",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Online Modern Authentication is Not Enabled",
+  "Description": "Modern Authentication is a SharePoint Online setting that allows authentication features such as MFA, smart cards, and certificate-based authentication to function. These authentication features, particularly MFA, are vital for the secure operation of an organization. It is recommended to enable SharePoint modern authentication.\n\nSharePoint Online modern authentication is not enabled in the tenant.",
+  "Remediation": "<p>Use the SharePoint PowerShell administration module as follows: Set-SPOTenant -OfficeClientADALDisabled $false. This enables SharePoint modern authentication programmatically. Additional steps should be taken to disable SharePoint Legacy Authentication to complement this action.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users gain modern authentication for SharePoint, enabling MFA and certificate-based sign-in; most clients transition seamlessly, and very old clients lacking modern-auth support may need updating.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable SharePoint modern authentication (Set-SPOTenant -OfficeClientADALDisabled $false) and plan to disable legacy authentication; this is a prerequisite for MFA on SharePoint and is generally transparent to current clients.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -OfficeClientADALDisabled $false\nPnP.PowerShell - Set-PnPTenant -OfficeClientADALDisabled $false",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant?view=sharepoint-ps",
+    "Text": "Set-SPOTenant"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant?view=sharepoint-ps",
-            "Text": "Set-SPOTenant"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.1",
+          "ControlName": "(L1) Ensure modern authentication for SharePoint applications is required",
+          "ControlDescription": "Modern authentication in Microsoft 365 enables authentication features like multifactor authentication (MFA) using smart cards, certificate-based authentication (CBA), and third-party SAML identity providers."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
 }

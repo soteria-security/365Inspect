@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00400",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Visibility Into Browser-Based AI Usage",
+  "Description": "Tenant configuration APIs cannot observe an employee pasting source code or client data into an AI service in a browser, because that traffic never touches a Microsoft 365 control plane. The only Microsoft signal that sees it is endpoint network telemetry, surfaced through Microsoft Defender advanced hunting, and that signal exists only where devices are onboarded to Defender for Endpoint and the assessment identity is permitted to query it. This inspector does not attempt to find AI usage. It establishes whether the organization is capable of finding it, by testing whether advanced hunting is reachable and measuring how many distinct devices have reported network telemetry in the recent window. An organization with no answer here has no way to detect or investigate data leaving through an AI service in a browser, and should treat any assurance about shadow AI as unevidenced.",
+  "Remediation": "<p>Onboard endpoints to Microsoft Defender for Endpoint so that network events are collected. Until at least the managed fleet is reporting, no assertion about browser-based AI usage is evidenced. Confirm onboarding health in the Defender portal under Settings, Endpoints, Device management.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Measuring telemetry coverage changes nothing for users. Onboarding additional devices to Defender for Endpoint is a management-agent change that is transparent in normal use.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators grant a read-only hunting permission and onboard the remaining endpoints. Both are standard operations, but device onboarding at scale requires a rollout plan and, where employees use personal devices, a policy decision about what may be monitored.</span>",
+  "DefaultValue": "Advanced hunting is available with Microsoft Defender for Endpoint Plan 2 or Defender XDR, but returns data only for onboarded devices, and querying it through the API requires the ThreatHunting.Read.All permission which is not granted by default",
+  "ExpectedValue": "Advanced hunting is reachable by the assessment identity and network telemetry is reported by substantially all managed endpoints, so browser-based AI usage is observable and investigable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Start-MgSecurityHuntingQuery -BodyParameter @{ Query = 'DeviceNetworkEvents | summarize Devices=dcount(DeviceId)'; Timespan = 'P7D' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Defender portal > Settings > Endpoints > Device management > Onboarding",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    },
+    {
+      "name": "Advanced hunting",
+      "url": "https://security.microsoft.com/v2/advanced-hunting"
+    },
+    {
+      "name": "Cloud Discovery settings",
+      "url": "https://security.microsoft.com/cloudapps/settings"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Detection Capability",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/security-security-runhuntingquery",
+      "Text": "security: runHuntingQuery (Microsoft Graph v1.0)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/defender/advanced-hunting-devicenetworkevents-table",
+      "Text": "DeviceNetworkEvents table in the advanced hunting schema"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-cloud-apps/set-up-cloud-discovery",
+      "Text": "Set up Cloud Discovery in Microsoft Defender for Cloud Apps"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Defender",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

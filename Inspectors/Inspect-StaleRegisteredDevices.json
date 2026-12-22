@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00177",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.12.04",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Stale Registered Devices Found in Microsoft Entra",
+  "Description": "Devices registered to the tenant that have been inactive for 90 days or more should be considered stale devices and removed from the tenant. Devices that remain registered to the tenant may be abused to gain unauthorized access using the devices association with the tenant.\n\nThe listed devices registered to the tenant have been inactive for 90 days or more, or have no recorded sign-in activity, and should be reviewed and removed where they are no longer needed.",
+  "Remediation": "<p>Review the list of returned devices and remove any devices that no longer needed.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users see no impact for devices they actively use; an old, unused device registration is removed, and if a user later returns to a removed device they re-register it.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators remove device registrations inactive for 90 or more days; confirm devices are genuinely retired before removal, since stale registrations expand attack surface but a wrongly-removed active device must re-register.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgDevice -DeviceId <DeviceId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://sra.io/blog/letitgo-a-case-study-in-expired-domains-and-azure-ad/",
+      "Text": "LetItGo: A Case Study in Expired Domains and Azure AD"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/directory-self-service-signup",
+      "Text": "What is self-service sign-up for Azure Active Directory?"
+    },
+    {
+      "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
+      "Text": "Azure AD Default Configuration Blunders"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

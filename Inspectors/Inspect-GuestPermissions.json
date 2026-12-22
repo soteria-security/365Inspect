@@ -1,0 +1,84 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00073",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Guest Permissions",
+  "Description": "Default guest user permissions allow guests to enumerate excessive information about the organization including a full organization map of users and roles, licenses owned and used, security group names and memberships, and basic tenant information. By default, guest users are also allowed to invite other guests into the tenant - the exception being Government (GCC/DoD) tenants. These permissions may be excessive and undesirable depending on the nature of the organization and tenant.\n\nThe tenant is configured with the least restrictive guest permissions: guests have the same access as members of the organization, and everyone in the organization, including guests, can invite external users.",
+  "Remediation": "<p>The excessive guest permissions can be mitigated by running Update-MgPolicyAuthorizationPolicy and selecting the appropriate switches (Example: Update-MgPolicyAuthorizationPolicy -AllowInvitesFrom 'adminsAndGuestInviters' -GuestUserRoleId '2af84b1e-32c8-42b7-82bc-daa82404023b') as a Global Admin. Guest access can also be configured by navigating to the Microsoft Entra blade &gt; External Identities &gt; External Collaboration Settings, or by going to the Microsoft Entra blade &gt; User Settings &gt; Manage external collaboration settings and toggling Guest user access and Guest invite settings to the desired radio button option. Coupling this restriction with the PowerShell Service Principal restrictions outlined in Soteria's article mitigate the ability for unprivileged accounts to enumerate Microsoft Entra.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Guest users can no longer enumerate broad directory information (other users, groups, roles, licenses); access to the resources they were invited to remains, but their visibility into the wider organization is curtailed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set guest user permissions to the most restrictive level via the authorization policy; confirm that any guest-facing app relying on directory reads still functions after restriction.</span>",
+  "DefaultValue": "Guest role - Limited Access (10dae51f-b6af-4016-8d66-8c2a99b929b3), Guest invite - everyone",
+  "ExpectedValue": "Guest role - Limited Access (10dae51f-b6af-4016-8d66-8c2a99b929b3), Guest invite - adminsGuestInvitersAndAllMembers",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -AllowInvitesFrom 'adminsAndGuestInviters' -GuestUserRoleId '2af84b1e-32c8-42b7-82bc-daa82404023b'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://danielchronlund.com/2021/11/18/scary-azure-ad-tenant-enumeration-using-regular-b2b-guest-accounts/",
+      "Text": "Scary Azure AD Tenant Enumeration... Using Regular B2B Guest Accounts"
+    },
+    {
+      "Url": "https://www.praetorian.com/blog/azure-guest-users-and-insecure-defaults/",
+      "Text": "Guest who? Insecure Azure Defaults!"
+    },
+    {
+      "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
+      "Text": "Azure AD Default Configuration Blunders"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/external-identities/external-collaboration-settings-configure",
+      "Text": "Configure external collaboration settings"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/authorizationpolicy?view=graph-rest-1.0#allowinvitesfrom-values",
+      "Text": "allowInvitesFrom values"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/users-restrict-guest-permissions",
+      "Text": "Restrict guest access permissions in Azure Active Directory"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "External Identities",
+          "Control": "5.1.6.2",
+          "ControlName": "(L1) Ensure that guest user access is restricted",
+          "ControlDescription": "Microsoft Entra ID, part of Microsoft Entra, allows you to restrict what external guest users can see in their organization in Microsoft Entra ID. Guest users are set to a limited permission level by default in Microsoft Entra ID, while the default for member users is the full set of user permissions. These directory level permissions are enforced across Microsoft Entra services including Microsoft Graph, PowerShell v2, the Azure portal, and My Apps portal."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "External Identities",
+          "Control": "5.1.6.3",
+          "ControlName": "(L2) Ensure guest user invitations are limited",
+          "ControlDescription": "By default, all users in the organization, including B2B collaboration guest users, can invite external users to B2B collaboration. The ability to send invitations can be limited by turning it on or off for everyone, or by restricting invitations to certain roles. The recommended state is Only users assigned to specific admin roles can invite guest users or No one in the organization can invite guest users including admins (most restrictive)."
+        }
+      ]
+    }
+  ],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

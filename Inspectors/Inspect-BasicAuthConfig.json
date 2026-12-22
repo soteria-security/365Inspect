@@ -1,29 +1,72 @@
 {
-    "FindingName": "Basic Authentication is Enabled",
-    "Description": "Basic Authentication protocols send usernames and passwords in requests, usually with very simple Base64 encoding, making it trivial to capture and decode user credentials. Basic Authentication may be necessary for some legacy software but is unable to enforce MFA and Microsoft has replaced it with Modern Authentication in their offerings.",
-    "Remediation": "Disabling Basic Authentication and enforcing Modern Authentication is the only way to remediate this finding. Microsoft plans to forcefully disable Basic Auth on all tenants on October 1, 2022 - regardless of the protocols in use.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Tenant",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00019",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Basic Authentication is Enabled",
+  "Description": "Basic Authentication protocols send usernames and passwords in requests, usually with very simple Base64 encoding, making it trivial to capture and decode user credentials. Basic Authentication may be necessary for some legacy software but is unable to enforce MFA and Microsoft has replaced it with Modern Authentication in their offerings. Separately, Microsoft begins blocking Exchange Web Services (EWS) requests to Exchange Online on October 1, 2026 (MC1418580); the AllowBasicAuthWebServices protocol surface disappears at that point, and EWS applications that have not migrated to Microsoft Graph stop functioning regardless of authentication method.\n\nAll thirteen Basic Authentication protocols evaluated are enabled in the tenant authentication policy. The enabled protocols are listed in the affected objects.",
+  "Remediation": "<p>Disabling Basic Authentication and enforcing Modern Authentication is the only way to remediate this finding. From October 1, 2022 Microsoft progressively disabled Basic Authentication across Exchange Online for every affected protocol, and now states that \"no one (you or Microsoft support) can re-enable Basic authentication in your tenant.\" SMTP AUTH was the exception.</p>\n<p>The SMTP AUTH timeline has since been revised. Per Microsoft's January 27, 2026 update, Basic Authentication for SMTP AUTH is <strong>disabled by default at the end of December 2026</strong> for existing tenants, is unavailable by default for tenants created after that, and a final removal date will be announced in the second half of 2027. Administrators will still be able to re-enable it after the default-disable, so this remains a tenant-side setting worth holding closed deliberately.</p>\n<p>One trap is worth naming when remediating. Turning Basic Authentication off through the Microsoft 365 admin center, under Settings &gt; Org settings &gt; Modern Authentication, does <strong>not</strong> disable <code>AllowBasicAuthOutlookService</code> or <code>AllowBasicAuthReportingWebServices</code>. Those two can only be turned off in Exchange Online PowerShell, which is the most common reason a tenant that believes it is fully hardened still reports a partial result here. Results returned in this finding may not actively be in use, however it is best practice to disable these protocols at the tenant level. This adds an additional layer of security in the event Microsoft's changes were ever to revert. The October 1, 2026 EWS block (MC1418580) has taken effect. Inventory any application that still sends EWS traffic and migrate or sunset it, and review app permissions and MFA enforcement for the identities those applications use.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> People using legacy clients or protocols (older Outlook builds, basic-authentication mobile mail, and IMAP, POP, or SMTP AUTH devices, scanners, and scripts) can no longer sign in and will see repeated credential prompts or authentication failures until they move to a modern-authentication client; current Outlook and mobile apps are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Legacy authentication is disabled through Conditional Access or an authentication policy; administrators should first review legacy-authentication sign-in logs to find affected mailboxes and devices, notify the owners, and plan replacements for multifunction printers and line-of-business apps that depend on basic authentication.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-AuthenticationPolicy -Name 'Block Basic Authentication'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/exchange-team-blog/upcoming-changes-to-exchange-web-services-ews-api-for-office-365/ba-p/608055",
+      "Text": "Upcoming changes to Exchange Web Services (EWS) API for Office 365"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/exchange-team-blog/basic-authentication-and-exchange-online-september-2021-update/ba-p/2772210",
+      "Text": "Basic Authentication and Exchange Online - September 2021 Update"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/enable-or-disable-modern-authentication-in-exchange-online",
+      "Text": "Enable or disable modern authentication for Outlook in Exchange Online"
+    },
+    {
+      "Url": "https://social.technet.microsoft.com/wiki/contents/articles/36101.office-365-enable-modern-authentication.aspx",
+      "Text": "Office 365: Enable Modern Authentication"
+    },
+    {
+      "Url": "https://admin.microsoft.com/Adminportal/Home#/MessageCenter/:/messages/MC1418580",
+      "Text": "MC1418580: Update active Exchange Web Services applications before the October 1, 2026 block"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://techcommunity.microsoft.com/t5/exchange-team-blog/upcoming-changes-to-exchange-web-services-ews-api-for-office-365/ba-p/608055",
-            "Text": "Upcoming changes to Exchange Web Services (EWS) API for Office 365"
-        },
-        {
-            "Url": "https://techcommunity.microsoft.com/t5/exchange-team-blog/basic-authentication-and-exchange-online-september-2021-update/ba-p/2772210",
-            "Text": "Basic Authentication and Exchange Online - September 2021 Update"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/enable-or-disable-modern-authentication-in-exchange-online",
-            "Text": "Enable or disable modern authentication for Outlook in Exchange Online"
-        },
-        {
-            "Url": "https://social.technet.microsoft.com/wiki/contents/articles/36101.office-365-enable-modern-authentication.aspx",
-            "Text": "Office 365: Enable Modern Authentication"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.3",
+          "ControlName": "(L1) Enable Conditional Access policies to block legacy authentication",
+          "ControlDescription": "Entra ID supports the most widely used authentication and authorization protocols including legacy authentication. This authentication pattern includes basic authentication, a widely used industry-standard method for collecting username and password information. The following messaging protocols support legacy authentication: Authenticated SMTP - Used to send authenticated email messages. Autodiscover - Used by Outlook and EAS clients to find and connect to mailboxes in Exchange Online. Exchange ActiveSync (EAS) - Used to connect to mailboxes in Exchange Online."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Tenant",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

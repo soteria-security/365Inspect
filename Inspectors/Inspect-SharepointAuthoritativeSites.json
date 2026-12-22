@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00347",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No SharePoint Authoritative Sites Configured for Copilot Search Relevance",
+  "Description": "Microsoft released SharePoint Authoritative Sites for Copilot (MC1310687). Public preview opened in mid-to-late May 2026 and general availability was scheduled for mid-to-late June 2026; Soteria has not confirmed completion of that rollout against a Microsoft primary source, so treat availability in a given tenant as something to verify rather than assume. The feature allows allowing administrators to designate specific SharePoint sites as authoritative sources that are prioritized in Copilot Chat and SharePoint search results. Organizations that have not configured any authoritative sites receive default SharePoint search relevance weighting, which may cause Copilot responses to draw from lower-quality or less current content sources when high-authority internal sites exist.\n\nNo SharePoint sites are designated as authoritative in the tenant.",
+  "Remediation": "<p>Identify the organization's highest-authority information sources (intranet home, HR policy sites, IT knowledge base, legal repository). For each site, run: Set-SPOSite -Identity 'https://tenant.sharepoint.com/sites/SiteName' -IsAuthoritative $true. Note: Authoritative Sites require a Microsoft 365 Copilot license in the tenant. Review authoritative site designations quarterly to ensure they still reflect the organization's authoritative content sources.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users may notice Copilot and search favor content from designated authoritative sites (such as the intranet or HR policies), improving the relevance of results; there are no access changes.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators designate high-authority sites (Set-SPOSite -IsAuthoritative); this influences Copilot and search ranking toward trusted sources with no permission changes, so choose canonical sites deliberately.</span>",
+  "DefaultValue": "No authoritative sites configured (all sites weighted equally in Copilot/search)",
+  "ExpectedValue": "Key organizational reference sites designated as authoritative for Copilot and search quality",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOSite -Identity 'https://<tenant>.sharepoint.com/sites/<SiteName>' -IsAuthoritative $true\nPnP.PowerShell - Set-PnPTenantSite -Identity 'https://<tenant>.sharepoint.com/sites/<SiteName>' -IsAuthoritative $true",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "SharePoint Admin Center",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/sharepoint-copilot-best-practices",
+      "Text": "SharePoint Copilot best practices"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-sposite",
+      "Text": "Set-SPOSite"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint,Tenant",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

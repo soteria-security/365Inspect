@@ -1,49 +1,54 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-$path = @($out_path)
+$path = @($global:deliverables_path)
 
 Function Inspect-MailFlowRules {
-Try {
+    Try {
+        $rules = Get-TransportRule
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-	$rules = Get-TransportRule
+        If ($rules.count -gt 0) {
+            $path = New-Item -ItemType Directory -Force -Path (Join-Path (Join-Path $path 'Exchange') 'Mail-Flow-Rules')
 
-	If ($rules.count -gt 0) {
-		$path = New-Item -ItemType Directory -Force -Path "$($path)\Mail-Flow-Rules"
+            ForEach ($rule in $rules) {
+                $name = $rule.Name
 
-		ForEach ($rule in $rules) {
-			$name = $rule.Name
+                $pattern = '[\\\[\]\{\}/():;\*\"#<>\$&+!`|=\?@\s'']'
 
-            $pattern = '[\\\[\]\{\}/():;\*\"#<>\$&+!`|=\?@\s'']'
+                $name = $name -replace $pattern, '-'
 
-            $name = $name -replace $pattern, '-'
+                $rule | ConvertTo-Json -Depth 10 | Out-File -LiteralPath (Join-Path $path "$($name)_Mail-Flow-Rule.json")
 
-			$rule | Format-List | Out-File -FilePath "$($path)\$($name)_Mail-Flow-Rule.txt"
-		}
-	}
+                $results.Add($rule.Name)
+            }
 
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
+            $finding.AffectedObjects = $results
+        }
 
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 }
 
 return Inspect-MailFlowRules
-
-

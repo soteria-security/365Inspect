@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0.1",
+    "InspectorID": "00313",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Apps Permitted to Post Targeted Messages",
+  "Description": "Microsoft Teams added a \targetedMessageInfo capability in April 2026 that lets installed apps post chat messages visible to a specific subset of chat members rather than the whole conversation. Combined with the new deleteTargetedMessage action, this is a useful capability for legitimate apps (HR notifications, scoped admin alerts), but it also creates a privacy and abuse surface: an app installed in a chat can communicate with selected members in a way that other members cannot see, bypassing normal chat audit and visibility expectations. Teams app permission policies (Get-CsTeamsAppPermissionPolicy) and tenant app installation defaults govern which third-party apps can be installed and therefore which can use this capability. Note: As of mid-2026 (MC796790), Microsoft is unifying Teams app availability settings between the Teams Admin Center and the Microsoft 365 Admin Center. During the reconciliation wizard phase for organizations with divergent settings, the policy state returned by this inspector (TAC-side) may not yet reflect restrictions applied through the Microsoft 365 Admin Center. For organizations undergoing this unification, cross-validate findings in the Microsoft 365 Admin Center under Apps > Integrated Apps before treating this as a confirmed misconfiguration. This inspector evaluates the Microsoft-published (DefaultCatalogAppsType), third-party (GlobalCatalogAppsType), and custom (PrivateCatalogAppsType) app dispositions; under app-centric management (MC796790 / Roadmap 527830) administrators also set the default availability for newly published apps and per-app allow/block, so a broad disposition (AllowAllApps or BlockedAppList) means the policy is not allow-listing newly published apps for that catalog.\n\nThe Global (org-wide default) Teams app permission policy uses a broad app disposition (AllowAllApps or BlockedAppList) for one or more catalogs, so it applies permissively to all users by default.",
+  "Remediation": "<p>In the Microsoft Teams Admin Center under Teams apps &gt; Permission policies, switch the Global (Org-wide default) policy from Allow all third-party apps to Allow specific apps and block all others and curate the allow-list. Use Set-CsTeamsAppPermissionPolicy for programmatic configuration. Audit installed apps in chats periodically via Get-CsTeamsTenantInfo / Microsoft Graph /teams/{id}/installedApps.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users may find that certain third-party or custom Teams apps can no longer be installed or can no longer post messages and notifications; allowed and Microsoft apps continue to work.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators tighten Teams app permission policies to allow only specific apps and block the rest; communicate which apps remain available, since restricting reduces the third-party app and bot surface that can message users.</span>",
+  "DefaultValue": "Global Teams app permission policy = AllowAll for third-party apps",
+  "ExpectedValue": "Global Teams app permission policy explicitly allow-lists approved third-party apps; broad AllowAll dispositions documented as accepted risk",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsAppPermissionPolicy -Identity '<PolicyName>' -GlobalCatalogAppsType AllowedAppList -PrivateCatalogAppsType AllowedAppList",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center > Teams apps > Permission policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/teams-app-permission-policies",
+      "Text": "Manage app permission policies in Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/teams/get-csteamsapppermissionpolicy",
+      "Text": "Get-CsTeamsAppPermissionPolicy"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

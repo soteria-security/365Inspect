@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00307",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "DLP Policies Targeting SharePoint/OneDrive Lack External-Domain Block Action",
+  "Description": "Microsoft Purview DLP added a BlockExternalDomainOrUser action verb in the April 2026 release (Roadmap 557191), allowing DLP rules targeting SharePoint and OneDrive to block specific external domains or users from accessing matching content. This is finer-grained than the existing tenant-wide block action, letting organizations allow B2B sharing in general while blocking sharing to known-bad or unsanctioned external domains. DLP policies that scope to SharePoint/OneDrive locations and detect sensitive content but do not use the new external-domain block action — when an organization-specific block-list exists — leave a meaningful detection-but-not-prevention gap.\n\nThe DLP policies listed above target SharePoint and OneDrive locations and detect sensitive content but do not use the external-domain block action, leaving a detection-but-not-prevention gap.",
+  "Remediation": "<p>For each DLP policy that targets SharePoint/OneDrive locations and detects content classified as confidential/regulated, add a Block External Domain or User action with the organization's external block-list. Configure via the Microsoft Purview compliance portal under Data loss prevention &gt; Policies, or via Security &amp; Compliance PowerShell using New-DlpComplianceRule -BlockAccessScope ExternalUsers -BlockExternalDomainOrUser <code>&lt;domain&gt;</code>. If your organization does not maintain an external block-list, document this finding as accepted risk.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users sharing sensitive content with the specified external domains or users in SharePoint or OneDrive will have that sharing blocked, so a previously working external share of matching content stops.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators add the block-external-domain-or-user action to the relevant DLP rule and specify the domains or recipients; scope it to genuinely disallowed destinations to avoid blocking legitimate external collaboration.</span>",
+  "DefaultValue": "Existing DLP rules without the new block-external-domain action are not flagged",
+  "ExpectedValue": "DLP policies covering SharePoint/OneDrive locations on sensitive content include the BlockExternalDomainOrUser action where an organizational block-list exists",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-DlpComplianceRule -Identity '<RuleName>' -BlockAccess $true -BlockAccessScope All",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Purview compliance portal > Data loss prevention",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/dlp-policy-reference",
+      "Text": "DLP policy reference (Microsoft Purview)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/new-dlpcompliancerule",
+      "Text": "New-DlpComplianceRule"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Data Loss Protection",
+          "Control": "3.2.1",
+          "ControlName": "(L1) Ensure DLP policies are enabled",
+          "ControlDescription": "Data Loss Prevention (DLP) policies allow Exchange Online and SharePoint Online content to be scanned for specific types of data like social security numbers, credit card numbers, or passwords."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

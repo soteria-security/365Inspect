@@ -1,34 +1,53 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-function Inspect-MailboxesWithPOPEnabled {
+Function Inspect-MailboxesWithPOPEnabled {
     Try {
-        # Query Security defaults to see if it's enabled. If it is, skip this check.
-        $secureDefault = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy"))
+        $results = [System.Collections.Generic.List[Object]]::new()
+
+        $POPEnabled = (Get-CasMailbox -ResultSize Unlimited | Where-Object { $_.PopEnabled })
+
+        ForEach ($mailbox in $POPEnabled) {
+            $result = [PSCustomObject]@{
+                Name  = $mailbox.DisplayName
+                Prop  = [PSCustomObject]@{
+                    PrimarySmtpAddress = $mailbox.PrimarySmtpAddress
+                    POPEnabled         = $mailbox.POPEnabled
+                }
+                State = ''
+            }
+
+            $results.Add($result)
+        }
+
+        # Compensating controls (Security Defaults, or an enabled CA policy blocking all apps,
+        # Office 365, or Exchange Online) downgrade severity but do not suppress the finding.
+        $secureDefault = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy"))
+
+        $blockingPolicies = [System.Collections.Generic.List[Object]]::new()
 
         If ($secureDefault.IsEnabled -eq $false) {
-            $conditionalAccess = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/v1.0/policies/conditionalAccessPolicies").Value
-
-            $blockingPolicies = @()
+            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/v1.0/identity/conditionalAccess/policies").Value
 
             foreach ($policy in $conditionalAccess) {
                 if (($policy.State -like 'enabled') -and ($policy.grantcontrols.builtincontrols -like 'Block') -and (($policy.conditions.applications.IncludeApplications -like 'All') -or ($policy.conditions.applications.IncludeApplications -like 'Office365') -or ($policy.conditions.applications.IncludeApplications -eq '00000002-0000-0ff1-ce00-000000000000'))) {
-                    $blockingPolicies += $policy.DisplayName
+                    $blockingPolicies.Add($policy.DisplayName)
                 }
             }
-
-            If (($blockingPolicies | measure-object).count -eq 0) {
-                $POPEnabled = (Get-CasMailbox -ResultSize Unlimited | Where-Object { $_.PopEnabled }).Name
-            }
         }
-        Return $POPEnabled
+
+        If ($results.Count -gt 0) {
+            $finding.AffectedObjects = $results
+
+            Return $finding
+        }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -38,8 +57,9 @@ function Inspect-MailboxesWithPOPEnabled {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

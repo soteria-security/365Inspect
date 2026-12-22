@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
-
 
 <#
 .Synopsis
@@ -20,30 +20,52 @@ $errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1
     Gather Environment Information and Determine if Azure Secure Defaults are Enabled.
 #>
 
-
-function Inspect-SecureDefaults {
+Function Inspect-SecureDefaults {
     Try {
-        $conditionalAccess = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies" -ErrorAction Stop).Value
+        $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies" -ErrorAction Stop).Value
 
         If (($conditionalAccess | Measure-Object).Count -eq 0) {
             $SDCreationDate = "October 22, 2019"
-            $tenantCreationDate = (Invoke-GraphRequest -Method Get -Uri "https://$(@($global:graphURI))/beta/organization?select=createdDateTime").Value.CreatedDateTime
-            $secureDefault = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy" -ErrorAction Stop).IsEnabled
+
+            $tenantCreationDate = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization?`$select=createdDateTime").Value.CreatedDateTime
+
+            $secureDefaultEnabled = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy" -ErrorAction Stop).IsEnabled
+
             $disabled = "Secure Defaults Not Enabled on this Tenant."
-            $olderThan = "Tenant creation predates Secure Defaults, and as a result Secure Defaults is not enabled"
-            If (([datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) -and ($secureDefault.IsEnabled -eq $false)) {
-                Return "$($secureDefault.IsEnabled): $olderThan"
+
+            $olderThan = "Tenant creation predates Secure Defaults, and as a result Secure Defaults is not enabled by default"
+
+            $result = [PSCustomObject]@{
+                Name  = $tenantDisplayName
+                Prop  = [PSCustomObject]@{
+                    SecureDefaultEnabled = ''
+                }
+                State = ''
             }
-            elseif ($secureDefault.IsEnabled -eq $false) {
-                return $null
+
+            If ($secureDefaultEnabled -eq $true) {
+                $result.Prop.SecureDefaultEnabled = "Secure Defaults Enabled on this Tenant."
+
+                Return $null
+            }
+            Else {
+                If ([datetime]$tenantCreationDate -lt [datetime]$SDCreationDate) {
+                    $result.Prop.SecureDefaultEnabled = $olderThan
+                }
+                Else {
+                    $result.Prop.SecureDefaultEnabled = $disabled
+                }
+
+                $finding.AffectedObjects = $result
             }
         }
-        Else {
-        
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -53,8 +75,9 @@ function Inspect-SecureDefaults {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

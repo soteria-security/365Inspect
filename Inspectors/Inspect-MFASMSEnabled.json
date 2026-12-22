@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00095",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SMS MFA Authentication Method Allowed, With No Telephony Provider Evident",
+  "Description": "SMS is considered an insecure method of MFA authorization because of the ease of successful attacks against this method. SMS one-time passcodes are susceptible to SIM swap, number porting, interception, and social engineering of the mobile carrier.\n\nThe method is also being withdrawn, on a schedule that is not uniform. Microsoft is retiring Microsoft-provided telephony delivery for SMS and voice authentication. The dates differ by population:\n\n| Date | Population | |---|---| | 2026-09-01 | Users enabled for SMS or voice were automatically enabled for passkeys, and the registration campaign moved to Microsoft-managed state targeting them. This has already happened unless the tenant opted out. | | 2027-02-01 | Microsoft-provided SMS and voice retires for all users except Global Administrators and external users. Internal guest users are included on this date. | | 2027-07-01 | Microsoft-provided SMS and voice retires for Global Administrators and external users. |\n\nAfter the applicable date, a user whose only available MFA method is SMS or voice meets a blocking passkey registration prompt and cannot continue signing in until they register one. Microsoft states there is no opt out from that enforcement.\n\nThe timeline is public cloud only. Microsoft states that other cloud environments follow on a later schedule, to be communicated separately. Azure AD B2C is out of scope, and Microsoft Entra External ID is the subject of a separate future announcement. The affected objects record which cloud this tenant is in.\n\nThe retirement reaches self-service password reset too. Microsoft states the retirement of native SMS and voice applies across Microsoft Entra, including SSPR, so any password-reset flow that depends on a phone method is on the same clock.\n\nWhy no provider is reported here. Where an organization has a business, regulatory, or technical need to keep SMS, it may contract a telecom provider through Microsoft Security Store, which Microsoft calls Choose Your Own Telephony Provider. Entra continues to generate and validate the one-time passcode while the provider delivers the message. This inspector read the method configuration for the provider settings and found none returned. That is reported as unknown rather than as \"no provider configured\", because Microsoft does not document what an unconfigured tenant returns and the property is absent from the published Graph metadata. Confirm the provider state in the Microsoft Entra admin center before concluding that nothing has been done.\n\nMaintenance note. The retirement content in this finding is dated. Revisit it after 2027-07-01, when both populations have passed their retirement date and the remaining question becomes whether SMS persists through a customer-managed provider rather than whether a migration is on track.\n\nThe SMS MFA authentication method is enabled on the tenant, and no customer-managed telephony provider was evident on the method configuration. Microsoft-provided SMS delivery retires on a dated schedule, so this is both a credential-strength finding and a dated availability risk.",
+  "Remediation": "<p>Treat this as a migration with a deadline rather than a setting to flip.</p>\n<p><strong>First, size the population.</strong> Identify the users enabled for SMS or voice, and separate out Global Administrators and external users, because they sit on the later July 2027 date. Microsoft publishes a usage analyzer script for this and recommends running it with Global Reader, Authentication Policy Administrator, or Security Reader.</p>\n<p><strong>Then choose a destination for each segment.</strong> Microsoft's recommended path is passkeys, which are phishing-resistant and cost nothing to adopt. Where a genuine regulatory or operational need for a telephony channel exists, document the requirement and contract a telecom provider through Microsoft Security Store for that segment only. Microsoft is explicit that a provider is for organizations with a business, regulatory, or technical need, not a default.</p>\n<p><strong>Where SMS is simply no longer needed</strong>, disable the method rather than leaving it enabled and unused, and confirm the affected users have an alternative registered first. Removing the only registered credential from a user locks that user out.</p>\n<p><strong>Confirm the opt-out state.</strong> A temporary opt-out from the September 2026 automatic passkey enablement exists for the period through 2027-02-01, set through the authentication methods policy <code>optOutSettings.passkeyDynamicMigration</code> property. It delays the registration campaign; it does not delay the retirement, and there is no opt out from enforcement. Where a tenant has set it, confirm the migration work it was meant to buy time for is actually underway.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users who relied on SMS text-message verification must move to a stronger method; if SMS is removed, affected users re-register an authenticator app, a passkey, or a security key. Users who have already registered and use a TOTP authenticator code do not meet the blocking passkey prompt.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review and limit the SMS authentication method, identify users relying on SMS, and drive them to stronger methods before removing it to avoid sign-in lockouts. Microsoft publishes a script for enumerating the users still enabled for SMS or voice, which is the practical starting point for sizing the migration.</span>",
+  "DefaultValue": "SMS is enabled in the authentication methods policy on tenants carried forward from legacy multifactor authentication settings",
+  "ExpectedValue": "SMS disabled in favour of a phishing-resistant method, or a customer-managed telephony provider configured and carrying all traffic before the applicable retirement date",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'Sms' -State 'disabled'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Protection > Authentication methods > Policies > SMS",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-authentication-methods",
+      "Text": "What authentication and verification methods are available in Microsoft Entra ID?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement",
+      "Text": "Passkeys by default and retirement of Microsoft-provided SMS and voice authentication"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "Text": "FAQ for Microsoft-provided SMS and voice retirement"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-phone-providers",
+      "Text": "Choose your own telephony provider for SMS and voice authentication"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.5",
+          "ControlName": "(L1) Ensure weak authentication methods are disabled",
+          "ControlDescription": "Authentication methods support a wide variety of scenarios for signing in to Microsoft 365 resources. Some of these methods are inherently more secure than others but require more investment in time to get users enrolled and operational. SMS and Voice Call rely on telephony carrier communication methods to deliver the authenticating factor. The recommended state is to Disable these methods: SMS Voice Call"
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

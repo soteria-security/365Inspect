@@ -1,37 +1,35 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+Function Inspect-CustomAntiPhishingPolicy {
+    Try {
+        If (-NOT (Get-AntiPhishPolicy | Where-Object { !$_.IsDefault })) {
+            $finding.AffectedObjects = @(($global:tenantDomain -split '.onmicrosoft.com')[0])
+        }
 
-function Inspect-CustomAntiPhishingPolicy {
-Try {
-
-	If (-NOT (Get-AntiPhishPolicy | Where-Object {!$_.IsDefault})) {
-		return @($org_name)
-	}
-	
-	return $null
-
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
-
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 }
 
 return Inspect-CustomAntiPhishingPolicy
-
-

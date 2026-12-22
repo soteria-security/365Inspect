@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00277",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.01",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Copilot Licensed Administrators",
+  "Description": "Risk Overview\n\nMicrosoft 365 Copilot operates as a high-fidelity semantic query and synthesis layer across Microsoft Graph. It does not grant new permissions; however, it dramatically increases the speed, scale, and efficiency with which a user can discover, aggregate, summarize, and correlate data they already have access to.\n\nWhen a user holds an administrative directory role (e.g., Global Administrator, Exchange Administrator, SharePoint Administrator, Security Administrator, etc.) and is assigned a fully featured Microsoft 365 Copilot license, the risk profile changes materially.\n\nAdministrative roles frequently provide broad, cross-tenant read access to:\n\n  • All Exchange Online mailboxes\n  • All SharePoint Online sites and OneDrive content\n  • Microsoft Teams chats, channels, meeting transcripts, and recordings\n  • Security incidents, audit logs, and investigation data\n  • Compliance searches, eDiscovery content, and legal hold data\n  • Identity governance, role assignments, and privileged access mappings\n  • Application registrations, service principals, and credentials\n\nCopilot enables natural-language querying and large-scale summarization across this access surface. This introduces compounded risk:\n\n  1. Accelerated Data Exfiltration\n      • Copilot can rapidly summarize or extract sensitive content across large datasets (executive communications, HR records, legal matters, financial data, M&A discussions, security investigations). If a privileged admin account is compromised, an attacker can exfiltrate high-value intelligence significantly faster than traditional manual search methods.\n  2. Cross-Domain Correlation Risk\n      • Administrators often have visibility across Identity, Exchange, SharePoint, Teams, Security, and Compliance domains. Copilot can correlate data between these services, revealing relationships, strategic initiatives, or investigative timelines that would otherwise require significant effort to assemble.\n  3. Privilege Escalation Intelligence\n      • Roles such as Privileged Role Administrator, Security Administrator, and Identity Governance Administrator expose role assignments and access structures. Copilot can summarize privilege paths and identify escalation opportunities.\n  4. Legal and Regulatory Exposure\n      • Compliance and eDiscovery roles may have access to litigation holds, attorney-client communications, insider investigations, or regulated data (PII, PHI, financial records). Copilot-assisted summarization increases insider threat and regulatory breach exposure.\n  5. Incident Response Sensitivity\n      • Security administrators can access active incidents, vulnerabilities, and response strategies. Copilot summarization may expose detection gaps, defensive weaknesses, or containment actions.\n  6. High-Impact Account Compromise\n      • If an administrative account with Copilot is compromised, an attacker gains both broad privileged access and an AI-powered discovery engine. This materially reduces dwell time required to map the environment and extract strategic data.\n\nIn large enterprises (100k+ users), Copilot effectively becomes a privileged data aggregation accelerator when assigned to administrative identities. While Copilot does not bypass permissions, it operationalizes broad permissions at machine scale.\n\nThis condition represents a Critical risk due to blast radius amplification and accelerated data exposure potential.\n\nOne or more accounts that hold standing administrative directory roles are also assigned a Microsoft 365 Copilot license. The affected accounts and their roles, mailbox access, site access, and Teams access have been exported for review.",
+  "Remediation": "<h5>Required Remediation Actions</h5>\n<ol>\n<li><strong>Enforce Administrative Account Segmentation (Primary Control)</strong>\n<ul>\n<li>Remove Microsoft 365 Copilot licenses from all standing administrative accounts.\n</li>\n<li>Maintain Copilot licensing only on standard user personas where explicitly justified.\n</li>\n<li>Require administrators to use separate dedicated privileged accounts for role-based administration.\n</li>\n</ul>\n</li>\n<li><strong>Implement Privileged Identity Management (PIM)</strong>\n<ul>\n<li>Convert standing admin roles to eligible roles.\n</li>\n<li>Require approval and documented justification for activation.\n</li>\n<li>Enforce phishing-resistant MFA.\n</li>\n<li>Apply time-bound activation with automatic expiration.\n</li>\n<li>Log and monitor all activations.\n</li>\n</ul>\n</li>\n<li><strong>Prohibit Copilot on Highly Privileged Roles</strong>\n<ul>\n<li>Global Administrator\n</li>\n<li>Exchange Administrator\n</li>\n<li>SharePoint Administrator\n</li>\n<li>Security Administrator\n</li>\n<li>Compliance / eDiscovery roles\n</li>\n<li>Privileged Role Administrator\n</li>\n<li>Application and Cloud Application Administrators\n</li>\n</ul>\n</li>\n<li><strong>Apply Conditional Access Protections</strong>\n<ul>\n<li>Require phishing-resistant MFA (FIDO2 or certificate-based authentication).\n</li>\n<li>Restrict access to compliant, managed devices.\n</li>\n<li>Enforce sign-in risk policies.\n</li>\n<li>Block legacy authentication protocols.\n</li>\n</ul>\n</li>\n<li><strong>Monitor Copilot and Administrative Activity</strong>\n<ul>\n<li>Enable and retain Unified Audit Logging.\n</li>\n<li>Monitor Copilot queries performed by privileged users.\n</li>\n<li>Alert on anomalous query volume or large-scale summarization behavior.\n</li>\n<li>Integrate logs into SIEM for behavioral analytics.\n</li>\n</ul>\n</li>\n<li><strong>Reduce Privilege Footprint</strong>\n<ul>\n<li>Eliminate unnecessary global read permissions.\n</li>\n<li>Remove excessive mailbox, SharePoint, and Teams access.\n</li>\n<li>Convert broad roles to scoped administrative units where possible.\n</li>\n</ul>\n</li>\n<li><strong>Establish Formal Governance Policy</strong>\n</li>\n</ol>\n<p>Define and enforce policy stating: “Privileged administrative accounts shall not be assigned generative AI productivity licenses unless formally approved through documented security review and risk acceptance.”</p>\n<h5>Expected Secure State</h5>\n<p>No account assigned a Microsoft 365 Copilot license should hold standing directory administrative roles. Privileged access must be isolated, time-bound, and non-Copilot-enabled.</p>\n<p>This aligns with Zero Trust principles of least privilege, role separation, and blast-radius reduction.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators who used Copilot from their privileged accounts lose it there and use Copilot only from their standard user accounts; everyday users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enforce account segmentation by removing Copilot licenses from standing administrative accounts; admins switch to dedicated privileged accounts (without Copilot) for management tasks, which may require workflow adjustments.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-MgUserLicense -UserId <AdminUserId> -AddLicenses @() -RemoveLicenses @('<CopilotSkuId>')",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra, Microsoft 365 Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Microsoft 365 admin center",
+      "url": "https://admin.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/microsoft-365-copilot-privacy",
+      "Text": "Data, Privacy, and Security for Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/security-microsoft-365-copilot",
+      "Text": "Security for Microsoft 365 Copilot"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

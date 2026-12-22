@@ -1,25 +1,64 @@
 {
-    "FindingName": "No Conditional Access Policies Mitigate User Risk",
-    "Description": "No Conditional Access Policies were found that block sign-in or force password resets on users with a risk of medium of higher. This configuration allows users that have shown indicators of risk or compromise to successfully sign in and access organization resources.",
-    "Remediation": "Create or modify Conditional Access Policies to include defined sign-in risk values. An example configuration: Navigate to Azure Active Directory/Microsoft Entra &rarr; Navigate to Conditional Access (Security &rarr; Conditional Access in Azure Active Directory/Protect & Secure &rarr; Conditional Access in Microsoft Entra) &rarr; Select '+ New Policy' &rarr; Select Users &rarr; 'All Users' &rarr; Select 'Cloud apps or actions' &rarr; Select 'All cloud apps' &rarr; Select 'Conditions' &rarr; Select 'User risk' &rarr; Select 'Yes' to configure &rarr; Select desired risk configurations &rarr; Select 'Grant Controls' &rarr; Select 'Block access' or 'Require password change' &rarr; Change the 'Enable policy' value to 'On' &rarr; Select 'Create'.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Configured Conditional Access Policy",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00189",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Conditional Access Policies Mitigate User Risk",
+  "Description": "No Conditional Access Policies were found.",
+  "Remediation": "<p>Create or modify Conditional Access Policies to include defined sign-in risk values. An example configuration: Navigate to Microsoft Entra &gt; Navigate to Conditional Access (Security &gt; Conditional Access in Microsoft Entra/Protect &amp; Secure &gt; Conditional Access in Microsoft Entra) &gt; Select '+ New Policy' &gt; Select Users &gt; 'All Users' &gt; Select 'Cloud apps or actions' &gt; Select 'All cloud apps' &gt; Select 'Conditions' &gt; Select 'User risk' &gt; Select 'Yes' to configure &gt; Select desired risk configurations &gt; Select 'Grant Controls' &gt; Select 'Block access' or 'Require password change' &gt; Change the 'Enable policy' value to 'On' &gt; Select 'Create'.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> A user flagged as risky (for example with leaked credentials) is required to perform a secure password reset or is blocked until remediated, interrupting access until the user proves identity and resets their password.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create a Conditional Access policy acting on user risk (requires Entra ID P2); ensure self-service password reset is configured so users can self-remediate, and pilot in report-only mode to gauge how many users will be challenged.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured Conditional Access Policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Mitigate User Risk' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') }; userRiskLevels = @('high','medium') } -GrantControls @{ operator = 'AND'; builtInControls = @('mfa','passwordChange') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
+      "Text": "What is Conditional Access in Azure Active Directory?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
+      "Text": "Common Conditional Access Policies"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
+      "Text": "Raising the Baseline Security for all Organizations in the World"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/conditional-access/overview",
-            "Text": "What is Conditional Access in Azure Active Directory?"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/conditional-access/concept-conditional-access-policy-common",
-            "Text": "Common Conditional Access Policies"
-        },
-        {
-            "Url": "https://techcommunity.microsoft.com/t5/azure-active-directory-identity/raising-the-baseline-security-for-all-organizations-in-the-world/ba-p/3299048",
-            "Text": "Raising the Baseline Security for all Organizations in the World"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.6",
+          "ControlName": "(E5 L1) Enable Identity Protection user risk policies",
+          "ControlDescription": "Microsoft Entra ID Protection user risk policies detect the probability that a user account has been compromised. Note: While Identity Protection also provides two risk policies with limited conditions, Microsoft highly recommends setting up risk-based policies in Conditional Access as opposed to the \"legacy method\" for the following benefits: Enhanced diagnostic data Report-only mode integration Graph API support Use more Conditional Access attributes like sign-in frequency in the policy"
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

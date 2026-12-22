@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00372",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.22",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Secure Boot-Enabled Windows Devices with Certificate Updates Required",
+  "Description": "Secure Boot signing certificates issued by Microsoft in 2011 began expiring in June 2026 (MC1309552, MC1315905). Devices where Secure Boot is enabled but certificates have not been updated to the 2023 versions (Microsoft Corporation KEK 2K CA 2023, Windows UEFI CA 2023, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023) will be unable to validate new bootloaders and may encounter compatibility issues with future Windows security updates. Whether automatic or manual deployment is required depends on each device's confidence level classification in the Windows Autopatch Secure Boot Status Report (Reports > Windows Autopatch > Windows quality updates > Reports tab > Secure Boot status). This inspector identifies Windows devices managed by Intune where Secure Boot is enabled and certificate status cannot be confirmed as current.\n\nOne or more Intune-enrolled Windows devices report Secure Boot as enabled, and their certificate status cannot be confirmed as current via Graph. The affected devices have been exported for review against the Windows Autopatch Secure Boot Status Report.",
+  "Remediation": "<p>Review the Windows Autopatch Secure Boot Status Report in the Microsoft Intune admin center (Reports &gt; Windows Autopatch &gt; Windows quality updates &gt; Reports tab &gt; Secure Boot status). For devices classified as High confidence with ConfigureHighConfidenceOptOut = 0, certificate updates deploy automatically via Windows Update and no action is required. For devices classified as Under Observation or No Data Observed - Action Required, deploy certificate updates manually using the EnableSecurebootCertificateUpdates policy or via Intune Proactive Remediations. Do not deploy to devices classified as Temporarily Paused until Microsoft and the OEM issue a supported resolution. Review the confidence level for each device before deploying broadly.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users when handled proactively; updating the Secure Boot certificates keeps affected devices able to receive trusted boot updates, avoiding future boot or update failures.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review the Windows Autopatch Secure Boot status report and apply the certificate update to affected devices; the 2026 certificate expirations have passed, so this is remediation of a live gap rather than preparation. Stage carefully, as Secure Boot certificate changes touch firmware and should be validated before broad rollout.</span>",
+  "DefaultValue": "Secure Boot certificates current on all Intune-enrolled Windows devices with Secure Boot enabled",
+  "ExpectedValue": "All Secure Boot-enabled Windows devices report certificate status as Up to date in the Autopatch Secure Boot Status Report",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/deployment/windows-autopatch/monitor/secure-boot-status-report",
+      "Text": "Autopatch Secure Boot Status Report"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/blog/windows-itpro-blog/act-now-secure-boot-certificates-expire-in-june-2026/4426856",
+      "Text": "Secure Boot certificates expire in June 2026"
+    },
+    {
+      "Url": "https://techcommunity.microsoft.com/blog/windows-itpro-blog/secure-boot-playbook-for-certificates-expiring-in-2026/4469235",
+      "Text": "Secure Boot playbook for certificates expiring in 2026"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/intune-devices-manageddevice-get",
+      "Text": "Get managedDevice (Graph)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

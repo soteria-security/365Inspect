@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00261",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.08.10",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Default Guest Invite Permissions",
+  "Description": "By default, Azure tenants allow all users to invite guests. These default settings extend to guest accounts as well, allowing guests to invite other external guests into the tenant.\n\nAll users, including guests, can invite guests into the tenant.",
+  "Remediation": "<p>Guest invites may be restricted by navigating to the Microsoft Entra blade &gt; External Identities &gt; External Collaboration Settings, or by going to the Microsoft Entra blade &gt; User Settings &gt; Manage external collaboration settings and toggling 'Members can invite' and 'Guests can invite' to No. Alternatively, this can be configured using the following PowerShell command: Update-MgPolicyAuthorizationPolicy -AllowInvitesFrom 'adminsAndGuestInviters'</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Most users and guests can no longer invite external guests; people who legitimately need to invite externals must hold the guest-inviter role or route invitations through an admin, adding a step to onboarding external collaborators.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators restrict guest invitations to admins and designated guest inviters; communicate the approved invitation path so legitimate external collaboration is not stalled.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthorizationPolicy -AllowInvitesFrom 'adminsAndGuestInviters'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://aadinternals.com/post/limit-user-access/",
+      "Text": "Block user access to Azure AD PowerShell and Graph API Explorer"
+    },
+    {
+      "Url": "https://www.pentestpartners.com/security-blog/azure-ad-attack-of-the-default-config/",
+      "Text": "Azure AD - Attack of the Default Config"
+    },
+    {
+      "Url": "https://medium.com/soteria-security/azure-ad-default-configuration-blunders-c7abddeae56",
+      "Text": "Azure AD Default Configuration Blunders"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/fundamentals/users-default-permissions#restrict-member-users-default-permissions",
+      "Text": "Restrict member users' default permissions"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "External Identities",
+          "Control": "5.1.6.3",
+          "ControlName": "(L2) Ensure guest user invitations are limited",
+          "ControlDescription": "By default, all users in the organization, including B2B collaboration guest users, can invite external users to B2B collaboration. The ability to send invitations can be limited by turning it on or off for everyone, or by restricting invitations to certain roles. The recommended state is Only users assigned to specific admin roles can invite guest users or No one in the organization can invite guest users including admins (most restrictive)."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

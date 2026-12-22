@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00206",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Applications Registered to Tenant Configured for Persistence",
+  "Description": "Registered applications within the Tenant can grant excessive OAuth permissions to the associated application and in turn grants those permissions to whomever is controlling the application. Registered applications have been used more frequently to exfiltrate data or maintain persistence in tenants. Applications were found registered to this tenant that hold permissions to user mailboxes that may allow attackers to obtain persistence in the environment.\n\nApplications were found registered to this tenant that hold permissions to user mailboxes which may allow attackers to obtain persistence in the environment. The applications have been exported for review.",
+  "Remediation": "<p>Remove unapproved applications and review OAuth permission grants. Ensure that unapproved permission grants can be detected. Permanent remediation can be accomplished by configuring the Admin Consent Workflow in Microsoft Entra and performing regular audits of all applications within the tenant.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; an application stops functioning if it is removed as part of eliminating an attacker persistence mechanism.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators remove unapproved or persistence-configured applications and stand up the admin consent workflow with regular app audits; validate each application before removal, because deleting a legitimate but over-permissioned app will break its integration.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": [
+    {
+      "Url": "https://darktrace.com/blog/how-abuse-of-perfectdata-software-may-create-a-perfect-storm-an-emerging-trend-in-account-takeovers",
+      "Text": "How Abuse of 'PerfectData Software' May Create a Perfect Storm: An Emerging Trend in Account Takeovers | Darktrace Blog"
+    },
+    {
+      "Url": "https://www.huntress.com/blog/legitimate-apps-as-traitorware-for-persistent-microsoft-365-compromise",
+      "Text": "Legitimate Apps as Traitorware for Persistent Microsoft 365 Compromise"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/permissions-reference#offline_access",
+      "Text": "offline_access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/permissions-reference#ewsaccessasuserall",
+      "Text": "EWS.AccessAsUser.All"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.3",
+          "ControlName": "(L2) Ensure password addition is blocked for applications",
+          "ControlDescription": "In Microsoft Entra ID, applications and service principals can authenticate using either certificate credentials or password credentials (also referred to as client secrets). This setting enforces a tenant-wide restriction that prevents new password credentials from being added to any application registration or service principal. The policy is implemented through the default app management policy and applies to all applications unless scoped exceptions are configured."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.4",
+          "ControlName": "(L1) Ensure password lifetime for applications does not exceed 180 days",
+          "ControlDescription": "In Microsoft Entra ID, applications and service principals can authenticate using password credentials (also referred to as client secrets). This setting enforces a tenant- wide maximum lifetime for new password credentials added to any application registration or service principal. When enabled, any client secret created must have an expiration date that falls within the configured maximum, which for this recommendation is 180 days or less. The policy is implemented through the default app management policy and applies to all applications unless scoped exceptions are configured."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

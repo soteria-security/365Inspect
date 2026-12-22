@@ -1,49 +1,58 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+Function Inspect-IPInUrlIsSpam {
+    Try {
+        $policies = Get-HostedContentFilterPolicy | Where-Object { $_.Name -notlike "*Preset Security Policy*" }
 
-function Inspect-IPInUrlIsSpam {
-Try {
-	$policies = Get-HostedContentFilterPolicy
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-	$settingOff = @()
+        $settingOn = 0
 
-	$settingOn = @()
+        $totalCount = ($policies | Measure-Object).Count
 
-	Foreach ($policy in $policies){
-		If ($policy.IncreaseScoreWithNumericIps -eq "On") {
-			$settingOn += $policy.Name
-		}
-		elseif ($policy.IncreaseScoreWithNumericIps -ne "On") {
-			$settingOff += "$($policy.Name): $($policy.IncreaseScoreWithNumericIps)"
-		}
-	}
+        Foreach ($policy in $policies) {
+            If ($policy.IncreaseScoreWithNumericIps -eq "On") {
+                $settingOn ++
+            }
+            elseif ($policy.IncreaseScoreWithNumericIps -ne "On") {
+                $result = [PSCustomObject]@{
+                    Name  = $policy.Name
+                    Prop  = [PSCustomObject]@{
+                        IncreaseScoreWithNumericIps = $($policy.IncreaseScoreWithNumericIps)
+                    }
+                    State = ''
+                }
 
-	If (($settingOn | Measure-Object).Count -eq 0){
-		return $settingOff
-	}
+                $results.Add($result)
+            }
+        }
 
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
+        $finding.AffectedObjects = $results
 
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 }
 
 return Inspect-IPInUrlIsSpam
-
-

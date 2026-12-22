@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00190",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.28.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Deleted User Account Metrics",
+  "Description": "User accounts returned by this finding have been deleted from Microsoft Entra. User accounts are placed into Microsoft Entra's Recycle Bin for a period of thirty (30) days from the date of deletion before being permanently purged. Accounts are deleted when administrators delete the account, the account is no longer synchronized from an on-premise environment, or automated workflows issue a delete action. It is recommended to review these accounts to ensure all deleted accounts are expected.\n\nOne or more user accounts are currently in a deleted state in the tenant and have been exported for review.",
+  "Remediation": "<p>Review the list of users who are in a deleted state, determine if these accounts are expected and restore any unexpected accounts. Accounts may be restored following the procedures outlined in the linked reference documentation.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> A user whose account was unexpectedly deleted regains access if an administrator restores it from the recycle bin within the 30-day window; otherwise there is no change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators review recently deleted accounts and restore any removed in error before the 30-day purge; this is a review action with no effect on active users.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Restore-MgDirectoryDeletedItem -DirectoryObjectId '<UserId>'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/enterprise-users/",
+      "Text": "Enterprise user management documentation"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/troubleshoot/active-directory/restore-deleted-user-accounts",
+      "Text": "How to restore deleted user accounts in Microsoft 365, Azure, and Intune"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

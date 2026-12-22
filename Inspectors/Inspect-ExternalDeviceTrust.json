@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00255",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "External Device Compliance Trusted",
+  "Description": "The External Device Compliance Trusted configuration in Microsoft Entra ID allows Conditional Access policies to accept device compliance claims from external organizations' tenants, enabling access to resources for users with compliant devices. Misconfigurations in this setting can permit unverified or non-compliant devices from external tenants to gain unauthorized access to sensitive data or applications. If overly permissive, this trust relationship may allow attackers to exploit compromised devices from external tenants to establish persistence, exfiltrate data, or bypass security controls within the tenant, undermining the organization's zero-trust posture. Regular auditing and strict validation of external device compliance are critical to prevent such risks.\n\nThe tenant trusts device compliance claims, hybrid Microsoft Entra joined device claims, or both, from external tenants. The specific trusted claims are listed in the affected objects.",
+  "Remediation": "<p>To remediate risks associated with the External Device Compliance Trusted configuration, restrict device compliance trust to only verified external tenants and enforce strict Conditional Access policies. In the Microsoft Entra admin center, navigate to Identity &gt; External Identities &gt; Cross-tenant access settings, select Inbound access settings, and disable Trust device compliance for untrusted tenants. Alternatively, use Microsoft Graph PowerShell to disable trust with Update-MgPolicyCrossTenantAccessPolicyPartner -PartnerTenantId '<code>&lt;ExternalTenantId&gt;</code>' -CrossCloudAzureActiveDirectoryTenant @{ IsCompliantDeviceAccepted = $false }. Audit trusted tenants regularly and remove unnecessary trust relationships. Additionally, enforce device compliance via Conditional Access by navigating to Identity &gt; Protection &gt; Conditional Access, creating a policy requiring compliant devices (New-MgIdentityConditionalAccessPolicy with BuiltInControls = @('compliantDevice') in PowerShell), and enabling MFA for external users. Monitor sign-in logs (Identity &gt; Monitoring &amp; health &gt; Sign-in logs or Get-MgAuditLogSignIn -Filter 'deviceDetail/isCompliant eq false') to detect and block non-compliant device access, ensuring attackers cannot exploit misconfigured trust to gain persistence or exfiltrate data.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users from external organizations whose device compliance was trusted may be challenged or blocked if that trust is restricted; internal users are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators restrict external device compliance trust to verified tenants and enforce strict Conditional Access; confirm which partner tenants legitimately rely on this trust before removing, to avoid blocking sanctioned cross-org access.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyCrossTenantAccessPolicyPartner -CrossTenantAccessPolicyConfigurationPartnerTenantId '<ExternalTenantId>' -InboundTrust @{ IsCompliantDeviceAccepted = $false }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-settings-b2b-collaboration#to-change-inbound-trust-settings-for-mfa-and-device-claims",
+      "Text": "Manage cross-tenant access settings for B2B collaboration"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview",
+      "Text": "Overview: Cross-tenant access with Microsoft Entra External ID"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

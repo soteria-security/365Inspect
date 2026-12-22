@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00290",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.27",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Dormant OAuth Grants and Inactive Service Principals",
+  "Description": "Dormant OAuth grants represent silent persistence. A phishing victim consented to an app long ago, the application still holds tokens or can request new ones, and the absence of recent activity means no operational signal would surface compromise. Stale and abandoned OAuth applications also represent unmanaged software inventory that drifts further from documentation over time.\n\nService principals were found in the tenant that hold active OAuth permission grants (delegated, application-level, or both) but have not signed in within the last 90 days, never signed in at all despite being registered for over 30 days, or signed in over 180 days ago. One or more of these never-used or abandoned service principals hold sensitive-scope grants.",
+  "Remediation": "<p>Review each affected service principal. For applications with documented owners, confirm whether the app is still in use; if not, revoke the consent grants and remove the service principal. Apps that have never signed in despite being registered for 30+ days should be inspected immediately for evidence of opportunistic registration by an attacker. Establish a quarterly review cadence over OAuth applications and use Microsoft Entra ID's access reviews feature to drive ownership-attested cleanup. The threshold values used in this inspector (30 days for never-used grace period, 90 days for stale, 180 days for abandoned) can be tuned to your organization's review cadence.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; a dormant application is removed or its access revoked, which affects users only if an app thought unused is actually still relied upon.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review dormant service principals (no sign-in in 90 days or never used) and revoke grants or remove the principals; confirm with owners before removing, because some apps run non-interactively and may still be needed.</span>",
+  "DefaultValue": "All consented apps actively used; grants revoked when use ceases",
+  "ExpectedValue": "Service principals show recent sign-in activity proportional to documented business need; grants without corresponding sign-in activity are revoked within the organization's review cadence",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgServicePrincipal -ServicePrincipalId <ServicePrincipalId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Applications > Enterprise applications",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Service Principal",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/serviceprincipalsigninactivity",
+      "Text": "servicePrincipalSignInActivity resource (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/detect-and-remediate-illicit-consent-grants",
+      "Text": "Detect and remediate illicit consent grants in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/id-governance/access-reviews-overview",
+      "Text": "Microsoft Entra access reviews"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

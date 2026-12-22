@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00116",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive Allowed to Sync to Unmanaged Domains",
+  "Description": "By default, OneDrive allows synchronization to all unmanaged domains and workgroups. Hybrid Organizations should determine if this is appropriate for their business. Cloud-only organizations should use Conditional Access Policies in place of domain GUID restrictions.\n\nTenant sync restrictions are not enabled, so OneDrive clients can sync to any domain.",
+  "Remediation": "<p>Verify that the current configuration is appropriate and meets all applicable organizational policies and regulatory requirements. Administrators may configure these options via PowerShell. Example: Set-PnPTenantSyncClientRestriction -DomainGuids {Active Directory GUID}</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users on devices that are not joined to an approved domain can no longer sync OneDrive from those devices; users on managed, domain-joined devices are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators restrict OneDrive sync to approved domain GUIDs (Set-PnPTenantSyncClientRestriction); inventory which devices and domains legitimately sync first, since this blocks sync from unmanaged devices.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "PnP.PowerShell - Set-PnPTenantSyncClientRestriction -DomainGuids '<DomainGuid>'\nMicrosoft.Online.SharePoint.PowerShell - Set-SPOTenantSyncClientRestriction -Enable -DomainGuids '<DomainGuid>'",
+  "PowerShellModule": "PnP.PowerShell, Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-US/sharepoint/allow-syncing-only-on-specific-domains?WT.mc_id=365AdminCSH_spo",
+      "Text": "Allow syncing only on computers joined to specific domains"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenantsyncclientrestriction?view=sharepoint-ps",
+      "Text": "Set-SPOTenantSyncClientRestriction"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

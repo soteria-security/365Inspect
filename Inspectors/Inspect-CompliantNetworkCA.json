@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00469",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Compliant Network Block Policy Excludes No Emergency Access Account",
+  "Description": "The Global Secure Access compliant network check is a Conditional Access network condition satisfied only when a user reaches Microsoft Entra ID through the Global Secure Access service for their own tenant. Microsoft's reference pattern pairs it with a block control: the policy targets all users and all resources, includes every network location, excludes the compliant network location, and blocks. The result is that a sign-in originating anywhere other than the organization's own Global Secure Access path is denied at the authentication plane.\n\nThat is a strong control and it is also a single point of failure for sign-in. It makes the identity layer depend on a network layer. A Global Secure Access service interruption, a client that fails to start, a device rebuilt without the client, a newly hired user whose device has not yet been provisioned, and a contractor or guest who will never run the client all produce the same outcome: the sign-in is blocked. Microsoft's own guidance for this policy directs administrators to exclude emergency access accounts before enabling it, for exactly this reason.\n\nThis inspector found at least one enabled policy matching that pattern with an empty exclusion set across users, groups, and directory roles. No account can bypass it. If the condition cannot be satisfied for any reason, there is no administrative path back into the tenant short of a Microsoft support case.\n\nThis inspector assesses policy configuration only. It does not verify that Conditional Access signaling for Global Secure Access is enabled, that any traffic forwarding profile is enabled, or which devices actually run the Global Secure Access client. Client coverage is not assessable through Microsoft Graph in an application-only assessment. See Inspect-GlobalSecureAccessState for the signaling and traffic forwarding state.\n\nAn enabled Conditional Access policy blocks access from every network location except the Global Secure Access compliant network location, and no user, group, or directory role is excluded from it. Every account in scope, including every administrator, depends on the Global Secure Access client or a configured remote network to sign in.",
+  "Remediation": "<p>Soteria recommends excluding the organization's emergency access accounts from every enforced compliant network block policy, and confirming that those accounts are covered by compensating controls such as phishing-resistant multifactor authentication, sign-in alerting, and periodic credential validation.</p>\n<p>Review the policy's remaining scope at the same time. Microsoft recommends excluding service accounts and service principals as well, replacing them with managed identities where the organization controls the code, and excluding the Microsoft Intune and Microsoft Intune Enrollment applications where devices are enrolled into Intune. Global Secure Access traffic profiles and the Global Secure Access policy service are excluded automatically and need no explicit entry.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Excluding emergency access accounts changes nothing for ordinary users. Those accounts are not used for day-to-day work and should carry no licenses or mailboxes.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators add an exclusion to an existing policy. The change takes effect within minutes and does not require the policy to be recreated. Emergency access accounts must already exist and be protected by compensating controls, because excluding them from this policy removes the network condition for those accounts.</span>",
+  "DefaultValue": "No compliant network Conditional Access policy exists until an administrator creates one",
+  "ExpectedValue": "Every enforced compliant network block policy excludes at least one emergency access account, group, or directory role",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "$policy = Get-MgIdentityConditionalAccessPolicy -Filter \"displayName eq 'Block non-compliant network'\"\nUpdate-MgIdentityConditionalAccessPolicy -ConditionalAccessPolicyId $policy.Id -BodyParameter @{ conditions = @{ users = @{ excludeGroups = @('<emergency-access-group-object-id>') } } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra admin center > Entra ID > Conditional Access > Policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/global-secure-access/how-to-compliant-network",
+      "Text": "Enable Compliant Network Check with Conditional Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access",
+      "Text": "Manage emergency access accounts in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/global-secure-access/overview-what-is-global-secure-access",
+      "Text": "What is Global Secure Access?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/compliantnetworknamedlocation?view=graph-rest-beta",
+      "Text": "compliantNetworkNamedLocation resource type"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

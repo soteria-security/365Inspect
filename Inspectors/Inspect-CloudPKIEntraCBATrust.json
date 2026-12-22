@@ -1,0 +1,61 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00436",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Trust for Microsoft Entra Certificate-Based Authentication",
+  "Description": "Where a Microsoft Cloud PKI certification authority is present in the Microsoft Entra certificate-based authentication trust store, every certificate that authority issues becomes a candidate credential for tenant sign-in. Two settings in the X509Certificate authentication method configuration then determine how strong that credential is. The authentication mode, x509CertificateAuthenticationDefaultMode, decides whether a certificate satisfies single-factor or multifactor authentication, and Microsoft states that the default protection level for all certificates on the tenant is single-factor authentication. The username binding set, certificateUserBindings, decides which certificate field is matched against which user attribute, evaluated in ascending priority order with the first match winning. Microsoft classifies PrincipalName, RFC822Name, IssuerAndSubject, and Subject as low-affinity bindings because they rest on reusable identifiers, and classifies SubjectKeyIdentifier, SHA1PublicKey, and IssuerAndSerialNumber as high-affinity bindings. Microsoft further states that the default affinity binding at the tenant level is low affinity, and that if multiple bindings are configured, Microsoft Entra certificate-based authentication is only as secure as the lowest-affinity binding. A Cloud PKI certification authority trusted for certificate-based authentication under a multifactor default mode and a low-affinity binding therefore lets a single certificate satisfy multifactor authentication for whichever account carries the matching reusable identifier.\n\nA Microsoft Cloud PKI certification authority is present in the Microsoft Entra certificate-based authentication trust store, certificate-based authentication is enabled on the tenant, the effective authentication mode for that authority is x509CertificateMultiFactor, and the effective username binding set still contains at least one low-affinity binding. Microsoft classifies PrincipalName, RFC822Name, IssuerAndSubject, and Subject as low affinity because they rest on reusable identifiers, and states that where multiple bindings are configured, Microsoft Entra certificate-based authentication is only as secure as the lowest-affinity binding. A single certificate issued by this authority therefore satisfies multifactor authentication for whichever account carries the matching reusable identifier, with no second factor required.",
+  "Remediation": "<p>Soteria recommends setting the tenant required affinity binding to high and replacing the low-affinity username bindings with SubjectKeyIdentifier, SHA1PublicKey, or IssuerAndSerialNumber mapped to certificateUserIds, in the Microsoft Entra admin center under Entra ID, Authentication methods, Certificate-based authentication. Populate certificateUserIds on every in-scope account first, because Microsoft warns that changing the tenant-wide required affinity binding without correct values in the user object can lock out the tenant. Stage the change against a pilot group, confirm the binding used in the Microsoft Entra sign-in logs, and only then apply it tenant wide. Where the Cloud PKI hierarchy is not intended for tenant sign-in, remove the certification authority from the certificate-based authentication trust store instead.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Raising the required affinity binding changes which certificate a user can sign in with, and any account whose certificateUserIds value is missing or incorrect is unable to authenticate with a certificate until the value is populated.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators must populate certificateUserIds for every in-scope account, stage the binding change through a pilot group, and validate against the Microsoft Entra sign-in logs before applying it tenant wide.</span>",
+  "DefaultValue": "x509CertificateAuthenticationDefaultMode = x509CertificateSingleFactor, tenant default affinity binding = low, default username binding maps Principal Name to userPrincipalName",
+  "ExpectedValue": "Required affinity binding = high with username bindings on SubjectKeyIdentifier, SHA1PublicKey, or IssuerAndSerialNumber mapped to certificateUserIds, and x509CertificateAuthenticationDefaultMode = x509CertificateMultiFactor",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/policies/authenticationMethodsPolicy/authenticationMethodConfigurations/X509Certificate'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra admin center > Entra ID > Authentication methods > Certificate-based authentication",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Certification Authority",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-certificate-based-authentication-technical-deep-dive",
+      "Text": "Microsoft Entra CBA technical deep dive (high-affinity and low-affinity binding table; lowest-affinity binding governs)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/how-to-certificate-based-authentication",
+      "Text": "Set up Microsoft Entra CBA (default protection level, default affinity binding, PKI-based trust store)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/x509certificateauthenticationmethodconfiguration?view=graph-rest-beta",
+      "Text": "x509CertificateAuthenticationMethodConfiguration resource type, Microsoft Graph beta"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-certificate-based-authentication-certificateuserids",
+      "Text": "Certificate user IDs in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

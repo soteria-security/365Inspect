@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00078",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune Device Configuration Policies",
+  "Description": "Intune Device Configuration Policies\n\nNo device configuration policies were found in the tenant.",
+  "Remediation": "<p>Soteria recommends creating device configuration policies to enforce standardized, policy-aligned settings across managed devices, with configurations and assignments in line with company policies.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users may notice standardized device settings or restrictions applied to managed devices; the device continues to work but conforms to the managed configuration.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review Intune device configuration policies and assignments to confirm they are expected and policy-aligned; configuration changes can alter device behavior for assigned users, so validate before broad assignment.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "If applicable, configured policies",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/mem/intune/configuration/device-profile-create",
+    "Text": "Create a device profile in Microsoft Intune"
+  },
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

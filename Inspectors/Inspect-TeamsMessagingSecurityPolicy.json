@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00308",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Messaging Security Policy Lacks Defender for Office Coverage",
+  "Description": "Microsoft Teams chat is increasingly used as a phishing and malware delivery channel. Microsoft Defender for Office 365 (MDO) extends Safe Links and Safe Attachments to Teams chat, and the April 2026 Roadmap item 560702 introduced a Teams Security Detection Report in the Teams Admin Center surfacing impersonation, malicious URL, and weaponizable file detections. Teams messaging policies (Get-CsTeamsMessagingPolicy) and the MDO Teams ZAP / Safe Links / Safe Attachments toggles together govern this protection.\n\nSafe Links for Teams is worth more than its single toggle suggests, because Microsoft keeps extending what rides on it. Teams URL protection in Defender for Office 365 now also decodes and evaluates the destination behind a QR code in an inline image, across one-to-one chats, group chats, meeting chats, and channels, for internal and external senders (MC1490905, generally available from early October 2026 and completing early November 2026). That extension rides on the existing Teams URL protection capability, so a tenant that fails this finding forgoes the QR coverage as well, and a tenant that passes it inherits the QR coverage at no additional cost. The analysis is post-delivery, and detections surface in Advanced Hunting in the MessageUrlInfo table with UrlLocation set to QRCode.\n\nA separate Teams-native malicious QR code detection (MC1526651) is governed by the Malicious URL protection setting in Teams admin center under Settings and policies > Messaging Safety, rather than by Safe Links. That control is read through Get-CsTeamsMessagingConfiguration and is not assessed by this inspector; review UrlReputationCheck, ContentBasedPhishingCheck, and FileTypeCheck on that surface separately.\n\nThis inspector also assesses the Teams end-user security reporting chain. Where a reporting observation is present alongside this coverage gap, it appears in the affected objects below and is described in full on the separate reporting outcomes of this inspector.\n\nPolicies were found that allow Teams chat with file sharing enabled but the corresponding MDO Teams protections are disabled or weakened, leaving Teams chat as a less-protected delivery vector compared to Exchange.",
+  "Remediation": "<p>Enable Safe Links for Teams in every applicable SafeLinksPolicy (EnableSafeLinksForTeams = $true) and enable Teams ZAP in the corresponding anti-malware / anti-phish policy. In the Teams Admin Center under Messaging policies, restrict file sharing to OneDrive/SharePoint (rather than third-party storage) and disable URL preview for unsanctioned sources where feasible. Configure programmatically via Set-SafeLinksPolicy -EnableSafeLinksForTeams $true and Set-CsTeamsMessagingPolicy.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Links shared in Teams are checked at click time and risky third-party file providers may be disabled, so users see link protection in Teams and lose some external storage options; core collaboration is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Safe Links for Teams (Set-SafeLinksPolicy -EnableSafeLinksForTeams $true) and disable third-party file storage providers in the Teams messaging policy; communicate the storage-provider change to affected users.</span>",
+  "DefaultValue": "Teams messaging policy default allows file sharing; SafeLinksForTeams may not be explicitly enabled",
+  "ExpectedValue": "Every Safe Links policy applied to Teams users has EnableSafeLinksForTeams=true; Teams messaging policies restrict third-party storage providers; Teams ZAP enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "ExchangeOnlineManagement - Set-SafeLinksPolicy -Identity '<PolicyName>' -EnableSafeLinksForTeams $true\nMicrosoftTeams - Set-CsTeamsMessagingPolicy -Identity '<PolicyName>' -AllowBox $false -AllowDropbox $false -AllowGoogleDrive $false -AllowShareFile $false -AllowEgnyte $false",
+  "PowerShellModule": "ExchangeOnlineManagement, MicrosoftTeams",
+  "AdminCenter": "Microsoft Defender > Policies & rules > Safe Links / Microsoft Teams admin center > Messaging policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    },
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-links-about",
+      "Text": "Safe Links in Microsoft Defender for Office 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/messaging-policies-in-teams",
+      "Text": "Manage messaging policies in Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/teams/set-csteamsmessagingpolicy",
+      "Text": "Set-CsTeamsMessagingPolicy"
+    },
+    {
+      "Url": "https://admin.microsoft.com/adminportal/home#/MessageCenter/:/messages/MC1490905",
+      "Text": "Post-delivery protection for malicious QR codes in Microsoft Teams (Message Center MC1490905)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

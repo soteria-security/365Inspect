@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00119",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OneDrive Document Libraries With Versioning Disabled",
+  "Description": "A library with versioning switched off keeps no version history at all. This is a strictly worse recovery posture than a reduced major version limit: a library capped at 100 versions can still be rolled back, while a library with versioning disabled cannot be rolled back at all.\n\nAttackers abuse version history in ransomware against SharePoint and OneDrive by encrypting a file more times than the retained version count, which leaves no clean version to recover. Where versioning is disabled, that technique needs only a single pass, and ordinary user error such as an overwrite or a bad bulk edit is equally unrecoverable.\n\nMicrosoft applies version history limits hierarchically: an organization default flows to new libraries, a site may break inheritance, and a library may break inheritance again. A library reporting versioning as disabled has had the control turned off at the library level, so a correct organization default does not protect it.\n\nOne or more document libraries have version history disabled entirely. No previous versions of any file in these libraries are retained, so no file in them can be rolled back. The affected libraries have been exported for review.",
+  "Remediation": "<p>Soteria recommends enabling version history on every document library that holds business content, then confirming the retained version count is appropriate.</p>\n<p>Enable versioning on the library through Library settings &gt; Versioning settings, or set it through PnP PowerShell. Confirm afterwards that the library also carries a sensible major version limit, since enabling versioning without a limit inherits whatever the site or organization default provides.</p>\n<p>Note that this inspector reports the version <strong>count</strong> only. Where the organization uses automatic version history limits or a manual limit combined with an expiration period, the retained history is also bounded by age, which this check does not measure.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users cannot restore an earlier version of any file in these libraries, and cannot recover from an accidental overwrite without going to a backup or the recycle bin, which holds deleted items rather than prior versions.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Recovery options for these libraries are limited to backup and the recycle bin. Enabling versioning is non-disruptive and applies to versions created after it is turned on; it does not retroactively recreate history that was never captured.</span>",
+  "DefaultValue": "Enabled",
+  "ExpectedValue": "Enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-PnPList -Identity '<LibraryTitle>' -EnableVersioning $true -MajorVersions 500",
+  "PowerShellModule": "PnP.PowerShell",
+  "AdminCenter": "SharePoint Admin Center > Settings",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/document-library-version-history-limits",
+      "Text": "Version history limits for document library and OneDrive overview"
+    },
+    {
+      "Url": "https://support.microsoft.com/en-us/office/enable-and-configure-versioning-for-a-list-or-library-1555d642-23ee-446a-990a-bcab618c7a37",
+      "Text": "Enable and configure versioning for a list or library"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

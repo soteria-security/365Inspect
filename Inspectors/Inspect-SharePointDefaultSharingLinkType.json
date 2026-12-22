@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00232",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "SharePoint Default Sharing Link",
+  "Description": "SharePoint is the organization's hub for sharing files both internally and externally. SharePoint allows administrators to configure a number of security features, including the default link type available for sharing. By default, these links will auto-select 'Anyone with the link'. It is recommended to configure a more restrictive default option that is presented to the user.\n\nMicrosoft now exposes this control separately for SharePoint sites and for OneDrive. CoreDefaultShareLinkScope governs SharePoint sites and, in Microsoft's words, \"replaces the DefaultSharingLinkType\"; OneDriveDefaultShareLinkScope does the same for OneDrive. The two can be set independently, so OneDrive can be more permissive than SharePoint. This inspector evaluates both and falls back to the legacy tenant-wide DefaultSharingLinkType only where a scoped value is Uninitialized. The affected objects name which surface produced the result and whether it came from the scoped setting or the legacy fallback.\n\nA scope is treated as compliant, and is not reported, when CoreDefaultLinkToExistingAccess or OneDriveDefaultLinkToExistingAccess is True. Microsoft defines that as making the default a \"People with Existing Access\" link, which grants no new access at all and is the most restrictive option available.\n\nThe default sharing link type is set to 'Anyone with the link' (AnonymousAccess). Every share defaults to an unauthenticated link that grants access to anyone who obtains it, inside or outside the organization.",
+  "Remediation": "<p>Soteria recommends setting the default link scope explicitly for both SharePoint and OneDrive rather than relying on the legacy tenant-wide value.</p>\n<p>In the SharePoint admin center, navigate to Policies &gt; Sharing, expand 'File and folder links', and choose 'Specific people (only the people the user specifies)' or 'Only people in your organization'. Setting the default to 'People with existing access' is the most restrictive option and also satisfies this check.</p>\n<p>Set the scoped values directly so the result does not depend on a legacy fallback:</p>\n<pre><code>Set-PnPTenant -CoreDefaultShareLinkScope SpecificPeople -OneDriveDefaultShareLinkScope SpecificPeople</code></pre>\n<p>Verify both surfaces, since OneDrive is configured independently of SharePoint sites.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When users share, the default link targets specific people rather than anyone or the whole organization, so recipients must be named and may need to authenticate; users can still choose broader links deliberately.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the default sharing link type to Specific people in the SharePoint admin center; communicate the change, as the default no longer creates broad or anonymous links and users must opt into wider sharing.</span>",
+  "DefaultValue": "AnonymousAccess (Anyone with the link)",
+  "ExpectedValue": "Internal (Only people in your organization)",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -DefaultSharingLinkType Direct\nPnP.PowerShell - Set-PnPTenant -DefaultSharingLinkType Direct",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Manage sharing settings for SharePoint and OneDrive in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/solutions/microsoft-365-guest-settings?view=o365-worldwide",
+      "Text": "Microsoft 365 guest sharing settings reference"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant?view=sharepoint-ps",
+      "Text": "Set-SPOTenant reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.7",
+          "ControlName": "(L1) Ensure link sharing is restricted in SharePoint and OneDrive",
+          "ControlDescription": "This setting sets the default link type that a user will see when sharing content in OneDrive or SharePoint. It does not restrict or exclude any other options. The recommended state is Specific people (only the people the user specifies) or Only people in your organization."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00369",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Meeting Policies Do Not Require Explicit Recording Consent",
+  "Description": "Microsoft Teams meeting policies expose an ExplicitRecordingConsent setting that governs whether participants must explicitly agree before a meeting is recorded or transcribed. This complements the mandatory pre-meeting consent experience Microsoft is rolling out in the Teams admin center (Roadmap 561914). Supported values are Enabled (explicit consent is required from participants), Disabled (implicit consent, no explicit agreement required), and LegitimateInterest (a less restrictive consent basis). This inspector flags meeting policies where ExplicitRecordingConsent is not set to Enabled. Organizations with regulatory or two-party-consent obligations may need explicit consent enforced so that recording and AI transcription/recap of meetings is lawful and defensible.\n\nOne or more Teams meeting policies do not set ExplicitRecordingConsent to Enabled, so participants are not required to explicitly agree before a meeting is recorded or transcribed.",
+  "Remediation": "<p>For meeting policies that govern recorded or transcribed meetings subject to consent requirements, set ExplicitRecordingConsent to Enabled in the Teams admin center under Meetings &gt; Meeting policies, or with Set-CsTeamsMeetingPolicy -Identity '<code>&lt;PolicyName&gt;</code>' -ExplicitRecordingConsent Enabled. Where a less restrictive basis is a deliberate, documented decision (for example LegitimateInterest under a lawful basis), record the rationale.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When explicit consent is enabled, participants are prompted to agree before a meeting is recorded or transcribed and may decline; this is a one-time in-meeting prompt and does not otherwise change the meeting experience.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set ExplicitRecordingConsent to Enabled on policies covering meetings that are recorded or transcribed where consent is required, aligning Teams recording/AI capture with the organization compliance obligations.</span>",
+  "DefaultValue": "ExplicitRecordingConsent varies by policy; default policies may use Disabled (implicit consent)",
+  "ExpectedValue": "ExplicitRecordingConsent is set to Enabled for policies governing meetings subject to recording-consent requirements",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity '<PolicyName>' -ExplicitRecordingConsent Enabled",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center > Meetings > Meeting policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy",
+      "Text": "Set-CsTeamsMeetingPolicy (ExplicitRecordingConsent)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/meeting-recording",
+      "Text": "Teams meeting recording and consent"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

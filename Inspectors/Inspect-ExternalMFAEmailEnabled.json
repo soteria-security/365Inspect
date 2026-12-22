@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00257",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Email MFA Authentication Method Allowed for External Users",
+  "Description": "Email is considered an insecure method of MFA authorization due to the ease of successful attacks against this method.\n\nEmail MFA authentication method was identified as currently configured on the Tenant for external users. Email MFA authentication is used strictly for the Self Service Password Reset (SSPR) functionality for internal users.",
+  "Remediation": "<p>Ensure that all methods in use are appropriate and expected. It is recommended to avoid using the insecure SMS or email methods as a second form of authentication when possible.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> External guests who used an email one-time passcode to sign in must use a stronger method once email OTP is disabled; internal users are unaffected, and affected guests may need to re-register.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable email OTP for external and guest users and steer them to stronger methods where possible; confirm guest sign-in still works (for example via a Microsoft account or federation) before removing email OTP.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured MFA method",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAuthenticationMethodPolicyAuthenticationMethodConfiguration -AuthenticationMethodConfigurationId 'Email' -BodyParameter @{ state = 'disabled' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/azure/active-directory/authentication/concept-authentication-methods",
+    "Text": "What authentication and verification methods are available in Azure Active Directory?"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Authentication Methods",
+          "Control": "5.2.3.7",
+          "ControlName": "(L2) Ensure the email OTP authentication method is disabled",
+          "ControlDescription": "Authentication methods support a wide variety of scenarios for signing in to Microsoft 365 resources. Some of these methods are inherently more secure than others but require more investment in time to get users enrolled and operational. The email one-time passcode feature is a way to authenticate B2B collaboration users when they can't be authenticated through other means, such as Microsoft Entra ID, Microsoft account (MSA), or social identity providers."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00159",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Online Domain Sharing Restrictions Not Enabled",
+  "Description": "SharePoint Online, by default, allows users to share to any external domain allowing the organization a great deal of flexibility in collaboration with partner, client, and public users. Attackers will often attempt to exploit this configuration to exfiltrate organizational data. Administrators are able to configure SharePoint Online to restrict sharing to only known external domains, or block sharing to known malicious domains.\n\nSharePoint Online domain sharing restrictions are not enabled; the SharingDomainRestrictionMode is set to None.",
+  "Remediation": "<p>Determine if the current configuration is appropriate for the organization. Mitigation of the finding can be achieved by navigating to SharePointOnline Administrator Console &gt; Policies &gt; Sharing &gt; More external sharing settings &gt; check the Limit external sharing by domain box, select Allow only specific domains or Block specific domains and define allowed domains. Additionally, mitigation of the finding can be achieved by executing the following PowerShell command: Set-SPOTenant -SharingDomainRestrictionMode (AllowList | BlockList) (-SharingAllowedDomainList | -SharingBlockedDomainList) (Allowed or Blocked Domains in space separated list). Example: Allowed domains: Set-SPOTenant -SharingDomainRestrictionMode AllowList -SharingAllowedDomainList yourcompany.com mycompany.org Blocked domains: Set-SPOTenant -SharingDomainRestrictionMode BlockList -SharingBlockedDomainList yourcompany.com mycompany.org</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users can share externally only with people at approved domains; sharing with other external domains is blocked, so collaboration outside the allowlist stops until the domain is approved.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators enable domain-based external sharing restrictions (allow or deny list) in the SharePoint admin center; build the allowlist from known partner domains first, since enabling it blocks sharing with any domain not listed.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -SharingDomainRestrictionMode AllowList -SharingAllowedDomainList '<domain1.com domain2.com>'\nPnP.PowerShell - Set-PnPTenant -SharingDomainRestrictionMode AllowList -SharingAllowedDomainList '<domain1.com domain2.com>'",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell, PnP.PowerShell",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/Set-SPOTenant?redirectedfrom=MSDN&view=sharepoint-ps",
+      "Text": "Set-SPOTenant"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/restricted-domains-sharing",
+      "Text": "Restrict sharing of SharePoint and OneDrive content by domain"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.6",
+          "ControlName": "(L2) Ensure SharePoint external sharing is restricted",
+          "ControlDescription": "The external sharing features of SharePoint and OneDrive let users in the organization share content with people outside the organization (such as partners, vendors, clients, or customers). It can also be used to share between licensed users on multiple Microsoft 365 subscriptions if your organization has more than one subscription. The recommended state is Limit external sharing by domain > Allow only specific domains"
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

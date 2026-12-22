@@ -1,30 +1,34 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-Function Get-DirSyncSvcAcct {
+Function Inspect-DirSyncSvcAcct {
     Try {
-        $syncEnabled = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/organization").Value.onPremisesSyncEnabled
+        $syncEnabled = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/organization").Value.onPremisesSyncEnabled
 
-        $syncSvcAccounts = @()
-    
+        $syncSvcAccounts = [System.Collections.Generic.List[Object]]::new()
+
         If ($syncEnabled -eq $true) {
-            $syncSvcAccount = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/users?filter=startswith(displayName, 'On-Premises')").Value
-            
+            $syncSvcAccount = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/users?`$filter=startswith(displayName, 'On-Premises')").Value
+
             Foreach ($acct in $syncSvcAccount) {
-                $syncSvcAccounts += "$($acct.displayName) - $($acct.userPrincipalName)"
+                $syncSvcAccounts.Add("$($acct.displayName) - $($acct.userPrincipalName)")
             }
         }
-    
+
         If ($syncSvcAccounts) {
-            Return $syncSvcAccounts
+            $finding.AffectedObjects = $syncSvcAccounts
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -34,9 +38,10 @@ Function Get-DirSyncSvcAcct {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 
-Return Get-DirSyncSvcAcct
+Return Inspect-DirSyncSvcAcct

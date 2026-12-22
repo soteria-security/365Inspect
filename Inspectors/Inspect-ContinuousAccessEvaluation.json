@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00472",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Continuous Access Evaluation Is Disabled for All Users by a Conditional Access Policy",
+  "Description": "Continuous access evaluation is the mechanism by which Exchange Online, SharePoint Online, Teams, and Microsoft Graph stop honouring an access token before it expires. Microsoft documents the events it responds to: the user account is deleted or disabled, the password is changed or reset, multifactor authentication is enabled for the user, an administrator explicitly revokes all refresh tokens, and high user risk is detected by Microsoft Entra ID Protection.\n\nDisabling it does not shorten the window. It removes the mechanism entirely for the principals in scope. Microsoft documents that access tokens in a continuous access evaluation session are long lived, \"up to 28 hours\", precisely because revocation is driven by events rather than by expiry. A policy that disables the control while leaving the session model in place is the worst of both positions: the revocation path is gone and the token lifetime assumption that justified it no longer holds.\n\nThe practical consequence is that disabling an account, resetting a password after a compromise, or explicitly revoking refresh tokens stops taking effect in minutes and instead waits for token expiry. For an incident responder this is the difference between containment and a window in which the adversary keeps working.\n\nThis configuration frequently arrives by accident rather than by decision. Microsoft's own migration path creates it. For tenants that enabled continuous access evaluation for only some users under the previous Security experience, or that explicitly disabled the preview, the documented migration behaviour is that selecting Migrate \"launches the new Conditional Access policy wizard, which includes All users\" and \"sets the new Customize continuous access evaluation Session control to Disabled.\" A tenant can therefore carry a tenant-wide disable that no administrator consciously chose, created by a wizard several years ago, with nothing in the portal flagging it.\n\nNote that critical event evaluation is a separate mechanism that \"doesn't rely on Conditional Access policies so it's available in any tenant\". This finding concerns the Conditional Access session control, which governs the policy evaluation path.\n\nAn enabled Conditional Access policy sets the continuous access evaluation session control to disabled and targets all users, which turns off near real time session revocation across the tenant.",
+  "Remediation": "<p>Soteria recommends removing the tenant-wide disable and restoring the default continuous access evaluation behaviour.</p>\n<p>Establish the origin of the policy first. Check whether it matches the migration pattern Microsoft documents, which is an all-users policy created at migration with the session control set to Disabled. A policy of that shape with no accompanying change record is almost certainly an artefact rather than a decision.</p>\n<p>Where the disable was deliberate, identify the specific problem it was working around. The common cause is a split tunnel, proxy, or SD-WAN topology where the address seen by Microsoft Entra ID differs from the address seen by the resource provider. Microsoft addresses that case directly: standard location enforcement is the default and already tolerates this variation by issuing a one hour token that suspends IP address checks at the resource while Microsoft Entra ID continues to enforce them. Disabling continuous access evaluation outright is not required to solve it.</p>\n<p>Re-enable in stages rather than tenant-wide in one change. Scope the policy to a pilot group, confirm through the sign-in logs that no unexpected blocks appear, then widen. Where location policies are in use, confirm first that named locations enumerate every egress address, including IPv6, that both Microsoft Entra ID and the resource providers can see.</p>\n<p>Where a documented business reason requires continuous access evaluation to remain off for a specific population, narrow the policy from all users to that population and record the exception, so the tenant-wide default returns to the protected state.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Minimal. Users returned to continuous access evaluation are re-prompted when their session state genuinely changes, which is the intended behaviour.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enumerate the current membership of the targeted groups and roles rather than relying on the group name, because the population may have drifted since the policy was authored.</span>",
+  "DefaultValue": "Continuous access evaluation is enabled automatically for tenants that configured nothing in the previous experience",
+  "ExpectedValue": "No enabled Conditional Access policy sets the continuous access evaluation session control to disabled for all users",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center > Entra ID > Conditional Access > Policies",
+  "AdminUri": [
+    {
+      "name": "Conditional Access",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Conditional Access Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation",
+      "Text": "Continuous access evaluation in Microsoft Entra"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/continuousaccessevaluationsessioncontrol?view=graph-rest-beta",
+      "Text": "continuousAccessEvaluationSessionControl resource type"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

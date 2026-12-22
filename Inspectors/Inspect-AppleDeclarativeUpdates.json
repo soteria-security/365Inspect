@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00452",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Both Apple Platforms Rely on Deprecated MDM Software Update Policies",
+  "Description": "Platform scope of this finding. This outcome covers iOS/iPadOS and macOS together, because both carry a gap. The per-platform verdict for each is in the affected objects and the two are remediated independently: they are separate settings-catalog groups and separate legacy resource types. Where the two platforms are in different states, this outcome reports the more severe one and the affected objects carry the exact state of each.\n\nUpdate enforcement is assigned for the affected platform, but it runs on the MDM-based policy model Apple deprecated and Microsoft has replaced. Microsoft Learn describes Declarative Device Management as \"a more reliable and autonomous approach than traditional MDM-based policies, which are now deprecated\".\n\nThis is a different condition from having no enforcement at all, and it carries a different risk profile. Today the legacy policy may still be applying updates. The exposure is that the mechanism is on a deprecation path on both sides: Apple removed the underlying settings and commands at OS 27, and Microsoft is removing the admin center surface where an administrator would otherwise notice. The failure mode is silent in both directions, which is why a scheduled migration matters more than the current enforcement status.\n\nThis inspector reads both configuration surfaces, because an inspector reading only one silently passes every tenant that used the other. It enumerates settings-catalog policies through configurationPolicies and their /settings, and the legacy iosUpdateConfiguration and macOSSoftwareUpdateConfiguration types under deviceConfigurations. It resolves assignment on both, and a policy that exists but is unassigned, or is targeted only by an exclusion, is not counted as coverage.\n\niOS/iPadOS and macOS are resolved independently and reported as separate rows, because they are separate settings-catalog groups and separate legacy resource types.\n\nScope and caveats. Only company-owned devices that are not enrolled through a user-enrollment method are counted. Microsoft supports declarative software updates on both Device Enrollment and Automated Device Enrollment, so both are in scope; personally owned and user-enrollment populations resolve as not applicable rather than as gaps. Declarative software update policies require iOS/iPadOS 17.0 or later and macOS 14.0 or later, so a fleet below those versions needs an OS upgrade path before the declarative policy can take effect.\n\nThis inspector reads Microsoft Graph beta for both surfaces: configurationPolicies has no v1.0 equivalent, and macOSSoftwareUpdateConfiguration is beta only. Beta carries no change guarantee. Sovereign-cloud availability of these resources has been confirmed only against the commercial cloud; a GCC High or DoD result should be treated as unverified until probed in that cloud.",
+  "Remediation": "<p>Build the equivalent Declarative Device Management policy for each affected platform in the Microsoft Intune admin center under Devices &gt; Manage devices &gt; Configuration, using a settings catalog policy for the iOS/iPadOS or macOS platform. Microsoft documents two models:</p>\n<ul>\n<li><strong>Latest version</strong>, using <strong>Declarative Device Management &gt; Software Update Enforce Latest</strong> with a <strong>Delay in Days</strong> and an <strong>Install Time</strong>.\n</li>\n<li><strong>Targeted version</strong>, using <strong>Declarative Device Management &gt; Software Update</strong> with <strong>Target OS Version</strong>, <strong>Target Build Version</strong>, and <strong>Target Date Time</strong>.\n</li>\n</ul>\n<p>Map the legacy policy's settings onto the closest declarative equivalent rather than recreating it from scratch, assign the new policy to the same population, and confirm the assignment resolves.</p>\n<p>Once the declarative policy is confirmed applying, retire the legacy <code>iosUpdateConfiguration</code> or <code>macOSSoftwareUpdateConfiguration</code> profile. Leaving it in place after migration creates two enforcement paths over the same devices.</p>\n<p>Message Center notice MC1470869 states that the legacy Apple software update user interface is removed in the Intune October 2026 (2610) service release, and warns that policies not updated to use DDM may leave devices failing to update after that change. That date is a Message Center commitment from MC1470869 and is not corroborated on Microsoft Learn; confirm it in the tenant's own Message Center before committing to a migration deadline.</p>\n<p>After assignment, monitor the OS version of targeted devices rather than the policy status alone. Microsoft cautions that a policy reporting <em>Success</em> only means the configuration installed, not that the device updated.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Little immediate change. Devices are already receiving enforced updates through the legacy policy. Migrating to the declarative model changes the enforcement mechanism rather than the fact of enforcement, though the deadline and restart behaviour should be reviewed against the current policy so the user experience does not shift unexpectedly.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators build the equivalent declarative policy, assign it, confirm it applies, and then retire the legacy policy. Running both concurrently during the transition is workable but should be time-boxed, since two enforcement mechanisms targeting the same devices make troubleshooting harder.</span>",
+  "DefaultValue": "Intune does not enforce Apple software updates until a policy is created and assigned",
+  "ExpectedValue": "Each enrolled Apple platform is covered by an assigned Declarative Device Management software update policy, with the deprecated MDM-based policies retired",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Devices > Manage devices > Configuration > Settings catalog",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Device Configuration Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-updates/apple/",
+      "Text": "Configure Update Policies for Apple Devices (Microsoft Intune)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-deviceconfigv2-devicemanagementconfigurationpolicy?view=graph-rest-beta",
+      "Text": "deviceManagementConfigurationPolicy resource type (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-deviceconfig-macossoftwareupdateconfiguration?view=graph-rest-beta",
+      "Text": "macOSSoftwareUpdateConfiguration resource type (Microsoft Graph beta)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

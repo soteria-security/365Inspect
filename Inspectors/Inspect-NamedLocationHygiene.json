@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00471",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "A Trusted Named Location Covers an Overly Broad Address Range",
+  "Description": "A named location marked as trusted is not simply a label. Microsoft documents two distinct consequences: Conditional Access policies can include or exclude the location, and sign-ins from trusted named locations improve the accuracy of Microsoft Entra ID Protection's risk calculation. The second consequence applies whether or not any Conditional Access policy references the location, so a trusted range influences risk scoring even in a tenant that never uses it as a policy condition.\n\nMicrosoft permits any CIDR mask greater than /8 in a named location. That allows a single entry to cover millions of public addresses. Soteria flags a trusted IPv4 range broader than /16 or a trusted IPv6 range broader than /48, because an organization's own public egress space is almost always a handful of small ranges rather than an allocation of that size. The threshold is a Soteria judgment, not a Microsoft rule, and a range that legitimately reflects a large owned allocation should be recorded as an accepted exception rather than changed.\n\nThe exposure is that an adversary operating from anywhere inside the flagged range receives the same treatment as an employee in the corporate office. Where a policy excludes trusted locations from a multifactor authentication requirement, the result is that the requirement is waived. Where no such policy exists, the result is still that Microsoft Entra ID Protection treats sign-ins from that space as more likely to be legitimate, which suppresses the risk detections that drive risk-based policies.\n\nMicrosoft also warns specifically against the related practice of adding addresses the organization does not exclusively control: \"Don't add non dedicated or nonenumerable egress IPs (x.x.x.x/y.y.y.y) into Trusted Named Location Conditional Access rules as it can weaken security.\"\n\nOne or more named locations marked as trusted contain an address range far larger than an organization's own public egress space, which extends trusted treatment to addresses the organization does not control.",
+  "Remediation": "<p>Soteria recommends reducing each flagged trusted location to the specific public addresses the organization owns or contracts for exclusively.</p>\n<p>Identify the real egress addresses first. Microsoft notes that for devices on a private network the evaluated address is the one the network uses to reach the public internet, not the internal address of the device. Confirm the list with the network team, and include both IPv4 and IPv6 addresses where the organization has IPv6 connectivity, because a missing IPv6 range produces unexpected policy results rather than a visible error.</p>\n<p>Where the broad range exists because egress addresses are shared, dynamic, or supplied by a cloud proxy or VPN provider, do not solve the problem by widening the range further. Microsoft recommends a device-based condition in that situation: \"When a cloud proxy is in place, a policy that requires a Microsoft Entra hybrid joined or compliant device can be easier to manage. Keeping an up-to-date list of IP addresses used by your cloud-hosted proxy or VPN solution is nearly impossible.\" Global Secure Access source IP restoration is the other documented option.</p>\n<p>Where the range is genuinely owned and the breadth is accurate, record the exception with the allocation evidence so a later review does not reopen it.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change. Removing an entry that can never match changes no sign-in outcome.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators verify that the remaining public ranges genuinely cover the intended networks before removing the inert entries, because the private entries may have been masking an incomplete public list.</span>",
+  "DefaultValue": "No named locations exist until an administrator creates them, and a new location is not marked trusted unless the administrator selects that option",
+  "ExpectedValue": "Trusted named locations contain only the specific public egress ranges the organization controls",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center > Entra ID > Conditional Access > Named locations",
+  "AdminUri": [
+    {
+      "name": "Named locations",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Named Location",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-assignment-network",
+      "Text": "Conditional Access Policy: Using Network Signals"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/ipnamedlocation",
+      "Text": "ipNamedLocation resource type"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00266",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.30.07",
+    "LastModifiedDate": "2026.15.09"
+  },
+  "FindingName": "Device Configuration Policy Explicitly Disables Config Refresh",
+  "Description": "Microsoft Intune's Device Config Refresh brings the familiar functionality of Group Policy (GPO) Refresh from on-premise Active Directory environments to the cloud and allows administrators to configure a device configuration policy that enforces settings in the configuration file, allowing reset of settings that might have drifted (e.g. changed by users running as local admin, malware, or third-party software) from the admin intent every 90 minutes. The Config Refresh settings in Intune allow administrators to configure the refresh period from the default 90 minutes to between 30 minutes and 24 hours. To enable Config Refresh, organization PCs must be running Windows 11, version 23H2 or version 22H2 with the June 2024 security update installed (or later).\n\nOne or more Windows device configuration policies were found with Config Refresh explicitly disabled.",
+  "Remediation": "<p>To mitigate this finding, navigate to Microsoft Intune admin center &gt; Devices &gt; Configuration &gt; +Create &gt; +New Policy &gt; Select 'Windows 10 and later' in the 'Platform' dropdown &gt; Select 'Settings catalog' from the 'Profile type' dropdown &gt; Create &gt; Create a descriptive name for the new policy, and complete the description field &gt; Select 'Next' &gt; Select '+ Add settings' on the 'Configuration setttings' tab &gt; Search for and select 'Config Refresh' &gt; Select 'Select all these settings' &gt; Configure the 'Refresh cadence' as desired &gt; Toggle 'Config refresh' from 'Disabled' to 'Enabled' &gt; Select 'Next' &gt; Configure Scope tags if desired &gt; Select 'Next' &gt; Configure the desired assignments, Soteria recommends selecting '+ Add all devices' under 'included groups' &gt; Select 'Next' &gt; Select 'Create'.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Users see device configuration settings reapplied automatically on a regular cadence, so unauthorized local changes are reverted to the managed baseline; routine use is otherwise unchanged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators create a settings-catalog policy enabling Device Config Refresh; this keeps devices aligned to policy by periodically reapplying settings, with minimal user-visible effect beyond settings staying enforced.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgDeviceManagementDeviceConfiguration -BodyParameter @{ '@odata.type' = '#microsoft.graph.windows10CustomConfiguration'; displayName = '<PolicyName>' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://techcommunity.microsoft.com/blog/windows-itpro-blog/intro-to-config-refresh-%e2%80%93-a-refreshingly-new-mdm-feature/4176921",
+      "Text": "Intro to Config Refresh - a refreshingly new MDM feature"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/mem/intune/configuration/device-profile-create",
+      "Text": "Create a device profile in Microsoft Intune"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

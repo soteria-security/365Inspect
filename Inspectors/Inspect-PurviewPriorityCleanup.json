@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00451",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.15",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Purview Priority Cleanup Can Override Preservation Lock In This Tenant",
+  "Description": "Preservation Lock is the strongest retention control Microsoft Purview offers. Microsoft documents that once a policy is locked, \"No one (including an administrator) can turn off the policy or make it less restrictive\", and that a locked policy \"can be increased or extended, but it can't be reduced, disabled, or turned off\". Organizations apply it precisely because they need to demonstrate that content cannot be removed early.\n\nPriority cleanup can override it. Microsoft states the override is unconditional for Exchange mailboxes, and applies to SharePoint and OneDrive where the retention settings are configured for delete-only. Because priority cleanup is enabled by default at the tenant level, a tenant that has invested in Preservation Lock holds an enabled path around it without having chosen to.\n\nThis finding does not assert that anything has been deleted or that any policy exists to do so. No priority cleanup policies are configured. What it reports is that the capability is available, that Preservation Lock is in force on at least one retention policy, and therefore that the organization has a decision to make which it may not know it has. Microsoft frames the same decision on its own page: \"highly regulated organizations that use Preservation Lock might want the additional safeguard of turning off priority cleanup at the tenant level to ensure that their policies remain in compliance with required regulations\".\n\nThe state is a Microsoft default rather than a client misconfiguration. The finding is raised so the default becomes a recorded decision.\n\nPriority cleanup is in preview at the time of writing. Microsoft's own page states it \"is rolling out in preview and subject to change\".",
+  "Remediation": "<p>Decide explicitly whether priority cleanup should remain enabled given the Preservation Lock obligations listed in the affected objects, and record the decision with its rationale so the next assessment sees a choice rather than a default.</p>\n<p>Where the organization concludes the capability should not be available, turn it off at Microsoft Purview portal &gt; Solutions &gt; Data Lifecycle Management &gt; Priority cleanup settings &gt; Configuration. This turns it off for Exchange, SharePoint, and OneDrive together.</p>\n<p>Where it should remain available, confirm the Priority Cleanup Admin role holders. Microsoft adds the role to Organization Management automatically and states it \"must be manually added to any other role group\", so any other role group holding it was granted deliberately.</p>\n<p>Add alert coverage over the published operations so that any future use is visible: <code>PriorityCleanupTagApplied</code> and <code>PriorityCleanupDelete</code> for mailboxes, and <code>PriorityCleanupTagApplied</code> and <code>PriorityCleanupFileRecycled</code> for SharePoint and OneDrive.</p>\n<p>Confirm unified audit log ingestion is enabled. Microsoft requires auditing to be in place at least one day before a first priority cleanup policy runs, so enabling it after a policy is created leaves a gap that cannot be filled retrospectively.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact. No priority cleanup policy exists.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No action is required. Turning the capability off, if the organization chooses to, blocks only the creation of new policies and is reversible from the same settings page.</span>",
+  "DefaultValue": "Priority cleanup is enabled by default at the tenant level",
+  "ExpectedValue": "Where retention policies are under Preservation Lock for regulatory reasons, the organization has made an explicit decision about whether priority cleanup should remain enabled, and holds the Priority Cleanup Admin role to the intended population with alerting and auditing in place",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-IPPSSession\n\nGet-RetentionCompliancePolicy -PriorityCleanup | Format-Table Name, Mode, Enabled\n\nGet-ManagementRoleAssignment -Role 'Priority Cleanup Admin' |\n    Format-Table RoleAssigneeName, RoleAssigneeType, Enabled",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Solutions > Data Lifecycle Management > Priority cleanup settings",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview portal",
+      "url": "https://purview.microsoft.com/"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/priority-cleanup-exchange",
+      "Text": "Use priority cleanup to expedite the permanent deletion of sensitive information from mailboxes"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/purview/priority-cleanup-onedrive-sharepoint",
+      "Text": "Override holds to clean up files for Copilot and reclaim storage"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-retentioncompliancepolicy",
+      "Text": "Get-RetentionCompliancePolicy (ExchangePowerShell)"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

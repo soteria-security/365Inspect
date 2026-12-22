@@ -1,97 +1,151 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
 
+. $licenseGate
 
-$path = "$($env:USERPROFILE)\Documents\Reports\365Inspect_Report_$(Get-Date -Format yyyy-MM-dd)"
-
-function Inspect-CAPolicies_userrisk {
+Function Inspect-CAPolicies_userrisk {
     Try {
+        # SOTERIA-VERIFIED 2026-10-20: gates on the requirement this inspector's own finding
+        # definitions declare, resolved through the shared rule table rather than a token
+        # comparison kept here. One vocabulary, one place to correct a rule, and the catalog is
+        # read once per run instead of once per inspector.
+        $licensed = Test-LicenseRequirement -Requirement 'Microsoft Entra ID P2' -Catalog @(Get-TenantLicenseCatalogCached)
+        $disabledPolicies = 0
+        $reportOnlyPolicies = 0
+        $noAction = 0
+        $discriminator = $null
 
-        $tenantLicense = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/subscribedSkus").Value).ServicePlans
-    
-        If ($tenantLicense.ServicePlanName -match "AAD_PREMIUM*") {
-        
-            $secureDefault = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy").Value)
-        
-            $conditionalAccess = (Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value
+        If ($licensed) {
+            $results = [System.Collections.Generic.List[Object]]::new()
+
+            $secureDefault = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/policies/identitySecurityDefaultsEnforcementPolicy")
+
+            $conditionalAccess = (Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value
 
             If ($secureDefault.IsEnabled -eq $true) {
-            
+                $secDef = [PSCustomObject]@{
+                    Name = "Secure Defaults Enabled. Conditonal Access Not Supported."
+                    Prop = [PSCustomObject]@{
+                        'Secure Defaults Enabled' = $secureDefault.IsEnabled
+                    }
+                }
+
+                $results.Add($secDef)
+
+                $discriminator = 'SecurityDefaultsEnabled'
             }
-            ElseIf (($secureDefault.IsEnabled -eq $false) -and ($conditionalAccess.count -eq 0)) {
-                return $false
+            ElseIf (($secureDefault.IsEnabled -eq $false) -and (($conditionalAccess | Measure-Object).count -eq 0)) {
+                $secDef = [PSCustomObject]@{
+                    Name = "No Conditional Access Policies Exist"
+                    Prop = [PSCustomObject]@{
+                        'Secure Defaults Enabled'           = $secureDefault.IsEnabled
+                        'Conditional Access Policies Count' = ($conditionalAccess | Measure-Object).count
+                    }
+                }
+
+                $results.Add($secDef)
+
+                $discriminator = 'NoPoliciesExist'
             }
             else {
-                $policies = ((Invoke-GraphRequest -method get -uri "https://$(@($global:graphURI))/beta/policies/conditionalAccessPolicies").Value | Where-Object { ($null -ne $_.conditions.userRiskLevels) -and (($_.conditions.userRiskLevels -eq 'high') -or ($_.conditions.userRiskLevels -eq 'medium')) })
+                $policies = ((Invoke-GraphRequest -Method GET -Uri "https://$(@($global:graphURI))/beta/identity/conditionalAccess/policies").Value | Where-Object { ($null -ne $_.conditions.userRiskLevels) -and (($_.conditions.userRiskLevels -eq 'high') -or ($_.conditions.userRiskLevels -eq 'medium')) })
 
-                If (($policies | Measure-Object).Count -gt 0) {
-                    $results = @()
-                    $disabledPolicies = @()
+                $totalCount = ($policies | Measure-Object).Count
+
+                If ($totalCount -gt 0) {
+                    $results = [System.Collections.Generic.List[Object]]::new()
 
                     Foreach ($policy in $policies) {
 
                         $result = [PSCustomObject]@{
-                            Name            = $policy.DisplayName
-                            State           = $policy.State
-                            GrantConditions = $policy.grantcontrols.builtincontrols
-                            UserRisk        = $policy.conditions.userRiskLevels
+                            Name  = $policy.DisplayName
+                            Prop  = [PSCustomObject]@{
+                                State           = $policy.State
+                                GrantConditions = $policy.grantcontrols.builtincontrols
+                                UserRisk        = $policy.conditions.userRiskLevels
+                            }
+                            State = ''
                         }
-                        
-                        # Enabled Policies
-                        If (($result.UserRisk -contains 'high') -and ($result.GrantConditions -ne 'block')) {
-                            $results += "$($result.Name) does not block sign-in for users with high risk."
-                        }
-                        If (($result.UserRisk -contains 'medium') -and ($result.GrantConditions -ne 'block')) {
-                            $results += "$($result.Name) does not block sign-in for users with medium risk."
-                        }
-                        If (($result.UserRisk -contains 'high') -and ($result.GrantConditions -ne 'passwordChange')) {
-                            $results += "$($result.Name) does not require a password change for users with high risk."
-                        }
-                        If (($result.UserRisk -contains 'medium') -and ($result.GrantConditions -ne 'passwordChange')) {
-                            $results += "$($result.Name) does not require a password change for users with medium risk."
+
+                        # Enabled policies that do not require a password change for risky users
+                        If ((($result.Prop.UserRisk -contains 'high') -or ($result.Prop.UserRisk -contains 'medium')) -and ($result.Prop.GrantConditions -notcontains 'passwordChange') -and ($result.Prop.State -eq 'enabled')) {
+                            $results.Add($result)
+                            $noAction += 1
                         }
 
                         # Disabled Policies
-                        If (($result.UserRisk -contains 'high') -and ($result.GrantConditions -eq 'block') -and ($result.State -ne 'enabled')) {
-                            $results += "Policy $($result.Name) that blocks sign-in for users with high risk is not enabled."
+                        If ((($result.Prop.UserRisk -contains 'high') -or ($result.Prop.UserRisk -contains 'medium')) -and ($result.Prop.State -eq 'disabled')) {
+                            $results.Add($result)
+                            $disabledPolicies += 1
                         }
-                        If (($result.UserRisk -contains 'medium') -and ($result.GrantConditions -eq 'block') -and ($result.State -ne 'enabled')) {
-                            $results += "Policy $($result.Name) that blocks sign-in for users with medium risk is not enabled."
-                        }
-                        If (($result.UserRisk -contains 'high') -and ($result.GrantConditions -eq 'passwordChange') -and ($result.State -ne 'enabled')) {
-                            $results += "Policy $($result.Name) that requires a password change for users with high risk is not enabled."
-                        }
-                        If (($result.UserRisk -contains 'medium') -and ($result.GrantConditions -eq 'passwordChange') -and ($result.State -ne 'enabled')) {
-                            $results += "Policy $($result.Name) that requires a password change for users with medium risk is not enabled."
+
+                        # Report Only Policies
+                        If ((($result.Prop.UserRisk -contains 'high') -or ($result.Prop.UserRisk -contains 'medium')) -and ($result.Prop.State -eq 'enabledForReportingButNotEnforced')) {
+                            $results.Add($result)
+                            $reportOnlyPolicies += 1
                         }
                     }
 
-                    If ($results -and (!$disabledPolicies)) {
-                        Return $results
+                    If (($noAction -ge 1) -and (! $reportOnlyPolicies -and ! $disabledPolicies)) {
+                        $discriminator = 'NoPolicyMitigatesUserRisk'
                     }
-                    If ((! $results) -and ($disabledPolicies)) {
-                        Return $disabledPolicies
+                    If ($disabledPolicies -and (! $reportOnlyPolicies)) {
+                        $discriminator = 'PoliciesDisabled'
                     }
-                    Else {
-                        $both = @($results, $disabledPolicies)
-                        Return $both
+                    If ((! $disabledPolicies) -and $reportOnlyPolicies) {
+                        $discriminator = 'PoliciesNotEnforced'
+                    }
+                    If ($disabledPolicies -and $reportOnlyPolicies) {
+                        $discriminator = 'PoliciesDisabledAndReportOnly'
                     }
                 }
                 Else {
-                    Return "No policies exist to control user sign-in with a risk level of medium or higher"
+                    # No Conditional Access policy targets user risk at all.
+                    $results.Add([PSCustomObject]@{
+                            Name  = "No Conditional Access policies target user risk"
+                            Prop  = [PSCustomObject]@{
+                                'User Risk Policies Count' = $totalCount
+                            }
+                            State = ''
+                        })
+                    $discriminator = 'NoPolicyMitigatesUserRisk'
                 }
             }
         }
         Else {
-            Return $null
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = 'Licensing - No Conditional Access Policies Mitigate User Risk'
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Entra ID P2'
+                        'Recommendation'  = 'Acquire Microsoft Entra ID P2 to enable risk-based Conditional Access.'
+                    }
+                    State = ''
+                })
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Entra ID P2'
+            Return $finding
+        }
+
+        $finding.AffectedObjects = $results
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            If ($null -ne $discriminator) {
+                If ($discriminator -in @('PoliciesDisabledAndReportOnly')) { Return $null }
+            }
+            Return $finding
+        }
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -101,8 +155,9 @@ function Inspect-CAPolicies_userrisk {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
 

@@ -1,68 +1,68 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+Function Inspect-MSCommonAttachmentTypesFilter {
+    Try {
+        $common_file_types = @('ace', 'ani', 'apk', 'app', 'appx', 'arj', 'bat', 'cab', 'cmd', 'com', 'deb', 'dex', 'dll', 'docm', 'elf', 'exe', 'hta', 'img', 'iso', 'jar', 'jnlp', 'kext', 'lha', 'lib', 'library', 'lnk', 'lzh', 'macho', 'msc', 'msi', 'msix', 'msp', 'mst', 'pif', 'ppa', 'ppam', 'reg', 'rev', 'scf', 'scr', 'sct', 'sys', 'uif', 'vb', 'vbe', 'vbs', 'vxd', 'wsc', 'wsf', 'wsh', 'xll', 'xz', 'z')
+        $results = [System.Collections.Generic.List[Object]]::new()
 
-function Inspect-MSCommonAttachmentTypesFilter {
-Try {
+        $policies = @(Get-MalwareFilterPolicy)
+        $enabledRulePolicies = @(Get-MalwareFilterRule | Where-Object { $_.State -eq 'Enabled' } | ForEach-Object { "$($_.MalwareFilterPolicy)" })
+        $malware_filters = @($policies | Where-Object { ($_.Name -eq 'Default') -or ($enabledRulePolicies -contains $_.Name) -or ($enabledRulePolicies -contains "$($_.Identity)") })
 
-	# These file types are from Microsoft's default definition of the common attachment types filter.
-	$common_file_types = @("ace", "ani", "app", "docm", "exe", "jar", "reg", "scr", "vbe", "vbs")
-	$unfiltered_file_types = @()
-	$malware_filters = Get-MalwareFilterPolicy
-
-	If ($malware_filters.count -gt 1){
         ForEach ($filter in $malware_filters) {
-            ForEach ($common_file_type in $common_file_types) {
-                If (($filter.FileTypes -notcontains $common_file_type) -and ($filter.EnableFileFilter -eq $true)) {
-                    $unfiltered_file_types += $common_file_type
-					$name = $filter.name
-                }
+            If ($filter.EnableFileFilter -ne $true) {
+                $results.Add([PSCustomObject]@{
+                        Name  = "Filter Name: $($filter.Name)"
+                        Prop  = [PSCustomObject]@{
+                            Enabled      = $false
+                            FilterStatus = 'The common attachments filter is turned off.'
+                        }
+                        State = ''
+                    })
+                Continue
+            }
+
+            $fileTypes = @($filter.FileTypes | ForEach-Object { "$_" })
+            $unfiltered_file_types = @($common_file_types | Where-Object { $fileTypes -notcontains $_ })
+
+            If ($unfiltered_file_types.Count -gt 0) {
+                $results.Add([PSCustomObject]@{
+                        Name  = "Filter Name: $($filter.Name)"
+                        Prop  = [PSCustomObject]@{
+                            Enabled            = $true
+                            UnfilteredFileType = ($unfiltered_file_types -join ', ')
+                        }
+                        State = ''
+                    })
             }
         }
-		if ($unfiltered_file_types.count -gt 0){
-			return "FileTypes not filtered: $($unfiltered_file_types -join ","); Filter name: $name"
-		}
-		Else {
-			Return $null
-		}
-    }
-    Else {
-        If ($malware_filters.EnableFileFilter -eq $false) {
-            Return "Policy $($malware_filters.Name) file type filtering is disabled."
-            }
-        Else {
-            ForEach ($common_file_type in $common_file_types) {
-                If ($malware_filters.FileTypes -notcontains $common_file_type) {
-                    $unfiltered_file_types += $common_file_type
-                }
-            }
-            return $unfiltered_file_types
+
+        $finding.AffectedObjects = $results
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
         }
     }
-	
-	return $null
-
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
-
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 }
 
 return Inspect-MSCommonAttachmentTypesFilter
-
-

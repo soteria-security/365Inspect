@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00440",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI Certification Authority Operational Status",
+  "Description": "Microsoft Graph reports the operational state of a Microsoft Cloud PKI certification authority in the certificationAuthorityStatus property. Microsoft documents that a certification authority is set to active after it is created, that it can be set to paused to stop issuing certificates, and that the published values are unknown, active, paused, signingPending, and revoked, with unknown returned by default when the status is not known. The Simple Certificate Enrollment Protocol certificate profiles deployed to devices carry the SCEP server URL of the issuing certification authority they consume, and Microsoft states that only Cloud PKI issuing certification authorities can be used to issue Simple Certificate Enrollment Protocol certificates to Intune-managed devices. A certification authority that is not active while profiles still point at it produces a silent operational failure: devices continue to request certificates, the requests are not fulfilled, and the effect surfaces as expired or missing certificates and loss of access to whatever the certificate secures. A certification authority in the revoked state is more serious, because every certificate that chains through it becomes untrusted at every relying party that checks revocation.\n\nOne or more Microsoft Cloud PKI certification authorities report a certificationAuthorityStatus of revoked or expired while Simple Certificate Enrollment Protocol certificate profiles still reference their SCEP server URL. Every certificate that chains through a revoked certification authority is untrusted at any relying party that performs revocation checking, and every certificate that chains through an expired certification authority fails path validation outright, so the profiles that still point at these authorities are provisioning credentials that cannot be relied on.",
+  "Remediation": "<p>Soteria recommends treating this hierarchy as retired. Build a replacement root and issuing certification authority hierarchy in the Microsoft Intune admin center under Tenant administration and Cloud PKI, publish new trusted certificate profiles for the replacement root and issuing certificates, repoint every Simple Certificate Enrollment Protocol certificate profile listed in this finding at the replacement issuing certification authority so that leaf certificates are reissued, remove the retired authority from every relying party trust store including the Microsoft Entra certificate-based authentication trust store, and then decommission it. A tenant can hold a maximum of three certification authorities counting root, issuing, and bring-your-own certification authority issuing, so sequence the replacement inside that limit.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--high'>High</span> Where a referenced certification authority is not issuing, users lose access to the Wi-Fi, virtual private network, or sign-in path secured by the certificate once the certificate on the device expires and cannot be renewed.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators either restore the certification authority to active, complete the signing workflow, or repoint the affected certificate profiles; a revoked or expired authority requires a replacement hierarchy.</span>",
+  "DefaultValue": "certificationAuthorityStatus is set to active after a certification authority is created",
+  "ExpectedValue": "Every Cloud PKI certification authority referenced by a deployed SCEP certificate profile reports certificationAuthorityStatus = active",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/cloudCertificationAuthority?$select=id,displayName,cloudCertificationAuthorityType,certificationAuthorityStatus,scepServerUrl'",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Tenant administration > Cloud PKI",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Certification Authority",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-cloudpkigraphservice-cloudcertificationauthority?view=graph-rest-beta",
+      "Text": "cloudCertificationAuthority resource type, Microsoft Graph beta (certificationAuthorityStatus values and semantics)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (only Cloud PKI issuing CAs can issue SCEP certificates; SCEP URI property)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-byoca",
+      "Text": "Bring your own certificate authority with Cloud PKI (certificate signing request workflow)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/microsoft-cloud-pki-audit-logs",
+      "Text": "Audit logs for Microsoft Intune cloud PKI"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

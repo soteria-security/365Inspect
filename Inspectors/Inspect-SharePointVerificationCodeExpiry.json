@@ -1,0 +1,68 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00378",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.13",
+    "LastModifiedDate": "2026.06.19"
+  },
+  "FindingName": "SharePoint Guest Verification Code Reauthentication Not Limited to 30 Days",
+  "Description": "When SharePoint or OneDrive external sharing is enabled and the tenant still relies on SharePoint One-Time Passcode (SPO OTP) for external recipients, those recipients who access content using a one-time email verification code can retain access for an extended period before being required to reauthenticate. If verification-code reauthentication is not required, or the reauthentication interval is longer than 30 days, an external user who has lost authorization, or an attacker who intercepted a code, can continue accessing shared content well beyond the point at which access should have lapsed. SPO OTP is being retired (MC1243549) and external authentication is transitioning to Microsoft Entra B2B. Once Entra B2B integration is enabled, the EmailAttestation reauthentication control no longer governs external access, so this inspector evaluates the verification-code interval only while the tenant still relies on SPO OTP (Entra B2B integration not enabled) and defers to the Entra B2B guest-lifecycle and Conditional Access controls afterward.\n\nVerification code reauthentication is not limited to 30 days while the tenant still relies on SharePoint One-Time Passcode for external recipients.",
+  "Remediation": "<p>While the tenant still uses SPO OTP, in the SharePoint admin center under Policies &gt; Sharing, enable 'People who use a verification code must reauthenticate after this many days' and set the value to 30 or fewer. Because SPO OTP retires starting July 2026 and external authentication moves to Microsoft Entra B2B, plan the transition and confirm external access is governed going forward by Entra B2B guest-lifecycle controls and Conditional Access for guests.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> External recipients who access content via a verification code must request and enter a new code more frequently; internal users and existing managed guests are unaffected. After the Entra B2B transition, external recipients sign in as B2B guests.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set the verification-code reauthentication interval to 30 days or less while SPO OTP applies, and plan the Entra B2B transition so external access remains governed by guest lifecycle and Conditional Access controls.</span>",
+  "DefaultValue": "EmailAttestationRequired: False",
+  "ExpectedValue": "EmailAttestationRequired: True and EmailAttestationReAuthDays: 30 or less (while SPO OTP applies), then Entra B2B guest-lifecycle controls after the transition",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-PnPTenant -EmailAttestationRequired $true -EmailAttestationReAuthDays 30",
+  "PowerShellModule": "PnP.PowerShell",
+  "AdminCenter": "SharePoint admin center",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Manage sharing settings for SharePoint and OneDrive"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant",
+      "Text": "Set-SPOTenant (EmailAttestationRequired / EmailAttestationReAuthDays / EnableAzureADB2BIntegration)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/sharepoint-azureb2b-integration",
+      "Text": "SharePoint and OneDrive integration with Microsoft Entra B2B"
+    },
+    {
+      "Url": "https://deltapulse.app/item/MC1243549",
+      "Text": "MC1243549: Retirement of SharePoint One-Time Passcode (SPO OTP) and transition to Microsoft Entra B2B"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.10",
+          "ControlName": "(L1) Ensure reauthentication with verification code is restricted",
+          "ControlDescription": "This setting configures if guests who use a verification code to access the site or links are required to reauthenticate after a set number of days. The recommended state is 15 or less."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

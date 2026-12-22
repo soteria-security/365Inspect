@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00341",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "OWA DLP Policies Contain Predicates Incompatible with DCS-Based Evaluation",
+  "Description": "Microsoft introduced DlpViaDcsEnabled (MC1315220), an org-level setting that migrates Outlook on the Web DLP policy evaluation from Exchange-based processing to Data Classification Services (DCS). When enabled, legacy Exchange-based DLP predicates unsupported by DCS silently stop evaluating in OWA, creating data protection gaps invisible to standard DLP reporting. This inspector surfaces any Exchange-scoped DLP rules containing incompatible predicates, whether the migration is already active or pending.\n\nDCS-based evaluation is enabled in the tenant, and one or more Exchange-scoped DLP rules contain predicates incompatible with that evaluation, so those predicates are an active gap; the affected rules have been exported for review.",
+  "Remediation": "<p>For each identified rule, remove or replace the incompatible predicate with a DCS-supported equivalent condition. Predicates relying on sender IP ranges, domain matching, or recipient address patterns have DCS-supported alternatives using sensitivity labels or named entity classifiers. After updating rules, validate in simulate mode before re-enabling. Set Set-OrganizationConfig -DlpViaDcsEnabled $true only after all incompatible predicates are removed or replaced.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the fix itself; correcting incompatible DLP rules ensures DLP keeps enforcing as expected after the OWA evaluation engine changes, so protections that might otherwise lapse continue working.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators replace DLP predicates incompatible with Data Classification Services evaluation (such as sender-IP or recipient-pattern conditions) with DCS-supported equivalents before enabling DlpViaDcsEnabled; validate each rewritten rule so DLP coverage is preserved through the migration.</span>",
+  "DefaultValue": "DlpViaDcsEnabled = False (Exchange-based evaluation); no predicate compatibility gap",
+  "ExpectedValue": "All Exchange-scoped DLP rules use only DCS-supported predicates; DlpViaDcsEnabled set per organizational policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-DlpComplianceRule -Identity 'Rule Name' -RemoveSenderIPRanges <Value>",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Purview",
+  "AdminUri": [
+    {
+      "name": "Microsoft Purview",
+      "url": "https://purview.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/dlp-policy-reference",
+      "Text": "DLP policy reference"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/get-dlpcompliancerule",
+      "Text": "Get-DlpComplianceRule"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/compliance/data-classification-overview",
+      "Text": "Data Classification Service overview"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
+}

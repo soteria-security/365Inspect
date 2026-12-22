@@ -1,37 +1,48 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
-
-function Inspect-PhishZAP {
+Function Inspect-PhishZAP {
     Try {
+        $antimalwarePolicies = Get-HostedContentFilterPolicy | Where-Object { $_.PhishZapEnabled -eq $false }
 
-        $antimalwarePolicies = Get-HostedContentFilterPolicy | Where-Object {$_.PhishZapEnabled -eq $false}
-            
-        $results = @()
-        
-        Foreach ($policy in $antimalwarePolicies){
-            $results += "Policy Name: $($policy.Name); PhishZAPEnabled: $($policy.PhishZAPEnabled)"
+        $results = [System.Collections.Generic.List[Object]]::new()
+
+        Foreach ($policy in $antimalwarePolicies) {
+            $result = [PSCustomObject]@{
+                Name  = $policy.Name
+                Prop  = [PSCustomObject]@{
+                    PhishZAPEnabled = $policy.PhishZAPEnabled
+                }
+                State = ''
             }
 
-        Return $results
+            $results.Add($result)
+        }
 
+        $finding.AffectedObjects = $results
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
     }
     Catch {
-    Write-Warning "Error message: $_"
-    $message = $_.ToString()
-    $exception = $_.Exception
-    $strace = $_.ScriptStackTrace
-    $failingline = $_.InvocationInfo.Line
-    $positionmsg = $_.InvocationInfo.PositionMessage
-    $pscommandpath = $_.InvocationInfo.PSCommandPath
-    $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-    $scriptname = $_.InvocationInfo.ScriptName
-    Write-Verbose "Write to log"
-    Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $pscommandpath -stacktrace $strace
-    Write-Verbose "Errors written to log"
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
     }
 
 }

@@ -3,14 +3,38 @@ Function Create-365InspectApp {
     param (
         [Parameter(Mandatory = $true)]
         [string]
-        $appName
+        $appName,
+
+        [Parameter(Mandatory = $false, HelpMessage = 'Microsoft Graph environment. Run Get-MgEnvironment for the names your module supports.')]
+        [string]
+        $Environment = 'Global'
     )
 
-    $certPass = Read-Host -Prompt "Enter the a secure password for certificate creation" -AsSecureString
+    # Every Graph URI in this script is built from the environment's own service root rather than a
+    # hardcoded host, so the script provisions into whichever cloud the tenant lives in. The module
+    # is the source of truth for the mapping: Get-MgEnvironment already knows the US Gov, DoD,
+    # China, and the newer regional sovereign clouds, and gains new ones as Microsoft adds them.
+    $mgEnvironment = Get-MgEnvironment -Name $Environment -ErrorAction SilentlyContinue
+    If (-not $mgEnvironment) {
+        Throw "Unknown Graph environment '$Environment'. Valid values on this machine: $((Get-MgEnvironment).Name -join ', ')"
+    }
+
+    $graphRoot = $mgEnvironment.GraphEndpoint.TrimEnd('/')
+
+    Write-Host "Environment: $($mgEnvironment.Name)  ($graphRoot)" -ForegroundColor Green
+
+    $certPass = Read-Host -Prompt "Enter a secure password for certificate creation" -AsSecureString
 
     Write-Host "Connecting to Microsoft Graph Command Line Tools" -ForegroundColor Green
 
-    Connect-MgGraph -Scopes 'Application.ReadWrite.All', 'User.Read' -ContextScope Process -NoWelcome
+    # RoleManagement.ReadWrite.Directory is required to add the service principal to the directory
+    # roles below. Without it the role assignment step fails with insufficient privileges.
+    Connect-MgGraph -Environment $Environment -Scopes 'Application.ReadWrite.All', 'RoleManagement.ReadWrite.Directory', 'User.Read' -ContextScope Process -NoWelcome
+
+    # The signed-in user is the principal assigned to the service principal's default app role
+    # below, which is required because the service principal is created with
+    # appRoleAssignmentRequired set to true.
+    $me = Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/me"
 
     $sp = ''
 
@@ -20,6 +44,14 @@ Function Create-365InspectApp {
 		{
 			"resourceAppId": "00000003-0000-0000-c000-000000000000",
 			"resourceAccess": [
+				{
+					"id": "4d6e30d1-e64e-4ae7-bf9d-c706cc928cef",
+					"type": "Role"
+				},
+				{
+					"id": "315b6e8c-d92a-4691-919d-00ce76d1344a",
+					"type": "Role"
+				},
 				{
 					"id": "0e755559-83fb-4b44-91d0-4cc721b9323e",
 					"type": "Scope"
@@ -158,6 +190,10 @@ Function Create-365InspectApp {
 				},
 				{
 					"id": "dc377aa6-52d8-4e23-b271-2a7ae04cedf3",
+					"type": "Role"
+				},
+				{
+					"id": "db51be59-e728-414b-b800-e0f010df1a79",
 					"type": "Role"
 				},
 				{
@@ -306,6 +342,10 @@ Function Create-365InspectApp {
 				},
 				{
 					"id": "246dd0d5-5bd0-4def-940b-0421030a5b68",
+					"type": "Role"
+				},
+				{
+					"id": "e30060de-caa5-4331-99d3-6ac6c966a9a4",
 					"type": "Role"
 				},
 				{
@@ -667,16 +707,16 @@ Function Create-365InspectApp {
 
     $mycert | Export-Certificate -FilePath .\$($appName).cer
 
-    $thumbprint = Get-PfxCertificate -Filepath .\$($appName).cer
+    $thumbprint = $mycert.Thumbprint
 
-    $app = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/applications?filter=displayName eq '$appName'").Value
+    $app = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/applications?filter=displayName eq '$appName'").Value
 
     If (! $app) {
         Write-Host "Creating $appName in Microsoft Entra Registered Apps" -ForegroundColor Green
 
-        Invoke-GraphRequest -Method POST -Uri "https://graph.microsoft.com/beta/applications" -Body "{`"displayName`": `"$appName`"}" -ContentType 'application/json'
+        Invoke-GraphRequest -Method POST -Uri "$graphRoot/beta/applications" -Body "{`"displayName`": `"$appName`"}" -ContentType 'application/json'
 
-        $app = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/applications?filter=displayName eq '$appName'").Value
+        $app = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/applications?filter=displayName eq '$appName'").Value
     }
     Else {
         Write-Host "Application with Name $appName Already Exists. Updating Existing Application." -ForegroundColor Yellow
@@ -688,10 +728,50 @@ Function Create-365InspectApp {
 
     Write-Host "Adding Required Application Permissions" -ForegroundColor Green
 
-    Invoke-GraphRequest -Method PATCH -Uri "https://graph.microsoft.com/beta/applications/$objectId" -Body $requiredAccess -ContentType 'application/json'
+    # Changing the Graph host is necessary but not sufficient for a sovereign tenant. The payload
+    # declares permissions against 10 first-party resource applications, and not all of them are
+    # published in every national cloud. Declaring a permission against a resource the tenant does
+    # not have produces an application that cannot be consented to, so the payload is filtered to
+    # the resources actually present and anything dropped is reported rather than silently lost.
+    $accessObject = $requiredAccess | ConvertFrom-Json
+    $totalResources = @($accessObject.requiredResourceAccess).Count
+    $availableResources = [System.Collections.Generic.List[Object]]::new()
+    $skippedResources = [System.Collections.Generic.List[string]]::new()
+
+    ForEach ($resource in $accessObject.requiredResourceAccess) {
+        $resourceSp = $null
+        Try {
+            $resourceSp = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/servicePrincipals?`$filter=appId eq '$($resource.resourceAppId)'" -ErrorAction Stop).value
+        }
+        Catch {
+            $resourceSp = $null
+        }
+
+        If ($resourceSp) {
+            $availableResources.Add($resource) | Out-Null
+        }
+        Else {
+            $skippedResources.Add($resource.resourceAppId) | Out-Null
+        }
+    }
+
+    ForEach ($skipped in $skippedResources) {
+        Write-Warning "Resource application $skipped is not present in this tenant and its permissions were omitted. Inspectors that depend on it will not return results."
+    }
+
+    If ($availableResources.Count -eq 0) {
+        Throw "None of the required resource applications are present in this tenant. Confirm -Environment '$Environment' matches the tenant's cloud."
+    }
+
+    $accessObject.requiredResourceAccess = $availableResources.ToArray()
+    $accessBody = $accessObject | ConvertTo-Json -Depth 10
+
+    Write-Host "Requesting permissions against $($availableResources.Count) of $totalResources resource applications" -ForegroundColor Green
+
+    Invoke-GraphRequest -Method PATCH -Uri "$graphRoot/beta/applications/$objectId" -Body $accessBody -ContentType 'application/json'
 
     Try {
-        $servicePrincipal = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/servicePrincipals?filter=appId eq '$appId'" -ErrorAction Stop).Value
+        $servicePrincipal = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/servicePrincipals?filter=appId eq '$appId'" -ErrorAction Stop).Value
     }
     Catch {
         
@@ -700,9 +780,9 @@ Function Create-365InspectApp {
     If (! $servicePrincipal) {
         Write-Host "Creating Application Service Principal" -ForegroundColor Green
 
-        Invoke-GraphRequest -Method POST -Uri "https://graph.microsoft.com/beta/servicePrincipals" -Body "{`"appId`": `"$appId`",`"appRoleAssignmentRequired`": true}" -ContentType 'application/json'
+        Invoke-GraphRequest -Method POST -Uri "$graphRoot/beta/servicePrincipals" -Body "{`"appId`": `"$appId`",`"appRoleAssignmentRequired`": true}" -ContentType 'application/json'
     
-        $sp = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/servicePrincipals?filter=appId eq '$($appId)'").value.id
+        $sp = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/servicePrincipals?filter=appId eq '$($appId)'").value.id
 
         $meID = $me.id
 
@@ -714,10 +794,10 @@ Function Create-365InspectApp {
         }
 "@
 
-        Invoke-GraphRequest -Method POST -Uri "https://graph.microsoft.com/beta/servicePrincipals/$sp/appRoleAssignedTo" -Body $spBody -ContentType 'application/json'
+        Invoke-GraphRequest -Method POST -Uri "$graphRoot/beta/servicePrincipals/$sp/appRoleAssignedTo" -Body $spBody -ContentType 'application/json'
     }
     Else {
-        $sp = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/beta/servicePrincipals?filter=appId eq '$($appId)'").value.id
+        $sp = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/beta/servicePrincipals?filter=appId eq '$($appId)'").value.id
 
         $meID = $me.id
 
@@ -729,7 +809,7 @@ Function Create-365InspectApp {
         }
 "@
 
-        Invoke-GraphRequest -Method POST-Uri "https://graph.microsoft.com/beta/servicePrincipals/$sp/appRoleAssignedTo" -Body $spBody -ContentType 'application/json'
+        Invoke-GraphRequest -Method POST -Uri "$graphRoot/beta/servicePrincipals/$sp/appRoleAssignedTo" -Body $spBody -ContentType 'application/json'
     }
 
     $certKey = [convert]::ToBase64String((Get-Content .\$($appName).cer -AsByteStream))
@@ -752,25 +832,44 @@ Function Create-365InspectApp {
 
     Write-Host "Adding Certificate to $appName for Authentication" -ForegroundColor Green
 
-    Invoke-GraphRequest -Method PATCH -Uri "https://graph.microsoft.com/beta/applications/$objectId" -Body $params -ContentType 'application/json'
+    Invoke-GraphRequest -Method PATCH -Uri "$graphRoot/beta/applications/$objectId" -Body $params -ContentType 'application/json'
 
     Write-Host "Adding Required Roles to Application"
 
-    $directoryRoles = @('Global Administrator', 'SharePoint Administrator', 'Exchange Administrator', 'Teams Administrator')
+    $directoryRoles = @('Global Administrator', 'SharePoint Administrator', 'Exchange Administrator', 'Teams Reader')
 
     ForEach ($role in $directoryRoles) {
-        $dirRole = (Invoke-GraphRequest -Method GET -Uri "https://graph.microsoft.com/v1.0/directoryRoles?filter=displayName eq '$role'").value
-        Invoke-GraphRequest -Method POST -Uri "https://graph.microsoft.com/v1.0/directoryRoles/$($dirRole.id)/members/`$ref" -Body "{`"@odata.id`": `"https://graph.microsoft.com/beta/directoryObjects/$sp`"}" -ContentType 'application/json'
+        $dirRole = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/v1.0/directoryRoles?filter=displayName eq '$role'").value
+        If (-not $dirRole) {
+            $template = (Invoke-GraphRequest -Method GET -Uri "$graphRoot/v1.0/directoryRoleTemplates").value | Where-Object { $_.displayName -eq $role }
+            $dirRole = Invoke-GraphRequest -Method POST -Uri "$graphRoot/v1.0/directoryRoles" -Body "{`"roleTemplateId`": `"$($template.id)`"}" -ContentType 'application/json'
+        }
+        Invoke-GraphRequest -Method POST -Uri "$graphRoot/v1.0/directoryRoles/$($dirRole.id)/members/`$ref" -Body "{`"@odata.id`": `"$graphRoot/beta/directoryObjects/$sp`"}" -ContentType 'application/json'
     }
     
     Write-Host "Application ID: $appId"
     Write-Host "Certificate Thumbprint: $thumbprint"
 
-    $url = "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/appId/$appId/isMSAApp~/false?Microsoft_AAD_IAM_legacyAADRedirect=true"
+    # Portal hosts per national cloud, from the Microsoft Graph national cloud deployments table.
+    # GCC tenants stay on the worldwide portal; GCC High and DoD both use portal.azure.us. Clouds
+    # Microsoft has not published a portal host for are left unmapped rather than guessed at.
+    $portalHosts = @{
+        'Global'   = 'https://portal.azure.com'
+        'USGov'    = 'https://portal.azure.us'
+        'USGovDoD' = 'https://portal.azure.us'
+        'China'    = 'https://portal.azure.cn'
+    }
 
     Write-Host "You Must Grant the Application Permissions Before Use." -ForegroundColor Yellow
-    Write-Host "Paste the Following URL in your Browser" -ForegroundColor Yellow
-    $url
+
+    If ($portalHosts.ContainsKey($mgEnvironment.Name)) {
+        $url = "$($portalHosts[$mgEnvironment.Name])/#view/Microsoft_AAD_RegisteredApps/ApplicationMenuBlade/~/Overview/appId/$appId/isMSAApp~/false?Microsoft_AAD_IAM_legacyAADRedirect=true"
+        Write-Host "Paste the Following URL in your Browser" -ForegroundColor Yellow
+        $url
+    }
+    Else {
+        Write-Host "Open the App registrations blade in the portal for the $($mgEnvironment.Name) cloud, locate application ID $appId, and grant admin consent on its API permissions." -ForegroundColor Yellow
+    }
 }
 
 Return Create-365InspectApp

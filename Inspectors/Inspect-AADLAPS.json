@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00204",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.09",
+    "LastModifiedDate": "2026.15.09"
+  },
+  "FindingName": "Conflicting Windows LAPS Policies Prevent Any Password Backup",
+  "Description": "The Windows LAPS configuration service provider supports a single configuration for each LAPS setting on a device. Microsoft documents that when a device receives two or more Intune policies with conflicting settings, the settings are not sent to the device and both policies report a conflict in the admin center. Where a device already held a working configuration, the previous value remains in place and both policies report as conflicted.\n\nThe security consequence is that no statement about the backup directory on the affected devices is true. A conflict between a policy setting Microsoft Entra ID and one setting Disabled does not resolve to either; it resolves to policy processing failing, which can prevent the managed local administrator account and password from being backed up at all.\n\nThis finding deliberately reports no effective value. Microsoft's own conflict behaviour is that neither policy applies, so naming a winner would be a false assurance.\n\nUnassigned policies are listed separately in the affected objects and are excluded from the conflict test, because a policy assigned to no group can neither conflict nor protect.",
+  "Remediation": "<p>Soteria recommends resolving the conflict so that exactly one Windows LAPS policy applies to each device.</p>\n<ol>\n<li>In the Microsoft Intune admin center, go to <strong>Endpoint security</strong> &gt; <strong>Account protection</strong> and open each policy listed in this finding.\n</li>\n<li>Compare the group assignments. Identify the devices that fall inside more than one policy's assignment scope.\n</li>\n<li>Either remove the overlapping assignments until only one LAPS policy reaches each device, or reconfigure the policies so that every conflicting setting holds the same value, which removes the conflict without changing the assignment model.\n</li>\n<li>Assign LAPS policy to <strong>device</strong> groups rather than user groups. Microsoft documents user-group assignment as producing a changing configuration each time a different user signs in, which is a recurring source of this conflict.\n</li>\n<li>After the devices next check in, confirm the conflict has cleared in the policy's per-setting status view and that <strong>Devices</strong> &gt; <strong>All devices</strong> &gt; select a device &gt; <strong>Local admin password</strong> shows a current backup.\n</li>\n</ol>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators confirm the assignment scope matches the hybrid-joined population and verify the domain functional level supports password encryption. Where Microsoft Entra joined devices are in scope, a second policy backing those devices up to Microsoft Entra ID is needed, assigned so that no device receives both.</span>",
+  "DefaultValue": "Disabled",
+  "ExpectedValue": "Microsoft Entra ID",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Intune",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Intune Plan 1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/client-management/mdm/laps-csp",
+      "Text": "LAPS CSP - Policies/BackupDirectory"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/intune-service/protect/windows-laps-policy",
+      "Text": "Deploy Intune policies to manage Windows LAPS"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Devices",
+          "Control": "5.1.4.5",
+          "ControlName": "(L1) Ensure Local Administrator Password Solution is enabled",
+          "ControlDescription": "Local Administrator Password Solution (LAPS) is the management of local account passwords on Windows devices. LAPS provides a solution to securely manage and retrieve the built-in local admin password. With cloud version of LAPS, customers can enable storing and rotation of local admin passwords for both Microsoft Entra and Microsoft Entra hybrid join devices The recommended state is Yes."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID,Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

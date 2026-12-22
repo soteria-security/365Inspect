@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00376",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.13",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Online Connection Filter Safe List Enabled",
+  "Description": "One or more Exchange Online hosted connection filter policies have the safe list enabled (EnableSafeList = true). The safe list is a dynamic, Microsoft-managed allow list of source IP addresses whose mail bypasses Exchange Online Protection spam filtering. Because messages from safe-listed sources skip spam evaluation, an attacker who can send from (or spoof) one of those sources can deliver spam or phishing directly to user inboxes. Disabling the safe list ensures all inbound mail is subject to anti-spam evaluation.\n\nOne or more connection filter policies have the safe list enabled, and the affected policies have been exported for review.",
+  "Remediation": "<p>Disable the safe list on the affected connection filter policy (typically the Default policy) in the Microsoft Defender portal under Email &amp; collaboration &gt; Policies &amp; rules &gt; Threat policies &gt; Anti-spam &gt; Connection filter policy, or with PowerShell.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct end-user impact; legitimate mail continues to be delivered after passing normal spam evaluation.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable the safe list; mail from previously safe-listed IPs is now spam-evaluated, so monitor for any expected senders that begin to be filtered and add them via a controlled allow mechanism if justified.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-HostedConnectionFilterPolicy -Identity Default -EnableSafeList $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Defender portal",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal - Anti-spam policies",
+      "url": "https://security.microsoft.com/antispam"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-office-365/connection-filter-policies-configure",
+      "Text": "Configure connection filtering in EOP"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/set-hostedconnectionfilterpolicy",
+      "Text": "Set-HostedConnectionFilterPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.13",
+          "ControlName": "(L1) Ensure the connection filter safe list is off",
+          "ControlDescription": "In Microsoft 365 organizations with Exchange Online mailboxes or standalone Exchange Online Protection (EOP) organizations without Exchange Online mailboxes, connection filtering and the default connection filter policy identify good or bad source email servers by IP addresses. The key components of the default connection filter policy are IP Allow List, IP Block List and Safe list. The safe list is a pre-configured allow list that is dynamically updated by Microsoft. The recommended safe list state is: Off or False"
+        }
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

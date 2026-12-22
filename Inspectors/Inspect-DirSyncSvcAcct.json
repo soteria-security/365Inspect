@@ -1,25 +1,49 @@
 {
-    "FindingName": "Directory Synchronization Service Account Found",
-    "Description": "Directory synchronization allows you to manage identities in your Active Directory Domain Services (AD DS) and all updates to user accounts, groups, and contacts are synchronized to the Azure Active Directory (Azure AD) tenant of your Microsoft 365 subscription.",
-    "Remediation": "Validate the configuration of your service account if the default installation was not used. Follow Microsoft guidance and best practices to ensure your hybrid configuration meets your business needs and policies.",
-    "DefaultValue": "",
-    "ExpectedValue": " ",
-    "Impact": "Informational",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
-        {
-            "Url": "https://docs.microsoft.com/en-us/azure/active-directory/hybrid/concept-adsync-service-account",
-            "Text": "ADSync service account"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/windows/security/identity-protection/access-control/service-accounts",
-            "Text": "Service Accounts"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/windows/security/identity-protection/access-control/service-accounts#bkmk-virtualserviceaccounts",
-            "Text": "Virtual accounts"
-        }
-    ]
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00038",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Directory Synchronization Service Account Found",
+  "Description": "Directory synchronization allows the management of identities in the Active Directory Domain Services (AD DS) and all updates to user accounts, groups, and contacts are synchronized to the Microsoft Entra tenant of the Microsoft 365 subscription.\n\nOne or more directory synchronization service accounts were found in the tenant and have been exported for review.",
+  "Remediation": "<p>Validate the configuration of the service account if the default installation was not used. Follow Microsoft guidance and best practices to ensure the hybrid configuration meets business needs and policies.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No end-user impact; this concerns the directory-sync service account configuration.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators validate the synchronization service account configuration against best practices, especially if a non-default install was used; misconfiguration here affects sync reliability rather than user experience.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Informational",
+  "AffectedObjects": [],
+  "ObjectType": "User",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/azure/active-directory/hybrid/concept-adsync-service-account",
+      "Text": "ADSync service account"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/service-accounts",
+      "Text": "Service Accounts"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/windows/security/identity-protection/access-control/service-accounts#bkmk-virtualserviceaccounts",
+      "Text": "Virtual accounts"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
 }

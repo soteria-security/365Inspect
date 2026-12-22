@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00231",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Default Sharing Link Permissions",
+  "Description": "SharePoint is the organization's hub for sharing files both internally and externally. SharePoint allows administrators to configure a number of security features, including the default permissions configuration of sharing links. By default, sharing links generated provide recipients with the ability to edit the file or folder shared for collaboration. It is recommended to configure sharing links to default to a read only permission to limit the potential for data loss or corruption.\n\nMicrosoft now exposes this control separately for SharePoint sites and for OneDrive. CoreDefaultShareLinkRole governs SharePoint sites and, in Microsoft's words, \"replaces the DefaultLinkPermission\"; OneDriveDefaultShareLinkRole does the same for OneDrive. The two can be set independently, so OneDrive can be more permissive than SharePoint. This inspector evaluates both and falls back to the legacy tenant-wide DefaultLinkPermission only where a scoped value is unset.\n\nThe scoped setting accepts None, View, Edit, Review, and RestrictedView. The legacy property cannot express Review or RestrictedView, so a tenant using either could not be represented accurately before. This finding reports only Edit, which is the permission that allows a recipient to alter or destroy content. Review and RestrictedView are more permissive than View but do not grant modification, and are not reported here.\n\nA scope is treated as compliant, and is not reported, when CoreDefaultLinkToExistingAccess or OneDriveDefaultLinkToExistingAccess is True, because such a link grants no new access and the default permission is not applied.\n\nThe default sharing link permission is set to Edit rather than View.",
+  "Remediation": "<p>Soteria recommends setting the default link permission explicitly for both SharePoint and OneDrive rather than relying on the legacy tenant-wide value.</p>\n<p>In the SharePoint admin center, navigate to Policies &gt; Sharing, expand 'File and folder links', and select 'View' under 'Choose the permission that's selected by default for sharing links'.</p>\n<p>Set the scoped values directly so the result does not depend on a legacy fallback:</p>\n<pre><code>Set-PnPTenant -CoreDefaultShareLinkRole View -OneDriveDefaultShareLinkRole View</code></pre>\n<p>Verify both surfaces, since OneDrive is configured independently of SharePoint sites.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When users create a sharing link, it defaults to view-only rather than edit, so recipients get read access unless the user deliberately grants edit; this reduces accidental over-permissioning.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the default sharing link permission to View in the SharePoint admin center; communicate the change, since users who relied on edit-by-default must now choose edit explicitly when needed.</span>",
+  "DefaultValue": "Edit",
+  "ExpectedValue": "View",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -DefaultLinkPermission View\nPnP.PowerShell - Set-PnPTenant -DefaultLinkPermission View",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Manage sharing settings for SharePoint and OneDrive in Microsoft 365"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/solutions/microsoft-365-guest-settings?view=o365-worldwide",
+      "Text": "Microsoft 365 guest sharing settings reference"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant?view=sharepoint-ps",
+      "Text": "Set-SPOTenant reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.11",
+          "ControlName": "(L1) Ensure the SharePoint default sharing link permission is set",
+          "ControlDescription": "This setting configures the permission that is selected by default for sharing link from a SharePoint site. The recommended state is View."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

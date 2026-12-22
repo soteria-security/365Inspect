@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00234",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Sharing Links",
+  "Description": "SharePoint sharing link activity over the trailing 90 days is collected so that sharing can be reviewed against organizational policy.\n\nExported SharePoint sharing link information for the past 90 days for review. Additional information is provided in the Client Deliverables\\SharePoint-SharingLinksDetails.csv file that accompanies this report.",
+  "Remediation": "<p>Review the returned information and ensure that all sharing follows organizational policies and procedures. Remediation of sharing links requires the sharing of the individual documents or sites is disabled.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact from the review; users are affected only if specific sharing links are later disabled, which would revoke access for those links recipients.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review the exported sharing-link activity to confirm it follows policy; remediation happens by disabling sharing on specific documents or sites, so any action is targeted rather than tenant-wide.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Informational",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://support.microsoft.com/en-us/office/stop-sharing-onedrive-or-sharepoint-files-or-folders-or-change-permissions-0a36470f-d7fe-40a0-bd74-0ac6c1e13323",
+    "Text": "Stop sharing OneDrive or SharePoint files or folders, or change permissions"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.7",
+          "ControlName": "(L1) Ensure link sharing is restricted in SharePoint and OneDrive",
+          "ControlDescription": "This setting sets the default link type that a user will see when sharing content in OneDrive or SharePoint. It does not restrict or exclude any other options. The recommended state is Specific people (only the people the user specifies) or Only people in your organization."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

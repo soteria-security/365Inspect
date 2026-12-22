@@ -1,48 +1,69 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
 
-# Define a function that we will later invoke.
-# 365Inspect's built-in modules all follow this pattern.
-function Inspect-BypassingSafeAttachments {
-Try {
+. $licenseGate
 
-	# Query some element of the O365 environment to inspect. Note that we did not have to authenticate to Exchange
-	# to fetch these transport rules within this module; assume main 365Inspect harness has logged us in already.
-	$safe_attachment_bypass_rules = (Get-TransportRule | Where-Object { $_.SetHeaderName -eq "X-MS-Exchange-Organization-SkipSafeAttachmentProcessing" }).Identity
-	
-	# If some of the parsed O365 objects were found to have the security flaw this module is inspecting for,
-	# return a list of those objects.
-	If ($safe_attachment_bypass_rules.Count -ne 0) {
-		return $safe_attachment_bypass_rules
-	}
-	
-	# If none of the parsed O365 objects were found to have the security flaw this module is inspecting for,
-	# returning $null indicates to 365Inspect that there were no findings for this module.
-	return $null
+Function Inspect-BypassingSafeAttachments {
+    Try {
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Defender for Office 365 Plan 1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Defender for Office 365 Plan 1'
+                        'Recommendation'  = "Acquire $('Microsoft Defender for Office 365 Plan 1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Defender for Office 365 Plan 1'
+            Return $finding
+        }
+        $results = [System.Collections.Generic.List[Object]]::new()
+
+        $safe_attachment_bypass_rules = (Get-TransportRule | Where-Object { $_.SetHeaderName -eq "X-MS-Exchange-Organization-SkipSafeAttachmentProcessing" })
+
+        If ($safe_attachment_bypass_rules.Count -ne 0) {
+            Foreach ($rule in $safe_attachment_bypass_rules) {
+                $result = [PSCustomObject]@{
+                    Name  = $rule.Name
+                    Prop  = [PSCustomObject]@{
+                        State       = $rule.State
+                        Description = $rule.Description
+                    }
+                    State = ''
+                }
+                $results.Add($result)
+            }
+        }
+
+        $finding.AffectedObjects = $results
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 
 }
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
 
-}
-
-# Return the results of invoking the inspector function.
 return Inspect-BypassingSafeAttachments
-
-

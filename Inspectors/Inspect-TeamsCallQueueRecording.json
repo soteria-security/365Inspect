@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00368",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Call Queues With Automatic or Compliance Recording Enabled",
+  "Description": "Microsoft Teams supports automatic recording and transcription for Teams Call Queues (Roadmap 565215). When configured, calls answered by calling representatives are recorded without per-call action and stored in SharePoint, accessible through the Queues app call history. Recording is configured per queue via an Auto Recording template (AutoRecordingTemplateId) or a Compliance Recording template (ComplianceRecordingForCallQueueTemplateId). This inspector reports call queues that have automatic or compliance recording configured so that the consent, retention, and access posture can be reviewed. Recording inbound customer calls can carry privacy and regulatory obligations (for example two-party-consent jurisdictions and EU requirements).\n\nThe listed call queues have automatic or compliance recording configured, so the consent, retention, and access posture for these recordings should be reviewed.",
+  "Remediation": "<p>For each flagged call queue, confirm that recording is intentional and that the organization meets its consent, retention, and access obligations: verify callers and agents are notified/consented as required by jurisdiction, confirm the SharePoint storage location and retention align with the data-retention policy, and restrict who can access recordings. To remove automatic recording, clear the Auto Recording template from the queue (Set-CsCallQueue ... -AutoRecordingTemplateId $null) or adjust the compliance recording template assignment.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Callers and agents on affected call queues have their calls recorded and transcribed; recordings are retained in SharePoint and may be reviewed later, so individuals should be notified where the law or policy requires consent.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators confirm call-queue recording is intentional, align retention and access of stored recordings with policy, and remove recording where it is not required or not lawfully supported.</span>",
+  "DefaultValue": "Call queue automatic/compliance recording is not configured unless an administrator assigns a recording template",
+  "ExpectedValue": "Call queue recording is enabled only where required, with documented consent, retention, and access controls",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsCallQueue -Identity '<CallQueueId>' -AutoRecordingTemplateId $null",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center > Voice > Call queues",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-cscallqueue",
+      "Text": "Set-CsCallQueue (AutoRecordingTemplateId, ComplianceRecordingForCallQueueTemplateId)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/create-a-phone-system-call-queue",
+      "Text": "Create a call queue in Microsoft Teams"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
-
 
 Function Inspect-MSTeamsConsumerSettings {
     Try {
@@ -11,26 +11,23 @@ Function Inspect-MSTeamsConsumerSettings {
 
         $result = $null
 
-        If (($configuration.AllowTeamsConsumer -eq $true) -and ($configuration.AllowTeamsConsumerInbound -eq $true) -and ($configuration.AllowPublicUsers -eq $true)) {
-            $result = "No restrictions are in place for communication with public Skype or Teams users."
+        If (($configuration.AllowTeamsConsumerInbound -eq $true) -and ($configuration.AllowTeamsConsumer -eq $true)) {
+            $result = "Public Teams users can initiate unsolicited communication to internal recipients"
         }
-
-        ElseIf (($configuration.AllowTeamsConsumerInbound -eq $true) -and ($configuration.AllowTeamsConsumer -eq $true)) {
-            $result = "Public Teams users can initiate unsolicited communication to internal recipients."
-        }
-        
         ElseIf (($configuration.AllowTeamsConsumer -eq $true) -and ($configuration.AllowTeamsConsumerInbound -eq $false)) {
-            $result = "Users are allowed to initiate communication with public Teams users."
+            $result = "Users are allowed to initiate communication with public Teams users"
         }
 
-        ElseIf (($configuration.AllowPublicUsers -eq $true) -and ($configuration.AllowTeamsConsumer -eq $false)) {
-            $result = "No restrictions are in place for communication with public Skype users."
+        If ([string]::IsNullOrEmpty($result)) {
+            Return $null
         }
 
-        Return $result
+        $finding.AffectedObjects = $result
+
+        Return $finding
     }
     Catch {
-        Write-Warning "Error message: $_"
+        Write-Warning "Error message: $($_.Exception.Message)"
         $message = $_.ToString()
         $exception = $_.Exception
         $strace = $_.ScriptStackTrace
@@ -40,8 +37,10 @@ Function Inspect-MSTeamsConsumerSettings {
         $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
         $scriptname = $_.InvocationInfo.ScriptName
         Write-Verbose "Write to log"
-        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
         Write-Verbose "Errors written to log"
+        Throw
     }
 }
+
 return Inspect-MSTeamsConsumerSettings

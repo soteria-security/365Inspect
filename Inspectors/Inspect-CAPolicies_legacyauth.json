@@ -1,25 +1,64 @@
 {
-    "FindingName": "Conditional Access Policies - Legacy Authentication",
-    "Description": "Conditional Access Policies were found that do not include legacy authentication methods. A manual review of Conditional Access Policies is required to determine if mitigating policies exist.",
-    "Remediation": "Review existing Conditional Access Policies and determine if legacy authentication is in use. If legacy authentication is not required, it is recommended to configure or create policies to target the outdated authentication methods.",
-    "DefaultValue": "None",
-    "ExpectedValue": "Conditional Access Policy is present",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00396",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.23.07",
+    "LastModifiedDate": "2026.23.07"
+  },
+  "FindingName": "No Conditional Access Policies Block Legacy Authentication",
+  "Description": "Legacy authentication protocols (for example IMAP, POP3, SMTP, and Exchange ActiveSync basic authentication) cannot enforce multifactor authentication, so an attacker using a legacy protocol can bypass MFA even when an MFA policy is present. Microsoft recommends blocking legacy authentication with a Conditional Access policy scoped to the legacy client app types (Exchange ActiveSync clients and other clients) with the Block grant control. Security Defaults, when enabled, blocks legacy authentication tenant-wide and satisfies this control.\n\nConditional Access policies targeting the legacy authentication client app types were found, but some are not enabled and others are enabled without blocking the legacy client app types.",
+  "Remediation": "<p>Consolidate on a single enabled Conditional Access policy that blocks legacy authentication. In the Microsoft Entra admin center &gt; Protection &gt; Conditional Access, ensure at least one policy scoped to the 'Exchange ActiveSync clients' and 'Other clients' client app types uses the 'Block access' grant control and is set to 'Enable policy' = 'On'.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Clients that rely on legacy or basic authentication (older mail clients, some multifunction devices) will be blocked and must move to modern authentication; users on current clients are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators identify legitimate legacy-authentication usage (service accounts, scanners, legacy apps) before enforcing, deploy the policy in report-only mode first, then enable it and monitor sign-in logs for blocked legacy attempts.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "An enabled Conditional Access policy that blocks the legacy authentication client app types (exchangeActiveSync and other), or Security Defaults enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Block Legacy Authentication' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeUsers = @('All') }; clientAppTypes = @('exchangeActiveSync','other') } -GrantControls @{ operator = 'OR'; builtInControls = @('block') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview",
+      "Text": "What is Conditional Access?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/policy-block-legacy-authentication",
+      "Text": "Block legacy authentication with Microsoft Entra Conditional Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-policy-block-legacy",
+      "Text": "Common Conditional Access policy: Block legacy authentication"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/overview",
-            "Text": "What is Conditional Access?"
-        },
-        {
-            "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/block-legacy-authentication",
-            "Text": "Block legacy authentication with Microsoft Entra Conditional Access"
-        },
-        {
-            "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-policy-block-legacy",
-            "Text": "Common Conditional Access policy: Block legacy authentication"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.3",
+          "ControlName": "(L1) Enable Conditional Access policies to block legacy authentication",
+          "ControlDescription": "Entra ID supports the most widely used authentication and authorization protocols including legacy authentication. This authentication pattern includes basic authentication, a widely used industry-standard method for collecting username and password information. The following messaging protocols support legacy authentication: Authenticated SMTP - Used to send authenticated email messages. Autodiscover - Used by Outlook and EAS clients to find and connect to mailboxes in Exchange Online. Exchange ActiveSync (EAS) - Used to connect to mailboxes in Exchange Online."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

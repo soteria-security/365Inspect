@@ -1,21 +1,60 @@
 {
-    "FindingName": "Improper Number of Company/Global Administrators",
-    "Description": "It is recommended that two to four users be granted company or global administrative privileges. More than this amount may represent an unsafe distribution of privileges and increases the odds that an administrative account will be compromised by an adversary or otherwise misused. All of the users above have administrative privileges, which is outside the bounds of the recommendation.",
-    "Remediation": "Use the Security and Compliance Center to review the administrative privileges granted to the users listed and determine if each user truly requires their administrative privileges. In many cases a more granular set of permissions may be appropriate. Reduce the privileges of each user as appropriate.",
-    "DefaultValue": "1",
-    "ExpectedValue": "Between two and four",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Tenant,AzureAD",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00132",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Improper Number of Company/Global Administrators",
+  "Description": "It is recommended that two to four users be granted company or global administrative privileges. More than this amount may represent an unsafe distribution of privileges and increases the odds that an administrative account will be compromised by an adversary or otherwise misused.\n\nThe number of users with company or global administrative privileges is outside the recommended bounds of two to four. All of the users listed have administrative privileges.",
+  "Remediation": "<p>Use the Security and Compliance Center to review the administrative privileges granted to the users listed and determine if each user truly requires their administrative privileges. In many cases a more granular set of permissions may be appropriate. Reduce the privileges of each user as appropriate.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; a user loses global administrative privilege only if it is removed, after which they use a more granular role or a standard account for daily work.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators reduce global and company administrators to a small number (about two to four) and replace broad grants with least-privilege roles; confirm each admin actual need before removing, and ensure at least two break-glass global admins remain.</span>",
+  "DefaultValue": "1",
+  "ExpectedValue": "Between two and four",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgDirectoryRoleMemberDirectoryObjectByRef -DirectoryRoleId <RoleId> -DirectoryObjectId <UserId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Role Assignment",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/add-users/about-admin-roles?view=o365-worldwide",
+      "Text": "About Administrative Roles"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/permissions-in-the-security-and-compliance-center?view=o365-worldwide",
+      "Text": "Permissions in the Security and Compliance Center"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/admin/add-users/about-admin-roles?view=o365-worldwide",
-            "Text": "About Administrative Roles"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/permissions-in-the-security-and-compliance-center?view=o365-worldwide",
-            "Text": "Permissions in the Security and Compliance Center"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Users",
+          "Control": "1.1.3",
+          "ControlName": "(L1) Ensure that between two and four global admins are designated",
+          "ControlDescription": "Between two and four global administrators should be designated in the tenant. Ideally, these accounts will not have licenses assigned to them which supports additional controls found in this benchmark."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Tenant,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

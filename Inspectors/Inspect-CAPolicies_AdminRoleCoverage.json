@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00293",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.06",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Admin Directory Roles Without Explicit Conditional Access Policy Coverage",
+  "Description": "Conditional Access policies can explicitly target specific Entra ID directory roles via the includeRoles condition. This is a Zero Trust best practice that allows stricter authentication controls — such as phishing-resistant MFA, compliant device requirements, or limited session lifetimes — to be enforced specifically for privileged accounts, separate from and in addition to any policy applied to all users. This inspector identifies directory roles whose display name contains 'admin' and that have at least one active or PIM-eligible assignment, but for which no enabled CA policy explicitly includes that role. Roles covered only by disabled or report-only policies are also included because no enforcement is taking place in those cases; the CoverageStatus field in each affected object indicates the risk tier.\n\nOne or more assigned administrative directory roles were found that are not explicitly included in any enabled Conditional Access policy. The CoverageStatus field on each affected role indicates whether it has no coverage at all or is covered only by disabled or report-only policies.",
+  "Remediation": "<p>For each role listed in this finding:</p>\n<ol>\n<li>Navigate to <strong>Microsoft Entra admin center &gt; Protection &gt; Conditional Access &gt; Policies</strong>.\n</li>\n<li>Review existing policies. If a policy already targets this role but is disabled or report-only, consider enabling it after testing in report-only mode.\n</li>\n<li>If no policy targets this role, create a new policy: select <strong>Users &gt; Select users and groups &gt; Directory roles</strong>, add the role, configure appropriate grant controls (require MFA, require authentication strength, require compliant device), and set the policy to <strong>On</strong>.\n</li>\n<li>Consider grouping related admin roles into a single policy if the same controls apply (e.g., all admin roles below Global Administrator).\n</li>\n</ol>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact for standard users; users holding the covered administrative roles are subject to stricter sign-in controls (such as phishing-resistant MFA) whenever they use those privileges.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create or enable Conditional Access policies that explicitly target the listed directory roles; admins in those roles face the stronger controls, so pilot in report-only mode and ensure emergency-access accounts are handled.</span>",
+  "DefaultValue": "Admin roles covered by enabled CA policies targeting those roles explicitly",
+  "ExpectedValue": "All assigned admin directory roles should be explicitly included in at least one enabled Conditional Access policy",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-MgIdentityConditionalAccessPolicy -DisplayName 'Require MFA for Admin Roles' -State 'enabledForReportingButNotEnforced' -Conditions @{ applications = @{ includeApplications = @('All') }; users = @{ includeRoles = @('<RoleTemplateId>') } } -GrantControls @{ operator = 'OR'; builtInControls = @('mfa') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Protection > Conditional Access",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/howto-conditional-access-policy-admin-mfa",
+      "Text": "Require MFA for administrators with Conditional Access"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-conditional-access-users-groups",
+      "Text": "Conditional Access: Users and groups"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference",
+      "Text": "Microsoft Entra built-in roles reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Conditional Access",
+          "Control": "5.2.2.1",
+          "ControlName": "(L1) Ensure multifactor authentication is enabled for all users in administrative roles",
+          "ControlDescription": "Multifactor authentication is a process that requires an additional form of identification during the sign-in process, such as a code from a mobile device or a fingerprint scan, to enhance security. Ensure users in administrator roles have MFA capabilities enabled."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00246",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.10.09",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Automatic Invitation Redemption",
+  "Description": "Automatic External/Guest Invitation Redemption configured on the tenant. While this configuration may allow for a streamlined experience from the guests perspective, allowing automatic acceptance of invitations in Microsoft 365 creates significant security and governance risks. When this feature is enabled, external users can be automatically added to your tenant or given access to resources without any human review or approval process. This bypasses critical security controls and means malicious actors, compromised accounts, or unauthorized individuals could gain access to your organization's data and resources simply by sending an invitation request. It also makes it difficult to maintain visibility and control over who has access to your environment, as invitations are processed without IT or security teams being aware of new external users joining.\n\nFrom a compliance and data protection perspective, automatic acceptance undermines your ability to enforce policies around external collaboration and data sharing. Your organization loses the opportunity to verify that external users have legitimate business needs, that appropriate data handling agreements are in place, or that the collaboration aligns with regulatory requirements. This can lead to accidental or intentional data leakage, difficulties in audit trails, and potential violations of data residency or privacy regulations. Most security best practices recommend requiring manual review and approval of external invitations to maintain proper oversight and control over your tenant's security perimeter.\n\nOne or more partner organizations are configured for automatic invitation redemption. The affected partner tenants are listed for review.",
+  "Remediation": "<p>Automatic invitation redemption is configured via the cross-tenant access policy for B2B collaboration. To require manual acceptance of B2B invitations, in the Microsoft Entra admin center navigate to External Identities &gt; Cross-tenant access settings &gt; Organizational settings, then for each partner organization listed in this finding edit the Inbound or Outbound automatic redemption setting and clear the 'Automatically redeem invitations with the tenant' checkbox. Via Microsoft Graph, PATCH https://graph.microsoft.com/beta/policies/crossTenantAccessPolicy/partners/{tenantId} with a body that sets automaticUserConsentSettings.inboundAllowed and automaticUserConsentSettings.outboundAllowed to false. Re-enable automatic redemption only for partner tenants with explicit business justification, documented data-handling agreements, and matching compliance posture.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> If automatic invitation redemption is turned off, external guests must explicitly accept invitations (and may face verification) before accessing shared resources, adding a one-time step to the guest onboarding experience.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review whether automatic guest invitation redemption is appropriate and govern guest access through Conditional Access; tightening this adds an acceptance step for guests but reduces silent cross-tenant trust.</span>",
+  "DefaultValue": "disabled",
+  "ExpectedValue": "disabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyCrossTenantAccessPolicyDefault -BodyParameter @{ inboundTrust = @{}; automaticUserConsentSettings = @{ inboundAllowed = $false; outboundAllowed = $false } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/redemption-experience",
+      "Text": "B2B collaboration invitation redemption"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/redemption-experience#automatic-redemption-process-setting",
+      "Text": "B2B collaboration invitation redemption - Automatic redemption process setting"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-settings-b2b-collaboration",
+      "Text": "Configure cross-tenant access settings for B2B collaboration"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/external-id/cross-tenant-access-overview#automatic-redemption-setting",
+      "Text": "Cross-Tenant Access Overview"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,53 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00458",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Intune-Enrolled Windows Devices Report TPM Below 2.0",
+  "Description": "TPM 2.0 is the hardware root of trust that BitLocker key protection, Windows Hello for Business key storage, Credential Guard, and device attestation all depend on. Microsoft Secure Score scores it, which turns it from a Soteria recommendation into a Microsoft-published gap.\n\nHow this is measured, and its limits. The specification version is read from hardwareInformation.tpmSpecificationVersion on the beta managedDevice resource, one GET per device. Microsoft publishes no structured TPM version field: the value is a free-text specification string such as \"2.0, 0, 1.59\", so the classification here is a best-effort string comparison and is labelled as such in the affected objects.\n\ndeviceHealthAttestationState.tpmVersion is deliberately not used. Its published description does not describe TPM specification semantics, so a check built on it would report something other than what its name implies.\n\nDevices reporting no value are counted as Unknown, never as non-compliant. An absent tpmSpecificationVersion means the device has not reported hardware inventory to Intune, not that it lacks a TPM. Conflating the two would invert the finding for every newly enrolled or offline device.\n\nScope. Intune-enrolled Windows client devices only. Windows Server is not an Intune supported platform and server SKUs are excluded by SKU family and model. Devices managed outside Intune are not visible through this collection path at all, so a fleet with unmanaged endpoints is under-counted rather than reported as compliant.\n\nVirtualisation-based security and memory integrity are deliberately not assessed. Those two controls were scoped into this ticket originally, and live-tenant evidence removed them: across 19 Windows 11 devices with an assigned Device health compliance policy, deviceHealthAttestationState returned zero properties on both the collection read and a full single-device GET, 19 of 19 successful. Reporting them would produce \"unknown\" for every client. If that coverage is needed, the source is Microsoft Defender or Secure Score, not managedDevice.\n\nSecure Score cross-reference. The relevant Secure Score controls are matched on control title, not on controlCategory. Microsoft documents a Device control category, but three probe runs across two tenants returned only Identity, Apps, and Data, with zero profiles carrying Device. The local administrator and LAPS controls that bear on device posture are published under Identity, so a category filter would match nothing.\n\nThe baseline moves. MC1465669 states that Windows quality updates begin enabling memory integrity and virtualisation-based security on more devices from October 2026, so a re-run after that date is expected to differ. That is a change in the estate, not in this control. The date is carried here as a Message Center commitment attributed to MC1465669, not as documented product lifecycle.\n\nA device below TPM 2.0 cannot provide the hardware root of trust that BitLocker key protection, Windows Hello for Business, and Credential Guard rely on. It is also below the Windows 11 hardware floor, so the same devices are typically blocked from the current OS as well.\n\nThis is a hardware property. Unlike most findings in an assessment it cannot be remediated by configuration, and the remediation path is firmware or replacement.",
+  "Remediation": "<p>Treat the affected object list as a hardware inventory and triage it in three groups.</p>\n<p><strong>Devices with TPM 2.0 present but disabled.</strong> Enable the TPM in firmware, or in UEFI settings enable the firmware TPM implementation (Intel PTT or AMD fTPM). Suspend BitLocker first. Devices in this group are the cheapest to resolve and should be handled first.</p>\n<p><strong>Devices reporting TPM 1.2.</strong> Check the manufacturer's firmware for a 2.0 upgrade path. Several vendors published one for hardware of that generation; many did not. Where no path exists the device is a replacement candidate.</p>\n<p><strong>Devices with no TPM.</strong> Replacement is the only remediation. Fold these into the hardware refresh plan and record them as accepted risk until then.</p>\n<p>For the Unknown population, confirm the devices are checking in to Intune before treating them as a hardware problem. A device that has not reported hardware inventory produces the same empty value as one with no TPM, and the two need different responses.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No immediate impact. Enabling TPM in firmware where the hardware supports it requires a reboot into firmware settings and, on some models, clearing the TPM, which invalidates existing BitLocker protectors. Suspend BitLocker before the change or the device will prompt for the recovery key on next boot.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Remediation is per device and touches firmware, so it is field work rather than a policy change. Expect a mix of outcomes: some devices have a TPM 2.0 module disabled in firmware, some have a 1.2 module that cannot be upgraded, and some have none.</span>",
+  "DefaultValue": "Intune reports hardware inventory including TPM specification version once a device has checked in",
+  "ExpectedValue": "Every Intune-enrolled Windows client device reports a TPM specification version of 2.0 or later",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Connect-MgGraph -Scopes 'DeviceManagementManagedDevices.Read.All'\n\n$devices = (Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/managedDevices?$select=id,deviceName,operatingSystem').value\n\nforeach ($d in $devices) {\n    $hw = (Invoke-MgGraphRequest -Method GET -Uri \"https://graph.microsoft.com/beta/deviceManagement/managedDevices/$($d.id)?`$select=id,hardwareInformation\").hardwareInformation\n    [PSCustomObject]@{ Device = $d.deviceName; Tpm = $hw.tpmSpecificationVersion; Manufacturer = $hw.tpmManufacturer }\n}",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Devices > All devices > Hardware",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Intune Plan 1",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Device",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-devices-hardwareinformation?view=graph-rest-beta",
+      "Text": "hardwareInformation resource type (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/intune-devices-devicehealthattestationstate?view=graph-rest-beta",
+      "Text": "deviceHealthAttestationState resource type (Microsoft Graph beta)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/securescorecontrolprofile?view=graph-rest-1.0",
+      "Text": "secureScoreControlProfile resource type (Microsoft Graph)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-security/compliance/ref-windows-settings",
+      "Text": "Windows compliance settings in Microsoft Intune"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

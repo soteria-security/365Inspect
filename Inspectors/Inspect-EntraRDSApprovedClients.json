@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00300",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.04.28",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Remote Desktop Services Authentication Allows Unrestricted Client Apps",
+  "Description": "Microsoft Entra Remote Desktop Services (RDS) authentication uses the remoteDesktopSecurityConfiguration resource on a service principal to control which client applications can obtain SSO tokens for RDS gateway. The April 2026 schema additions introduced an explicit approvedClientApp collection. When a service principal has isRemoteDesktopProtocolEnabled = true but the approvedClientApp list is empty (or missing), any registered client app capable of requesting RDS SSO can do so, broadening the inbound surface for any RDP-protected resource that depends on this SP.\n\nService principals were found with RDS enabled and no approved-client-app restriction in place.",
+  "Remediation": "<p>For each affected service principal, populate the approvedClientApp collection on its remoteDesktopSecurityConfiguration to the explicit list of client apps that should be allowed to obtain RDS SSO tokens (typically the Microsoft Remote Desktop client a4a365df-50f1-4397-bc59-1a1564b8bb9c and any third-party client your organization has standardized on). Configure via Microsoft Graph PATCH /servicePrincipals/{id}/remoteDesktopSecurityConfiguration with the desired approvedClientApp list, or via the Microsoft Entra admin center's Enterprise Applications blade. Disable RDS authentication on the SP entirely if it isn't intentionally used.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users connecting through Remote Desktop Services for the affected application can complete Entra-issued authentication only from approved client apps; connections from non-approved clients are refused.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators define the approved-client-app list on each affected service principal remote desktop security configuration; enumerate the clients staff legitimately use before restricting, to avoid blocking valid RDS authentication.</span>",
+  "DefaultValue": "approvedClientApp = empty (any client allowed)",
+  "ExpectedValue": "Each service principal with isRemoteDesktopProtocolEnabled = true has an explicit approvedClientApp list scoped to the client apps your organization sanctions",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method POST -Uri 'https://graph.microsoft.com/beta/servicePrincipals/<ServicePrincipalId>/remoteDesktopSecurityConfiguration/approvedClientApp' -Body @{ clientAppId = '<ClientAppId>'; redirectUrl = '<RedirectUrl>' }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra > Enterprise applications",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/remotedesktopsecurityconfiguration",
+      "Text": "remoteDesktopSecurityConfiguration resource"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/devices/device-sso-to-on-premises-resources",
+      "Text": "Single sign-on for RDS via Microsoft Entra"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

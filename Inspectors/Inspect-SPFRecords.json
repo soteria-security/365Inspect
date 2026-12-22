@@ -1,21 +1,60 @@
 {
-    "FindingName": "Domains with No SPF Records",
-    "Description": "The domains listed above do not have Sender Policy Framework (SPF) records. SPF records can be used by receiving mail servers to identify whether mail that purports to be from the organization's domains is actually from the organization's domains, or spoofed by an adversary. This helps defeat common tactics adversaries use during phishing and other offensive activities such as spoofing email addresses that mimic the organization's domain.",
-    "Remediation": "Create an SPF TXT DNS record as described in the references below. Remember that configuring SPF may affect the deliverability of mail from that domain. An SPF rollout should be measured and gradual.",
-    "DefaultValue": "Null for all custom domains",
-    "ExpectedValue": "v=spf1 include:spf.protection.outlook.com include:<domain name&rarr; -all",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00157",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Domains with No SPF Records",
+  "Description": "Sender Policy Framework (SPF) records can be used by receiving mail servers to identify whether mail that purports to be from the organization's domains is actually from the organization's domains, or spoofed by an adversary. This helps defeat common tactics adversaries use during phishing and other offensive activities such as spoofing email addresses that mimic the organization's domain.\n\nThe domains listed above do not have Sender Policy Framework (SPF) records.",
+  "Remediation": "<p>Create an SPF TXT DNS record as described in the references below. Remember that configuring SPF may affect the deliverability of mail from that domain. An SPF rollout should be measured and gradual.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No visible change for users; publishing SPF helps the organization outbound mail be trusted by recipients and reduces spoofing of its domains.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators create SPF TXT DNS records covering all legitimate sending sources; roll out gradually and verify all senders are included, because an incomplete SPF record can cause legitimate mail to fail authentication at recipients.</span>",
+  "DefaultValue": "Null for all custom domains",
+  "ExpectedValue": "v=spf1 include:spf.protection.outlook.com include:'domain name' -all",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Domain",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/set-up-spf-in-office-365-to-help-prevent-spoofing?view=o365-worldwide",
+      "Text": "Set Up SPF in Office 365 to Help Prevent Spoofing"
+    },
+    {
+      "Url": "https://postmarkapp.com/blog/explaining-spf",
+      "Text": "Explaining SPF Records"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/microsoft-365/security/office-365-security/set-up-spf-in-office-365-to-help-prevent-spoofing?view=o365-worldwide",
-            "Text": "Set Up SPF in Office 365 to Help Prevent Spoofing"
-        },
-        {
-            "Url": "https://postmarkapp.com/blog/explaining-spf",
-            "Text": "Explaining SPF Records"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.8",
+          "ControlName": "(L1) Ensure that SPF records are published for all Exchange Domains",
+          "ControlDescription": "For each domain that is configured in Exchange, a corresponding Sender Policy Framework (SPF) record should be created."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
 }

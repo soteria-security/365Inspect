@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00343",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams External Domains Generating Security Anomalies",
+  "Description": "The Teams Security Detection Report (MC1311977) surfaces external domains involved in anomalous communication patterns including impersonation attempts and malicious URL distribution. External domains not in the organization's allowed federated domain list that appear in detection data represent unvetted communication channels. This inspector enumerates external domains permitted through Teams external access that have no corresponding federated domain trust or allowance, surfacing domains that may be generating detections.\n\nThe listed external domains have guest accounts in the tenant but are not present in the Teams federation allow list, representing unvetted external communication channels that should be reviewed.",
+  "Remediation": "<p>Review each flagged external domain in the Teams admin center under Users &gt; External access. For domains with no legitimate business justification, add them to the blocked domains list. For domains generating security detections, block them immediately via Set-CsTenantFederationConfiguration -BlockedDomains. Review the Teams Security Detection Report for domain-specific threat context before making blocking decisions.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Guests from external domains that are blocked lose the ability to communicate with internal users in Teams; collaboration with permitted, federated domains continues.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review flagged external domains in Teams external access and block those without a business justification while adding legitimate ones to the federation allowlist; validate before blocking, since it ends Teams communication with that domain.</span>",
+  "DefaultValue": "External access restricted to specific approved domains",
+  "ExpectedValue": "All permitted external domains have documented business justification; domains in security detections are blocked",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTenantFederationConfiguration -AllowedDomains <AllowedDomainsList>",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-access",
+    "Text": "Manage external access in Teams"
+  },
+  "Frameworks": [],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "MEDIUM"
+}

@@ -1,0 +1,61 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00437",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.16",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Cloud PKI SCEP Certificate Issuance Policy Construction",
+  "Description": "Microsoft Cloud PKI has no certificate templates, so the Simple Certificate Enrollment Protocol certificate profile is the issuance policy. The profile decides what goes into the subject name and the subject alternative name of every certificate the bound issuing certification authority produces. Microsoft Entra certificate-based authentication then reads specific certificate fields and matches them to user attributes according to the username binding set. Where a Simple Certificate Enrollment Protocol profile emits a field that a low-affinity username binding consumes, and the bound issuing certification authority is present in the Microsoft Entra certificate-based authentication trust store, the profile is manufacturing sign-in credentials as a side effect of provisioning device or network certificates. The exposure is bounded, because Microsoft documents that the Cloud PKI Simple Certificate Enrollment Protocol validation service verifies the certificate signing request against a signed and encrypted challenge, confirms the request comes from an enrolled and managed device, and rejects the request when the subject or subject alternative name does not match the expected values from the profile. A requester therefore cannot name an arbitrary identity, which is the material difference from an Active Directory Certificate Services template that permits a requester-supplied subject. What remains is the value Intune substitutes on the requester's behalf, and Microsoft states that device properties used in the subject or subject alternative name of a device certificate, such as IMEI, SerialNumber, and FullyQualifiedDomainName, are properties that could be spoofed by a person with access to the device.\n\nOne or more Simple Certificate Enrollment Protocol certificate profiles bound to a Microsoft Cloud PKI issuing certification authority build the certificate subject or subject alternative name from a device property that Microsoft documents as spoofable by a person with access to the device, and the bound issuing authority is present in the Microsoft Entra certificate-based authentication trust store with certificate-based authentication enabled and at least one low-affinity username binding in effect. The value that Intune substitutes into the certificate is therefore attacker-influenceable at the device, the certificate signing request challenge validates only that the substituted value matches the profile, and Microsoft Entra ID then resolves that value to a user account through a reusable identifier. This is the Microsoft Cloud PKI analogue of an overly permissive Active Directory Certificate Services template, with the requester-supplied subject replaced by an administrator-selected but device-spoofable substitution.",
+  "Remediation": "<p>Soteria recommends immediate action on both ends of the path. In Microsoft Entra, set the required affinity binding to high and configure username bindings on SubjectKeyIdentifier, SHA1PublicKey, or IssuerAndSerialNumber mapped to certificateUserIds, populating certificateUserIds on in-scope accounts first, or remove the issuing certification authority from the certificate-based authentication trust store where the hierarchy is not intended for tenant sign-in. In Microsoft Intune, edit each affected Simple Certificate Enrollment Protocol certificate profile under Devices, Manage devices, Configuration, and replace IMEI, SerialNumber, MEID, WiFiMacAddress, DeviceName, and FullyQualifiedDomainName in the subject name and subject alternative name with the Microsoft Entra device identifier, and set the Key storage provider on Windows profiles to a Trusted Platform Module option. Editing a profile reissues its certificates, so schedule the change and confirm the certificate profile report afterwards.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Editing a certificate profile reissues the certificates it produced, and changing the Key storage provider or the subject construction can require re-enrollment, so users may see certificate activity and a brief interruption where the certificate secures Wi-Fi, virtual private network, or sign-in.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>High</span> Administrators must reconcile the certificate profile construction with the Microsoft Entra certificate-based authentication username binding set, populate certificateUserIds before raising the affinity requirement, and stage the reissuance across every affected platform profile.</span>",
+  "DefaultValue": "Microsoft Entra maps Principal Name in the certificate to userPrincipalName by default, at low affinity; Intune SCEP profiles are created with an administrator-chosen subject name format and subject alternative name",
+  "ExpectedValue": "No Simple Certificate Enrollment Protocol profile bound to a certificate-based-authentication-trusted Cloud PKI issuing certification authority emits a field consumed by a low-affinity username binding; device profiles carry no user identity variables and no spoofable device properties",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method GET -Uri 'https://graph.microsoft.com/beta/deviceManagement/deviceConfigurations' | Select-Object -ExpandProperty value | Where-Object { $_.'@odata.type' -match 'ScepCertificateProfile' } | Select-Object id, displayName, subjectNameFormatString, subjectAlternativeNameFormatString, subjectAlternativeNameType, certificateStore, keyStorageProvider, scepServerUrls",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Intune admin center > Devices > Manage devices > Configuration",
+  "AdminUri": [
+    {
+      "name": "Microsoft Intune admin center",
+      "url": "https://intune.microsoft.com"
+    },
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Certificate Profile",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/device-configuration/certificates/scep-profiles",
+      "Text": "Use SCEP certificate profiles with Microsoft Intune (subject name and SAN variables; spoofable device properties; key storage provider)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/",
+      "Text": "Microsoft Cloud PKI for Microsoft Intune (SCEP validation service verifies the CSR against the challenge)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/authentication/concept-certificate-based-authentication-technical-deep-dive",
+      "Text": "Microsoft Entra CBA technical deep dive (username binding policy; high-affinity and low-affinity mapping table)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/intune/cloud-pki/configure-ca",
+      "Text": "Configure Microsoft Cloud PKI root and issuing CA (SCEP certificate profile guidance for Cloud PKI)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/defender-for-identity/security-assessment-edit-overly-permissive-template",
+      "Text": "Microsoft Defender for Identity: edit overly permissive certificate templates with privileged EKU"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Intune,EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

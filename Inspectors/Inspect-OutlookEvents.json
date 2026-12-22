@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00122",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "EnableOutlookEvents Enabled",
+  "Description": "The EnableOutlookEvents parameter specifies whether Outlook or Outlook on the web (formerly known as Outlook Web App) automatically discovers events from email messages and adds them to user calendars. With this setting enabled, it is possible for an attacker to send a specially crafted event invitation containing malicious code and have Outlook automatically execute it.\n\nEnableOutlookEvents is enabled in the tenant organization configuration.",
+  "Remediation": "<p>It is recommended to leave this parameter with the default $false value.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Outlook no longer automatically detects events from email and adds them to the calendar, so users add such events manually; this reduces automatic parsing of message content.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators leave or set EnableOutlookEvents to its default false; this is a minor experience change that disables automatic event detection from email.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-OrganizationConfig -EnableOutlookEvents $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-organizationconfig?view=exchange-ps",
+      "Text": "Set-OrganizationConfig"
+    },
+    {
+      "Url": "https://www.healthcareitnews.com/news/malware-lurking-outlook-invites-dragonfly-set-attack",
+      "Text": "Malware is lurking in Outlook invites; DragonFly set to attack"
+    },
+    {
+      "Url": "https://cisomag.eccouncil.org/phishing-by-calendar-invite/",
+      "Text": "Hackers Hide Phishing Links Inside .ics Calendar Invitations"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

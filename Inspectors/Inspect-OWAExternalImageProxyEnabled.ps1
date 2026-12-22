@@ -1,0 +1,47 @@
+$ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
+
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
+
+. $errorHandling
+
+Function Inspect-OWAExternalImageProxyEnabled {
+    Try {
+        $owaPolicies = Get-OwaMailboxPolicy
+
+        $results = [System.Collections.Generic.List[Object]]::new()
+
+        Foreach ($policy in $owaPolicies) {
+            $ExternalImageProxyEnabled = ($policy).ExternalImageProxyEnabled
+
+            If ($ExternalImageProxyEnabled -ne $true) {
+                $results.Add($policy.Name)
+            }
+        }
+
+        If ($results.Count -gt 0) {
+            $finding.AffectedObjects = $results
+        }
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
+}
+
+Return Inspect-OWAExternalImageProxyEnabled

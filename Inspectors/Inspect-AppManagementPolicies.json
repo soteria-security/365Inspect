@@ -1,0 +1,76 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00245",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.12.03",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Application Management Policies",
+  "Description": "Entra ID Application Authentication Method Policies govern the authentication methods that applications registered within a Microsoft Entra ID tenant can use, such as X.509 certificates or client secrets, and define constraints like validity periods or allowed methods. Misconfigured policies may permit applications to use insecure or long-lived credentials, enabling attackers to exploit compromised secrets or certificates to gain unauthorized access, exfiltrate data, or maintain persistence in the tenant. Properly configured policies enforce secure authentication methods, restrict client secret usage, and mandate short-lived credentials to reduce the risk of exploitation and enhance tenant security.\n\nCustom Application Management policies were found, but none are enabled. The policies have been exported for review.",
+  "Remediation": "<p>To secure Entra ID Application Authentication Method Policies, enforce strict authentication method requirements to prevent applications from using vulnerable or overly permissive credentials. In the Microsoft Entra admin center, navigate to Identity &gt; Applications &gt; App registrations, select the target application, and under Certificates &amp; secrets, disable client secrets and mandate X.509 certificates with short expiration periods. Alternatively, use Microsoft Graph PowerShell: connect with Connect-MgGraph -Scopes 'Application.ReadWrite.All', then run Update-MgApplication -ApplicationId '<code>&lt;AppId&gt;</code>' -AuthenticationMethodPolicy @{AllowedAuthenticationMethods='X509Certificate'} to restrict authentication to certificates. Audit existing applications with Get-MgApplication | Select-Object Id, DisplayName, AuthenticationMethodPolicy to identify those using client secrets, and update or disable them via Remove-MgApplication -ApplicationId '<code>&lt;AppId&gt;</code>' if non-compliant. Regularly review and rotate credentials to mitigate risks of credential compromise and maintain tenant security.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; an application may be affected if a newly enforced authentication-method restriction disallows a credential type it currently uses.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators configure application authentication method policies to bar weak or overly permissive credentials such as long-lived client secrets; inventory existing app credentials first, because enforcing the policy can prevent apps using disallowed credential types from authenticating until they are updated.</span>",
+  "DefaultValue": "Disabled",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgPolicyAppManagementPolicy -AppManagementPolicyId <PolicyId> -IsEnabled:$true",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Exchange",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/what-is-application-management",
+      "Text": "What is application management in Microsoft Entra ID?"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/applicationauthenticationmethodpolicy?view=graph-rest-1.0",
+      "Text": "Microsoft Entra application management policies API overview"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.3",
+          "ControlName": "(L2) Ensure password addition is blocked for applications",
+          "ControlDescription": "In Microsoft Entra ID, applications and service principals can authenticate using either certificate credentials or password credentials (also referred to as client secrets). This setting enforces a tenant-wide restriction that prevents new password credentials from being added to any application registration or service principal. The policy is implemented through the default app management policy and applies to all applications unless scoped exceptions are configured."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.4",
+          "ControlName": "(L1) Ensure password lifetime for applications does not exceed 180 days",
+          "ControlDescription": "In Microsoft Entra ID, applications and service principals can authenticate using password credentials (also referred to as client secrets). This setting enforces a tenant- wide maximum lifetime for new password credentials added to any application registration or service principal. When enabled, any client secret created must have an expiration date that falls within the configured maximum, which for this recommendation is 180 days or less. The policy is implemented through the default app management policy and applies to all applications unless scoped exceptions are configured."
+        },
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Enterprise apps",
+          "Control": "5.1.5.6",
+          "ControlName": "(L1) Ensure maximum certificate lifetime for applications does not exceed 180 days",
+          "ControlDescription": "In Microsoft Entra ID, applications and service principals can authenticate using certificate credentials. This setting enforces a tenant-wide maximum lifetime for new certificate credentials added to any application registration or service principal. When enabled, any certificate uploaded must have a validity period that falls within the configured maximum, which for this recommendation is 180 days or less. The policy is implemented through the default app management policy and applies to all applications unless scoped exceptions are configured."
+        }
+      ]
+    }
+  ],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

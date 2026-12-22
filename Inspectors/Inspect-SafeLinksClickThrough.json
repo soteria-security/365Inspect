@@ -1,17 +1,54 @@
 {
-    "FindingName": "Safe Links Click-Through is Allowed",
-    "Description": "Advanced Threat Protection Safe Links (ATP Safe Links) is an Office 365 feature that enables the detection of suspicious links used in attacks delivered via Exchange Email and Teams, such as phishing attacks. ATP Safe Links is configured to allow users to click through a link flagged as unsafe if they choose. It is recommended to disable this ability, as users will often click through to potentially unsafe links if they are given the choice, partially negating the benefit of Safe Links.",
-    "Remediation": "Use the Set-SafeLinksPolicy function in the Exchange Online PowerShell module as follows: Set-SafeLinksPolicy -AllowClickThrough $false.",
-    "DefaultValue": "True",
-    "ExpectedValue": "False",
-    "Impact": "Critical",
-    "AffectedObjects": "",
-    "Service": "Exchange,Teams,SecurityandCompliance",
-    "PowerShell": "",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00140",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Safe Links Click-Through is Allowed",
+  "Description": "Advanced Threat Protection Safe Links (ATP Safe Links) is an Office 365 feature that enables the detection of suspicious links used in attacks delivered via Exchange Email and Teams, such as phishing attacks. It is recommended to disable click-through, as users will often click through to potentially unsafe links if they are given the choice, partially negating the benefit of Safe Links.\n\nATP Safe Links is configured to allow users to click through a link flagged as unsafe if they choose. The affected policies have been exported for review.",
+  "Remediation": "<p>Use the Set-SafeLinksPolicy function in the Exchange Online PowerShell module as follows: Set-SafeLinksPolicy -AllowClickThrough $false.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> When a Safe Links warning or block page appears for a malicious URL, users can no longer click through to proceed to the site, so access to detected-malicious links is fully blocked rather than discouraged.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Administrators disable click-through on Safe Links policies (Set-SafeLinksPolicy -AllowClickThrough $false); this removes the ability to bypass a block page, strengthening protection with minimal impact on legitimate browsing.</span>",
+  "DefaultValue": "True",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-SafeLinksPolicy -Identity 'Policy Name' -AllowClickThrough $false",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-safelinkspolicy?view=exchange-ps",
+    "Text": "Set-SafeLinksPolicy Reference"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-safelinkspolicy?view=exchange-ps",
-            "Text": "Set-SafeLinksPolicy Reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Email & collaboration",
+          "Control": "2.1.1",
+          "ControlName": "(E5 L2) Ensure Safe Links for Office Applications is Enabled",
+          "ControlDescription": "Enabling Safe Links policy for Office applications allows URL's that exist inside of Office documents and email applications opened by Office, Office Online and Office mobile to be processed against Defender for Office time-of-click verification and rewritten if required. Note: E5 Licensing includes a number of Built-in Protection policies. When auditing policies note which policy you are viewing, and keep in mind CIS recommendations often extend the Default or Built-in Policies provided by MS. In order to Pass the highest priority policy must match all settings recommended."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange,Teams,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

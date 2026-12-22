@@ -1,0 +1,81 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00397",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Entra ID Privilege Escalation Paths",
+  "Description": "A privilege escalation path exists when an identity that holds no privileged directory role can nonetheless reach one through a chain of ownership and group membership. Microsoft documents each link in that chain. An owner of an application registration holds microsoft.directory/applications/credentials/update and an owner of an enterprise application holds microsoft.directory/servicePrincipals/credentials/update, so an owner can add a client secret or certificate and then authenticate as the application. Microsoft states that where the application holds more permissions than the owner, this is an elevation of privilege and the owner can act while impersonating the application. An owner of a group holds microsoft.directory/groups/members/update, so an owner can add themselves to a group that carries a role assignment or an application permission. Role reviews clear these identities because they hold no role, and permission reviews clear the application because no single review draws the line between the identity and the privilege it can reach. This inspector builds a bounded identity graph backward from privileged sinks, traverses ownership and membership edges, and reports the paths that survive suppression, grouped by the privilege each one terminates in.",
+  "Remediation": "<p>Treat every control-plane sink listed here as a Tier 0 asset and remediate it first. Start at the chokepoint reported for each sink, which is the single object cutting the most paths. Remove human ownership from applications holding tier-0 Microsoft Graph permissions (RoleManagement.ReadWrite.Directory, AppRoleAssignment.ReadWrite.All, Application.ReadWrite.All, Directory.ReadWrite.All) and re-scope those permissions to least-privileged alternatives wherever the workload does not genuinely require them. Remove owners from any group carrying a control-plane role assignment, because a group owner holds microsoft.directory/groups/members/update and can add themselves. Convert standing control-plane assignments to Privileged Identity Management eligibility with approval and multifactor authentication on activation. Configure a tenant default app management policy restricting password and symmetric key addition, understanding that it restricts new secrets only and does not block certificate credentials. Re-run this inspector after each change and confirm the path count for the sink has fallen.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No impact on ordinary sign-in or application use. A user loses only the ability to administer an application or group they were an owner of.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--high'>Significant</span> Administrators trace each reported chain and remove ownership or membership edges that grant unintended reach into privileged roles and applications. Removing an owner stops that person from adding credentials to the application, so confirm each removal will not strand a needed maintainer or break an automation that depends on the ownership grant.</span>",
+  "DefaultValue": "Entra ID grants owners of applications, service principals, and groups the ability to manage credentials and membership on the objects they own; no path is blocked by default",
+  "ExpectedValue": "No identity without a privileged directory role can reach one through application ownership, service principal ownership, or group ownership and membership; applications holding tier-0 Microsoft Graph permissions have no standing human owners",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-MgApplicationOwnerDirectoryObjectByRef -ApplicationId <ApplicationObjectId> -DirectoryObjectId <OwnerId>; Remove-MgServicePrincipalOwnerDirectoryObjectByRef -ServicePrincipalId <ServicePrincipalId> -DirectoryObjectId <OwnerId>; Remove-MgGroupOwnerDirectoryObjectByRef -GroupId <GroupId> -DirectoryObjectId <OwnerId>",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra ID > Identity > Roles & admins / Applications / Groups",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    },
+    {
+      "name": "Roles and administrators",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/RolesManagementMenuBlade"
+    },
+    {
+      "name": "App registrations",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+    },
+    {
+      "name": "Enterprise applications",
+      "url": "https://entra.microsoft.com/#view/Microsoft_AAD_IAM/StartboardApplicationsMenuBlade"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Escalation Path",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/fundamentals/users-default-permissions",
+      "Text": "Default user permissions in Microsoft Entra ID - ownership permissions on owned application registrations, enterprise applications, and groups"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/overview-assign-app-owners",
+      "Text": "Overview of enterprise application ownership - owner impersonation of the application identity as an elevation of privilege"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/groups-concept",
+      "Text": "Use Microsoft Entra groups to manage role assignments - delegation of role-assignable group membership to group owners"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/privileged-roles-permissions",
+      "Text": "Privileged roles and permissions in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "Text": "Microsoft Graph permissions reference - permissions that allow granting authorization and managing credentials"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/graph/api/resources/applicationauthenticationmethodpolicy",
+      "Text": "Microsoft Entra application management policy API overview - credential addition restrictions"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/admin-units-restricted-management",
+      "Text": "Restricted management administrative units in Microsoft Entra ID"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model",
+      "Text": "Enterprise access model - control plane isolation"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "HIGH"
+}

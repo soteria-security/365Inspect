@@ -339,12 +339,7 @@
   /* Framework tag pills (compact ID list at the top) */
   .framework-tags { display: flex; flex-wrap: wrap; gap: 5px; }
   .framework-tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; font-family: monospace; font-weight: 600; }
-  .tag-cis    { background: #d1fae5; color: #065f46; }
   .tag-cis365 { background: #cffafe; color: #155e75; }
-  .tag-nist   { background: #dbeafe; color: #1e40af; }
-  .tag-nist171 { background: #e0e7ff; color: #3730a3; }
-  .tag-stig   { background: #f1f5f9; color: #475569; }
-  .tag-mitre  { background: #fef3c7; color: #92400e; }
   .tag-other  { background: #ede9fe; color: #5b21b6; }
 
   /* Framework tag tooltip */
@@ -587,12 +582,7 @@
   html.dark .dist-val  { color: #a9b4c7; }
   html.dark .dist-note { color: #a9b4c7; }
   html.dark .no-findings { background: #1a1d2e; color: #8892a4; }
-  html.dark .tag-cis    { background: #064e3b; color: #6ee7b7; }
   html.dark .tag-cis365 { background: #134e4a; color: #5eead4; }
-  html.dark .tag-nist   { background: #1e3a5f; color: #93c5fd; }
-  html.dark .tag-nist171 { background: #312e81; color: #c7d2fe; }
-  html.dark .tag-stig   { background: #334155; color: #cbd5e1; }
-  html.dark .tag-mitre  { background: #451a03; color: #fcd34d; }
   html.dark .tag-other  { background: #3b1357; color: #c4b5fd; }
   html.dark .framework-tag[data-tooltip]::after { background: #e6edf3; color: #0d1117; }
   html.dark .framework-tag[data-tooltip]::before { border-top-color: #e6edf3; }
@@ -775,6 +765,7 @@ html.dark .score-promo a { color: #93c5fd; }
   body[data-adv-tab]:not([data-adv-tab="findings"]) #summary,
   body[data-adv-tab]:not([data-adv-tab="findings"]) .filters-section,
   body[data-adv-tab]:not([data-adv-tab="findings"]) #score-panel,
+  body[data-adv-tab]:not([data-adv-tab="findings"]) #dist-panel,
   body[data-adv-tab]:not([data-adv-tab="findings"]) #findings { display: none; }
   .adv-note { background: #eff6ff; border-left: 4px solid #1e5bb8; border-radius: 6px; padding: 0.8rem 1rem; font-size: 0.82rem; color: #1e3a5f; margin-bottom: 1.25rem; line-height: 1.6; }
   .adv-status { display: inline-block; border-radius: 9999px; padding: 1px 8px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
@@ -1068,13 +1059,6 @@ const SEVERITIES_ALWAYS = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'];
 const SEV_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4, REVIEW_REQUIRED: 5 };
 const FRAMEWORK_TAG_CLASS = {
   'CIS 365 Foundations': 'tag-cis365',
-  'CIS CSC':             'tag-cis',
-  'CIS Controls':        'tag-cis',
-  'NIST 800-53':         'tag-nist',
-  'NIST SP 800-53':      'tag-nist',
-  'NIST 800-171':        'tag-nist171',
-  'DISA STIG':           'tag-stig',
-  'MITRE ATT&CK':        'tag-mitre',
 };
 
 function sevLabel(sev)        { return sev === 'REVIEW_REQUIRED' ? 'REVIEW REQUIRED' : sev; }

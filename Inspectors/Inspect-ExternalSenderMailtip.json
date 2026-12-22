@@ -1,22 +1,60 @@
 {
-    "FindingName": "External Sender Message Tagging Not Enabled",
-    "Description": "By default, Exchange Online does not display a warning on messages from external senders. Enabling this setting adds a mailtip banner to all messages from external senders, alerting mail recipients of the email's origins outside the organization.",
-    "Remediation": "Mitigation of the finding can be achieved by executing the below PowerShell command. Alternatively, this finding can be mitigated through Transport Rules that prepend or append similar notices to the body of the message. Some organizations may prefer use of Transport Rules as mailtips are sometimes easily overlooked.",
-    "DefaultValue": "False",
-    "ExpectedValue": "True",
-    "Impact": "Critical",
-    "RiskRating": "",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "<pre><code class=\"language-powershell\">Set-ExternalInOutlook -Enabled $true</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00068",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "External Sender Message Tagging Not Enabled",
+  "Description": "By default, Exchange Online does not display a warning on messages from external senders. Enabling this setting adds a mailtip banner to all messages from external senders, alerting mail recipients of the email's origins outside the organization.\n\nExternal sender tagging is not enabled on the tenant, and no transport rule prepends or appends an external sender notice.",
+  "Remediation": "<p>Mitigation of the finding can be achieved by executing the following PowerShell command: Set-ExternalInOutlook -Enabled $true. Alternatively, this finding can be mitigated through Transport Rules that prepend or append similar notices to the body of the message. Some organizations may prefer use of Transport Rules as mailtips are sometimes easily overlooked.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users see a banner identifying messages that originate from outside the organization, helping them spot phishing and impersonation; the banner is informational and does not block mail.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable the external-sender tag (Set-ExternalInOutlook) or an equivalent transport-rule prepend; the banner appears on external mail tenant-wide and is transparent, though some organizations exclude trusted partner domains.</span>",
+  "DefaultValue": "False",
+  "ExpectedValue": "True",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-ExternalInOutlook -Enabled $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/set-externalinoutlook?view=exchange-ps",
+      "Text": "Set-ExternalInOutlook"
+    },
+    {
+      "Url": "https://office365itpros.com/2021/03/11/external-email-tagging-exo/",
+      "Text": "How to Enable and Use Exchange Online's External Email Tagging Feature"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/set-externalinoutlook?view=exchange-ps",
-            "Text": "Set-ExternalInOutlook"
-        },
-        {
-            "Url": "https://office365itpros.com/2021/03/11/external-email-tagging-exo/",
-            "Text": "How to Enable and Use Exchange Online's External Email Tagging Feature"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.3",
+          "ControlName": "(L1) Ensure email from external senders is identified",
+          "ControlDescription": "External callouts provide a native experience to identify emails from senders outside the organization. This is achieved by presenting a new tag on emails called \"External\" (the string is localized based on the client language setting) and exposing related user interface at the top of the message reading view to see and verify the real sender's email address. The recommended state is ExternalInOutlook set to Enabled True"
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
 }

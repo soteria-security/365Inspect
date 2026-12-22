@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00230",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Anonymous SharePoint Sharing Link Permissions",
+  "Description": "SharePoint is the organization's hub for sharing files both internally and externally. Anonymous sharing links do not require recipients to authenticate to the tenant before gaining access to the shared item. SharePoint allows administrators to configure a number of security features, including the default permissions configuration of sharing links. By default, anonymous sharing links generated provide recipients with the ability to edit the file or folder shared for collaboration. It is recommended to configure sharing links to default to a read only permission to limit the potential for data loss or corruption.\n\nAnonymous sharing is enabled, and the anonymous file and folder link permissions have been exported for review.",
+  "Remediation": "<p>Remediation of this finding can be achieved by navigating to the SharePoint admin center &gt; Sharing &gt; expand 'File and folder links' &gt; select the desired values below the 'Choose expiration and permissions options for Anyone links' heading.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Anonymous (Anyone) links may be limited to view-only or given an expiration, so users sharing via such links find edit access or indefinite links no longer available and recipients may lose access when links expire.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators set the permission and expiration options for Anyone links in the SharePoint admin center; communicate the new limits, since tightening can change how existing and future anonymous shares behave.</span>",
+  "DefaultValue": "Edit",
+  "ExpectedValue": "View",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Microsoft.Online.SharePoint.PowerShell - Set-SPOTenant -FileAnonymousLinkType View -FolderAnonymousLinkType View\nPnP.PowerShell - Set-PnPTenant -FileAnonymousLinkType View -FolderAnonymousLinkType View",
+  "PowerShellModule": "Microsoft.Online.SharePoint.PowerShell",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Critical",
+  "RiskRating": "Critical",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://support.microsoft.com/en-us/office/stop-sharing-onedrive-or-sharepoint-files-or-folders-or-change-permissions-0a36470f-d7fe-40a0-bd74-0ac6c1e13323",
+    "Text": "Stop sharing OneDrive or SharePoint files or folders, or change permissions"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.7",
+          "ControlName": "(L1) Ensure link sharing is restricted in SharePoint and OneDrive",
+          "ControlDescription": "This setting sets the default link type that a user will see when sharing content in OneDrive or SharePoint. It does not restrict or exclude any other options. The recommended state is Specific people (only the people the user specifies) or Only people in your organization."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

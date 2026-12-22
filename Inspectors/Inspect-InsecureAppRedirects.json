@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00264",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.30.07",
+    "LastModifiedDate": "2026.20.07"
+  },
+  "FindingName": "Insecure Application Redirect URIs",
+  "Description": "Microsoft Entra ID application registrations may be configured with redirect URIs that expose them to authorization code interception attacks. Redirect URIs instruct the identity platform where to send authentication responses after a user signs in. Three categories of insecure redirect URIs were identified across this tenant's app registrations: wildcard URIs containing '*' that allow attackers to redirect authorization codes to any endpoint matching the pattern; HTTP (non-HTTPS) URIs where tokens and authorization codes are transmitted without encryption; and localhost URIs that are appropriate only in developer workstations and should not be present in production application registrations. Microsoft Entra ID enforces exact string matching at runtime, but wildcard and HTTP redirect URIs can still be registered via API and PowerShell even when blocked in the portal UI.\n\nOne or more application registrations in this tenant are configured with insecure redirect URIs (wildcard, HTTP, or localhost). The affected applications and their flagged URIs have been exported for review.",
+  "Remediation": "<p>Review and remediate the redirect URIs listed for each affected application registration. Navigate to the Microsoft Entra admin center &gt; Identity &gt; Applications &gt; App Registrations &gt; select the affected application &gt; Authentication. For each flagged URI: remove wildcard redirect URIs and replace them with exact, specific redirect URIs for each legitimate redirect target; replace HTTP redirect URIs with HTTPS equivalents ensuring the destination endpoint supports TLS; remove localhost redirect URIs from production application registrations and restrict them to development-only app registrations. Apply the principle of least privilege — each application should only include the specific URIs required for its legitimate functionality. A supplemental file listing all flagged URIs is available at <em>Client Deliverables\\InsecureAppRedirects.xlsx</em>.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> No direct user impact; users of an affected application may need to re-authenticate after its redirect URIs are corrected, and an app relying on an insecure redirect could stop working until it is reconfigured.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review and remediate application redirect URIs (removing wildcards, plain HTTP, and unowned domains); coordinate with app owners, because changing redirect URIs can interrupt sign-in for that app until the client is updated to match.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "HTTPS URIs only, no wildcards, no localhost in production registrations",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Update-MgApplication -ApplicationId '<AppObjectId>' -Web @{ RedirectUris = @('https://app.contoso.com/auth/callback') }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra Admin Center",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Application",
+  "References": {
+    "Url": "https://ourcloudnetwork.com/how-to-secure-redirect-uris-in-microsoft-entra-id-applications/",
+    "Text": "How to Secure Redirect URIs in Microsoft Entra ID Applications"
+  },
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

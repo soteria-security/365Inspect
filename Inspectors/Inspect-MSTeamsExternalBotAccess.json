@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00463",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.09.21",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Meeting Policies Admit External Meeting Bots Without Approval",
+  "Description": "External AI meeting assistants join meetings as participants and can transcribe, summarize, and retain what is said. Microsoft added detection and labelling of these bots as they attempt to join, together with an administrator control over how a detected bot is handled. Detection ships on by default; the handling mode is what this inspector reads.\n\nExternalBotAccessMode on the Teams meeting policy has a documented default of RequireApprovalWhenDetected, which marks a detected bot and holds it for organizer approval. Setting it to the permissive value turns detection off for users assigned that policy: bots are not marked, standard lobby policy applies to them, and Microsoft documents that they may consequently be mistakenly admitted to meetings.\n\nTwo spellings of the permissive value are in circulation. The cmdlet reference names it AllowAllBots and the conceptual admin article names it AllowBots. This inspector treats both as the failure condition so the result does not depend on which string the service returns, and routes any third value to a separate review outcome rather than guessing.\n\nThe control is bounded and the finding should not be read as broader than it is. It governs lobby admission for meetings only. It does not cover a bot or application reaching transcripts or recordings through application permissions after the fact, and it does not apply to Teams Events. A tenant at the secure value has closed the live-join path and nothing else.",
+  "Remediation": "<p>Set <code>ExternalBotAccessMode</code> to <code>RequireApprovalWhenDetected</code> on every affected meeting policy, starting with Global, since that is what users inherit when no other policy is assigned.</p>\n<p>Where a business unit genuinely relies on an external meeting assistant, leave the secure value in place and have organizers admit the bot from the lobby, rather than reverting the policy for that group. The approval step is the control; removing it to avoid an extra click gives up the whole benefit.</p>\n<p>Treat this as the live-join half of the problem only. Pair it with a review of which applications hold Teams transcript or recording permissions, since a bot excluded from the meeting can still read the artifacts afterwards if an application grant allows it.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Meeting organizers see an additional admission prompt when a detected bot attempts to join, and must admit it deliberately. Microsoft documents that detection can occasionally misclassify a human participant as a bot, in which case the organizer admits them from the lobby and marks them with the \"This is not a bot\" option.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators change one value per meeting policy. The change is trivially reversible and needs no staging, but it should be communicated to teams that deliberately use an external notetaker, since those bots will start landing in the lobby instead of joining directly.</span>",
+  "DefaultValue": "RequireApprovalWhenDetected. Microsoft ships bot detection on, so a detected external bot is marked and held for organizer approval rather than admitted by standard lobby policy.",
+  "ExpectedValue": "Every Teams meeting policy sets ExternalBotAccessMode to RequireApprovalWhenDetected, so an external meeting assistant bot cannot join without an organizer admitting it.",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity Global -ExternalBotAccessMode RequireApprovalWhenDetected",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Microsoft Teams admin center > Meetings > Meeting policies",
+  "AdminUri": [
+    {
+      "name": "Microsoft Teams admin center",
+      "url": "https://admin.teams.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoftteams/meeting-policies-participants-and-guests",
+      "Text": "Manage external meeting bots in Microsoft Teams"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy",
+      "Text": "Set-CsTeamsMeetingPolicy"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Meetings",
+          "Control": "8.5.3",
+          "ControlName": "(L1) Ensure only people in my org can bypass the lobby",
+          "ControlDescription": "This policy setting controls who can join a meeting directly and who must wait in the lobby until they're admitted by an organizer, co-organizer, or presenter of the meeting. The recommended state is People who were invited, People in my org or Only organizers and co-organizers."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

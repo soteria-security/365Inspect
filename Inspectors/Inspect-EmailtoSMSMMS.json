@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00244",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2025.30.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "No Transport Rules to Block Email to SMS/MMS Found",
+  "Description": "No Exchange Online Transport Rules are in place to block outbound emails to mobile carriers Short Message Service (SMS) or Multimedia Messaging Service (MMS) gateways. Email-to-SMS/MMS introduces a potential risk because these messages often bypass traditional email security controls, making it easier for threat actors to deliver phishing, smishing, or malicious content directly to users' mobile devices. Since the messages are converted to SMS or MMS, key security features such as headers, links, or attachments may be stripped, reducing visibility for both end users and security monitoring tools. This lack of transparency increases the likelihood of successful social engineering attacks, credential theft, or the delivery of harmful links via mobile carriers.\n\nWhile there are legitimate business cases for email-to-SMS/MMS (such as alerts or notifications), the risk should be evaluated carefully. Organizations should work with stakeholders to determine whether allowing this feature aligns with business needs and implement additional safeguards where necessary, such as conditional exceptions or monitoring rules. When combined with existing Microsoft protections, restricting or closely managing email-to-SMS/MMS traffic can significantly reduce exposure to spoofing, phishing, and downstream compromise.\n\nThe tenant was found to lack enabled transport rules that fully block outbound mail to known mobile carrier SMS and MMS gateway domains. The specific gaps identified have been exported for review.",
+  "Remediation": "<p>Go to the Exchange Mail Flow rules screen and create a new rule which blocks emails sent from inside the organization, to outside the organization, where the recipient's domain is any of the following SMS and MMS gateway domains.</p>\n<p>message.alltel.com - Alltel alltelmessage.com - Alltel sms.3rivers.net - 3 River Wireless sms.bluecell.com - Bluegrass Cellular myboostmobile.com - Boost Mobile sms.myboostmobile.com - Boost Mobile messaging.centurytel.net - CenturyLink csouth1.com - C Spire sms.mycricket.com - Cricket Wireless mms.cricketwireless.net - Cricket Wireless mms.mycricket.com - Cricket Wireless mailmymobile.net - Consumer Cellular sms.edgewireless.com - Edge Wireless msg.gci.net - GCI msg.fi.google.com - Google Fi text.houstoncellular.net - Houston Cellular inlandlink.com - Inland Cellular mymetropcs.com - Metro by T-Mobile metropcs.sms.us - Metro by T-Mobile tmomail.net - T-Mobile, Mint Mobile, Simple Mobile, Ultra Mobile, Straight Talk pcs.ntelos.com - Ntelos sms.pscel.com - Public Service Cellular text.republicwireless.com - Republic Wireless messaging.sprintpcs.com - Sprint pm.sprint.com - Sprint sprintpaging.com - Sprint tms.suncom.com - SunCom mobile.surewest.com - Surewest Communications email.uscc.net - US Cellular mms.uscc.net - US Cellular uscc.textmsg.com - US Cellular vtext.com - Verizon Wireless, Spectrum Mobile, Xfinity Mobile, Visible, Straight Talk vzwpix.com - Verizon Wireless myvzw.com - Verizon Wireless vmobl.com - Virgin Mobile vmpix.com - Virgin Mobile vxtras.com - Virgin Mobile voicestream.net - T-Mobile sms.wcc.net - West Central Wireless mmst5.tracfone.com - Tracfone, Total Wireless txt.att.net - AT&amp;T mms.att.net - AT&amp;T</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users can no longer send email to carrier SMS or MMS gateway addresses; anyone who used email-to-text for alerts or notifications must use a supported notification method instead.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators add a transport rule blocking outbound mail to known SMS and MMS gateway domains; identify any legitimate alerting that relied on email-to-text and migrate it to a supported channel before enabling.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Configured Transport Rules",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-TransportRule -Name 'Block Email to SMS-MMS Gateways' -FromScope InOrganization -SentToScope NotInOrganization -RecipientDomainIs '<SMSGatewayDomain>' -RejectMessageReasonText 'Email to SMS/MMS gateways blocked'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Exchange",
+  "AdminUri": [
+    {
+      "name": "Exchange admin center",
+      "url": "https://admin.exchange.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Low",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/anti-spoofing-protection?view=o365-worldwide",
+    "Text": "Anti-spoofing protection in EOP"
+  },
+  "Frameworks": [],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

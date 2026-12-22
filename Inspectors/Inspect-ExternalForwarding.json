@@ -1,21 +1,60 @@
 {
-    "FindingName": "Exchange Mailboxes with Forwarding Rules to External Recipients",
-    "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack your organization or partners. The mailboxes returned in this finding all forward mail to external recipients.",
-    "Remediation": "This finding refers to individual mailboxes that have forwarding rules enabled to external recipients. For these mailboxes, verify that the forwarding rules do not violate company policy, are expected, and allowed. Remediation can be accomplished by running the listed PowerShell command. A list of affected email addresses is included in this report.",
-    "DefaultValue": "None",
-    "ExpectedValue": "None",
-    "Impact": "High",
-    "AffectedObjects": "",
-    "Service": "Exchange",
-    "PowerShell": "<pre><code class=\"language-powershell\">Remove-InboxRule -Mailbox 'email address' -Identity 'Rule Name'</code></pre>",
-    "References": [
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00066",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Exchange Mailboxes with Forwarding Rules to External Recipients",
+  "Description": "Email forwarding can be useful but can also pose a security risk due to the potential disclosure of information. Attackers might use this information to attack the organization or partners.\n\nThe mailboxes returned in this finding all forward mail to external recipients.",
+  "Remediation": "<p>This finding refers to individual mailboxes that have forwarding rules enabled to external recipients. For these mailboxes, verify that the forwarding rules do not violate company policy, are expected, and allowed. Remediation can be accomplished by running the following PowerShell command: Remove-InboxRule -Mailbox &lt;email address&gt; -Identity 'Rule Name'. A list of affected email addresses is included in this report.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Users with mailbox rules forwarding to external recipients will have those rules disabled if not allowed, so forwarded copies stop reaching the external address; internal mail is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> Administrators review and remove unauthorized per-mailbox external forwarding rules; confirm legitimate business forwarding and document exceptions, because attackers commonly use forwarding rules for exfiltration.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Remove-InboxRule -Mailbox '<UserId>' -Identity '<RuleName>'",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Mailbox",
+  "References": [
+    {
+      "Url": "https://geekshangout.com/office-365-powershell-list-email-forwarding-rules-mailboxes/",
+      "Text": "Office 365 - List all email forwarding rules (PowerShell)"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/exchange/get-mailbox?view=exchange-ps",
+      "Text": "Get-Mailbox Commandlet Reference"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
         {
-            "Url": "https://geekshangout.com/office-365-powershell-list-email-forwarding-rules-mailboxes/",
-            "Text": "Office 365 - List all email forwarding rules (PowerShell)"
-        },
-        {
-            "Url": "https://docs.microsoft.com/en-us/powershell/module/exchange/get-mailbox?view=exchange-ps",
-            "Text": "Get-Mailbox Commandlet Reference"
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Mail flow",
+          "Control": "6.2.1",
+          "ControlName": "(L1) Ensure all forms of mail forwarding are blocked and/or disabled",
+          "ControlDescription": "Exchange Online offers several methods of managing the flow of email messages. These are Remote domain, Transport Rules, and Anti-spam outbound policies. These methods work together to provide comprehensive coverage for potential automatic forwarding channels: Outlook forwarding using inbox rules. Outlook forwarding configured using OOF rule. OWA forwarding setting (ForwardingSmtpAddress). Forwarding set by the admin using EAC (ForwardingAddress). Forwarding using Power Automate / Flow. Ensure a Transport rule and Anti-spam outbound policy are used to block mail forwarding."
         }
-    ]
+      ]
+    }
+  ],
+  "Service": "Exchange",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "MEDIUM"
 }

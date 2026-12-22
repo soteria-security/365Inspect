@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00371",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Copilot Agent Store Org-Submission Approval Requires Review",
+  "Description": "Makers can submit custom Microsoft 365 Copilot agents built in Agent Builder to the Built by your org section of the Agent Store; an administrator reviews the submission in the Microsoft 365 admin center (Agents > All agents > Requests) and, if approved, publishes the agent for discovery by others (Roadmap 557173). This governed flow lets organizations share validated agents at scale while maintaining quality and governance. At the time this inspector was authored, no Microsoft Graph endpoint or PowerShell cmdlet is documented that reads the admin review/approval setting for org-submitted agents, so the control is surfaced here for manual verification rather than detected programmatically.\n\nThis governance control is surfaced for manual verification because no programmatic detection surface is currently available.",
+  "Remediation": "<p>In the Microsoft 365 admin center, go to Copilot / Agents &gt; All agents &gt; Requests and confirm that org-submitted agents require admin review and approval before publication to the Built by your org collection, and that the review process has a named owner and is actively monitored. Review agent details (capabilities, data access, maker) before approving. Re-evaluate this finding once Microsoft exposes a programmatic surface for the submission-approval setting.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change to end users; this concerns whether org-submitted agents are reviewed before they appear in the Agent Store.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators manually verify that agent submissions require review/approval and own the review queue; no programmatic configuration surface is currently available.</span>",
+  "DefaultValue": "Org-submitted agents are published to the Built by your org Agent Store only after admin review/approval",
+  "ExpectedValue": "Admin review/approval is required for org-submitted agents and the review queue is owned and actively monitored",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft 365 admin center > Copilot / Agents > All agents > Requests",
+  "AdminUri": [
+    {
+      "name": "Microsoft 365 admin center",
+      "url": "https://admin.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Review Required",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Agent",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/agent-builder-share-manage-agents",
+      "Text": "Share and manage agents built with Microsoft 365 Copilot"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-copilot-agents-integrated-apps",
+      "Text": "Manage agents in the Microsoft 365 admin center"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Copilot",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}

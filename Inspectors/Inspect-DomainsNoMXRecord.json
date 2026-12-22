@@ -1,0 +1,49 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.1",
+    "InspectorID": "00047",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Domains with No MX Record Found",
+  "Description": "Office 365 and Microsoft Exchange Online retain a list of all owned domains associated with the Tenant. Domains not associated with mail exchange (MX) records can be abused by attackers to launch spam campaigns and internal/lateral phishing campaigns that bypass most spam filtering on the Tenant. These domains are not configured to route inbound mail and provide a method for attackers to avoid detection for extended periods of time.\n\nOne or more accepted domains associated with the tenant have no MX record.",
+  "Remediation": "<p>This finding can be remediated by leveraging Transport Rules to block the delivery of mail from the identified domains, and detection is possible via enabling alerts in the Anti-spam Outbound policies.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> Minimal user impact; abuse using owned domains that do not handle mail is curtailed, which can reduce spoofed messages appearing to come from those domains.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators add transport rules to block mail involving owned domains without MX records and enable outbound spam alerts; confirm the domains truly do not send or receive mail before blocking, to avoid affecting any legitimate use.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "New-TransportRule -Name 'Block Mail From No-MX Domains' -SenderDomainIs '<NoMXDomain>' -DeleteMessage $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Domain",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/exchange/mail-flow/accepted-domains/accepted-domains?view=exchserver-2019",
+      "Text": "Accepted domains in Exchange Server"
+    },
+    {
+      "Url": "https://www.csoonline.com/article/3512239/how-to-stop-email-spoofing-of-parked-domains.html",
+      "Text": "How to stop email spoofing of parked domains"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/configure-the-outbound-spam-policy",
+      "Text": "Configure outbound spam filtering - Office 365 | Microsoft Docs"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Tenant",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

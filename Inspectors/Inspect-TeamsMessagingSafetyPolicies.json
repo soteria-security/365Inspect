@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00351",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.05.20",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Teams Messaging Safety Policies — URL Scanning or Malware Link Detection Disabled",
+  "Description": "Microsoft Teams messaging safety relies on two complementary Defender for Office 365 controls: Safe Links for Teams (which scans URLs in Teams messages at click time) and Safe Attachments for Teams (which scans files shared in Teams for malware). Both controls must be explicitly enabled in Defender for Office 365 policies applied to Teams — they are not enabled by default in all configurations. Disabling or not enabling these controls leaves Teams users vulnerable to malicious URLs and weaponized file downloads shared in channels or chats.\n\nOne or more Safe Links or Safe Attachments controls that protect Teams messaging are not enabled in the tenant.",
+  "Remediation": "<p>In the Microsoft Defender portal (security.microsoft.com): (1) Navigate to Email &amp; collaboration &gt; Policies &amp; rules &gt; Threat policies &gt; Safe Links. Enable the 'Teams' toggle on all applicable Safe Links policies. (2) Navigate to Threat policies &gt; Safe Attachments. Enable the 'Turn on Safe Attachments for Teams, SharePoint, and OneDrive' option on all applicable Safe Attachments policies. Verify that both policies apply to all users or use groups that cover the Teams user population.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Links and files shared in Teams are scanned for threats, so users may see a brief check on links and occasional blocking of malicious URLs or files; legitimate content is unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators enable Safe Links for Teams and Safe Attachments coverage of Teams in the Defender policies; this extends threat protection to Teams messaging with minimal user impact.</span>",
+  "DefaultValue": "Safe Links and Safe Attachments for Teams enabled in all applicable Defender for Office 365 policies",
+  "ExpectedValue": "All active Safe Links and Safe Attachments policies have Teams workload protection enabled",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "ExchangeOnlineManagement - Set-SafeLinksPolicy -Identity '<PolicyName>' -EnableSafeLinksForTeams $true\nExchangeOnlineManagement - Set-AtpPolicyForO365 -EnableATPForSPOTeamsODB $true",
+  "PowerShellModule": "ExchangeOnlineManagement",
+  "AdminCenter": "Microsoft Defender for Office 365",
+  "AdminUri": [
+    {
+      "name": "Microsoft Defender portal",
+      "url": "https://security.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-links-about",
+      "Text": "Safe Links overview"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/security/office-365-security/safe-attachments-for-spo-odfb-teams-configure",
+      "Text": "Safe Attachments for SharePoint, OneDrive, Teams"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "Teams,SecurityandCompliance",
+  "ServiceGroup": "Exchange",
+  "RemediationEffort": "LOW"
+}

@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00473",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.10.12",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Strict Location Enforcement Conflicts With Global Secure Access Traffic Forwarding",
+  "Description": "Strict location enforcement removes the tolerance that standard enforcement provides. Microsoft describes standard mode as issuing \"a short-lived token ... only if Microsoft Entra ID detects an allowed IP address\", and strict mode as simply \"Access blocked\" when the address detected by the resource is not in the allowed list. Strict mode \"requires that administrators understand the routing of authentication and access requests in their network environment.\"\n\nThe conflict with Global Secure Access is specific and documented. Among the prerequisites an administrator must satisfy before enabling strict enforcement, Microsoft states: \"Ensure that they aren't sending traffic to non-Microsoft 365 applications through Global Secure Access. Source IP restoration isn't supported for these non-Microsoft 365 applications. Enabling strict location enforcement with Global Secure Access blocks access even if the user is in a trusted IP location.\"\n\nThe mechanism is that source IP restoration makes the user's real address visible to the resource provider for Microsoft 365 destinations, but not for the internet access and private access forwarding profiles. For those destinations the resource sees a Global Secure Access address. Under standard enforcement Microsoft Entra ID handles this by issuing a one hour token that suspends the address check at the resource. Strict enforcement removes that accommodation, and the check fails.\n\nThis is an availability finding rather than a weakness. The risk is that users in scope of both configurations are blocked from resources they are entitled to reach, and the block presents as an authentication failure rather than as a policy misconfiguration, which makes it slow to diagnose. The affected population is the intersection of the policy's scope and the forwarding profile's assignment, so it can be narrow or it can be the whole tenant.\n\nNote that strict location enforcement is published by Microsoft as a public preview capability. That is relevant to the risk acceptance decision, because a preview control should not be the only thing standing between the organization and a documented lockout.\n\nAn enabled Conditional Access policy requires strict location enforcement while Global Secure Access forwards internet or private access traffic. Microsoft documents this combination as blocking access even when the user is in a trusted IP location.",
+  "Remediation": "<p>Soteria recommends resolving the conflict before it reaches the full user population, by choosing deliberately between strict enforcement and non-Microsoft 365 traffic forwarding rather than running both.</p>\n<p>The lowest-risk correction is to return the affected policies to standard location enforcement. Standard mode is the default, is suitable for all network topologies, and continues to enforce every other continuous access evaluation event as well as location policies at the authentication plane. The security difference is confined to the specific case where the address seen by Microsoft Entra ID is allowed and the address seen by the resource provider is not.</p>\n<p>Where strict enforcement is genuinely required, restrict Global Secure Access to the Microsoft 365 traffic forwarding profile for the users in scope, so that source IP restoration applies to every destination those users reach through the service.</p>\n<p>Where both must coexist, separate the populations. Scope the strict enforcement policy to users who are not assigned an internet access or private access forwarding profile, and confirm the separation holds as assignments change.</p>\n<p>Before widening any strict enforcement policy, work Microsoft's documented validation sequence: confirm that all authentication and resource traffic egresses through known dedicated addresses, confirm that every such address appears in an IP-based named location, test on a small user population, and use the <strong>IP address (seen by resource)</strong> filter in the sign-in logs together with the Continuous Access Evaluation Insights workbook to find address mismatches before they become blocks.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No change. The policies continue to apply at sign-in and at token refresh. Only the near real time enforcement of a location change is lost.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--moderate'>Medium</span> Administrators consolidate ranges, which requires confirming that the consolidated supernets do not accidentally admit address space the organization does not control.</span>",
+  "DefaultValue": "Continuous access evaluation uses standard location enforcement, which tolerates a difference between the address seen by Microsoft Entra ID and the address seen by the resource provider",
+  "ExpectedValue": "Strict location enforcement is used only where every egress address is dedicated and enumerable, and traffic that is not Microsoft 365 traffic is not forwarded through Global Secure Access",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Not Applicable",
+  "PowerShellModule": "Not Applicable",
+  "AdminCenter": "Microsoft Entra admin center > Entra ID > Conditional Access > Named locations",
+  "AdminUri": [
+    {
+      "name": "Named locations",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Microsoft Entra ID P1",
+  "Impact": "High",
+  "RiskRating": "High",
+  "AffectedObjects": [],
+  "ObjectType": "Named Location",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation",
+      "Text": "Continuous access evaluation in Microsoft Entra"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-assignment-network",
+      "Text": "Conditional Access Policy: Using Network Signals"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "EntraID",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "MEDIUM"
+}

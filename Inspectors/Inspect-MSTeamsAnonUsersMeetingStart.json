@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00101",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2023.21.03",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Microsoft Teams Policies Allow Anonymous Members to Start Meetings",
+  "Description": "Microsoft Teams by default enables and allows authenticated users to invite anonymous users to join Teams meetings. By default, all anonymous users are admitted to the meeting lobby where the meeting host must allow them to join. This configuration can lead to unintended loss of data, and it is recommended to have all anonymous/uninvited guests remain in the waiting lobby until the host decides to admit them.\n\nThis finding indicates that anonymous users have the ability to start a meeting or skip the lobby and are admitted directly to the meeting.",
+  "Remediation": "<p>This can be mitigated by navigating to the Teams admin center and turning off 'Let anonymous people start a meeting' under Meeting policies &gt; 'Policy Name'. This disables the ability for anonymous users to start a meeting when that policy is applied to the meeting host. Alternatively, specific users and groups can be targeted by creating a new Meeting Policy and issuing this command in PowerShell: Set-CsTeamsMeetingPolicy -Identity 'Policy Name' -AllowAnonymousUsersToStartMeeting $false</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Anonymous users can no longer start a Teams meeting before a host arrives, so participants wait in the lobby until an authenticated host joins; normal hosted meetings are unaffected.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable letting anonymous people start a meeting in meeting policy; this prevents unauthenticated meeting initiation, with minimal impact beyond requiring a host to start the meeting.</span>",
+  "DefaultValue": "False for default policies: Global, Tag:AllOn, Tag:RestrictedAnonymousAccess, Tag:AllOff, Tag:RestrictedAnonymousNoRecording, Tag:Default, Tag:Kiosk",
+  "ExpectedValue": "False",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-CsTeamsMeetingPolicy -Identity '<PolicyName>' -AllowAnonymousUsersToStartMeeting $false",
+  "PowerShellModule": "MicrosoftTeams",
+  "AdminCenter": "Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Policy",
+  "References": {
+    "Url": "https://learn.microsoft.com/en-us/microsoftteams/manage-external-access",
+    "Text": "Manage external access (federation) - Microsoft Teams"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Meetings",
+          "Control": "8.5.2",
+          "ControlName": "(L1) Ensure anonymous users and dial-in callers can't start a meeting",
+          "ControlDescription": "This policy setting controls if an anonymous participant can start a Microsoft Teams meeting without someone in attendance. Anonymous users and dial-in callers must wait in the lobby until the meeting is started by someone in the organization or an external user from a trusted organization. Anonymous participants are classified as: Participants who are not logged in to Teams with a work or school account. Participants from non-trusted organizations (as configured in external access). Participants from organizations where there is not mutual trust."
+        }
+      ]
+    }
+  ],
+  "Service": "Teams",
+  "ServiceGroup": "Teams",
+  "RemediationEffort": "LOW"
+}

@@ -1,50 +1,77 @@
 $ErrorActionPreference = "Stop"
+$WarningPreference = "Continue"
 
-$errorHandling = "$((Get-Item $PSScriptRoot).Parent.FullName)\Write-ErrorLog.ps1"
+$errorHandling = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Write-ErrorLog.ps1')
 
 . $errorHandling
 
+$licenseGate = (Join-Path (Get-Item $PSScriptRoot).Parent.FullName 'Resolve-LicenseGate.ps1')
 
-function Inspect-SafeLinksClickThrough {
-Try {
+. $licenseGate
 
-	Try {
-		$click_through_policies = Get-SafeLinksPolicy
-		$flag = $false
+Function Inspect-SafeLinksClickThrough {
+    $policies = [System.Collections.Generic.List[Object]]::new()
 
-		If ($click_through_policies.AllowClickThrough -eq $false) {
-			return $null
-		}
-		Else {
-			$flag = $true
-		}
-	} Catch [System.Management.Automation.CommandNotFoundException] {
-		return $null
-	}
-	
-	If ($flag -eq $true) {
-		return "$($click_through_policies.Name): $($click_through_policies.AllowClickThrough)" 
-	}
-	return $null
+    Try {
 
-}
-Catch {
-Write-Warning "Error message: $_"
-$message = $_.ToString()
-$exception = $_.Exception
-$strace = $_.ScriptStackTrace
-$failingline = $_.InvocationInfo.Line
-$positionmsg = $_.InvocationInfo.PositionMessage
-$pscommandpath = $_.InvocationInfo.PSCommandPath
-$failinglinenumber = $_.InvocationInfo.ScriptLineNumber
-$scriptname = $_.InvocationInfo.ScriptName
-Write-Verbose "Write to log"
-Write-ErrorLog -message $message -exception $exception -scriptname $scriptname
-Write-Verbose "Errors written to log"
-}
+        If (-not (Test-LicenseRequirement -Requirement 'Microsoft Defender for Office 365 Plan 1' -Catalog @(Get-TenantLicenseCatalogCached))) {
+            $finding.AffectedObjects.Add([PSCustomObject]@{
+                    Name  = "Licensing - $($finding.FindingName)"
+                    Prop  = [PSCustomObject]@{
+                        'Status'          = 'Unlicensed'
+                        'RequiredLicense' = 'Microsoft Defender for Office 365 Plan 1'
+                        'Recommendation'  = "Acquire $('Microsoft Defender for Office 365 Plan 1') to enable this capability, then re-run this inspector."
+                    }
+                    State = ''
+                }) | Out-Null
+            Add-LicenseGateEvidence -Finding $finding -Requirement 'Microsoft Defender for Office 365 Plan 1'
+            Return $finding
+        }
+        $errorMark = $Error.Count
+        Try {
+            $click_through_policies = Get-SafeLinksPolicy
 
+            foreach ($policy in $click_through_policies) {
+                If ($policy.AllowClickThrough -eq $true) {
+                    $result = [PSCustomObject]@{
+                        Name  = $policy.name
+                        Prop  = [PSCustomObject]@{
+                            AllowClickThrough = $policy.AllowClickThrough
+                        }
+                        State = ''
+                    }
+
+                    $policies.Add($result)
+                }
+            }
+        }
+        Catch {
+            Write-Warning "Inspect-SafeLinksClickThrough: Get-SafeLinksPolicy failed - $($_.Exception.Message)"
+            Write-ErrorLog -message $_.ToString() -exception $_.Exception -scriptname $_.InvocationInfo.ScriptName -failinglinenumber $_.InvocationInfo.ScriptLineNumber -failingline $_.InvocationInfo.Line -pscommandpath $_.InvocationInfo.PSCommandPath -positionmsg $_.InvocationInfo.PositionMessage -stacktrace $_.ScriptStackTrace
+            While ($Error.Count -gt $errorMark) { $Error.RemoveAt(0) }
+        }
+
+        $finding.AffectedObjects = $policies
+
+        If (@($finding.AffectedObjects).Count -gt 0) {
+            Return $finding
+        }
+    }
+    Catch {
+        Write-Warning "Error message: $($_.Exception.Message)"
+        $message = $_.ToString()
+        $exception = $_.Exception
+        $strace = $_.ScriptStackTrace
+        $failingline = $_.InvocationInfo.Line
+        $positionmsg = $_.InvocationInfo.PositionMessage
+        $pscommandpath = $_.InvocationInfo.PSCommandPath
+        $failinglinenumber = $_.InvocationInfo.ScriptLineNumber
+        $scriptname = $_.InvocationInfo.ScriptName
+        Write-Verbose "Write to log"
+        Write-ErrorLog -message $message -exception $exception -scriptname $scriptname -failinglinenumber $failinglinenumber -failingline $failingline -pscommandpath $pscommandpath -positionmsg $positionmsg -stacktrace $strace
+        Write-Verbose "Errors written to log"
+        Throw
+    }
 }
 
 return Inspect-SafeLinksClickThrough
-
-

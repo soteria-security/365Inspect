@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00377",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2026.06.13",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint 'Anyone' Link Permissions Allow More Than View Only",
+  "Description": "The tenant permits anonymous 'Anyone' sharing links, and the default permission for those links is not limited to view only (FileAnonymousLinkType and/or FolderAnonymousLinkType is set to Edit). Anonymous links require no authentication, so anyone who obtains the URL can act on the content with the granted permission. When edit is allowed on anonymous links, an unauthenticated party who receives or discovers a link can modify or delete organizational content. Restricting anonymous links to view only limits anonymous access to read access.\n\nThe tenant permits anonymous 'Anyone' sharing links and the default link permission is not limited to view only, so an unauthenticated party holding a link can modify content.",
+  "Remediation": "<p>In the SharePoint admin center under <strong>Policies &gt; Sharing</strong>, set the default permission for 'Anyone' links to 'View' for both files and folders, or with PowerShell. Consider whether 'Anyone' links are required at all; reducing the sharing level removes anonymous access entirely.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--moderate'>Moderate</span> New anonymous links default to view only, so recipients of an Anyone link can no longer edit; users who need external editing must use a link that requires sign-in (specific people / existing guests).</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators set the Anyone-link default permission to view only; communicate the change to teams that rely on anonymous edit links so they can switch to an authenticated sharing option.</span>",
+  "DefaultValue": "View",
+  "ExpectedValue": "FileAnonymousLinkType: View and FolderAnonymousLinkType: View",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Set-PnPTenant -FileAnonymousLinkType View -FolderAnonymousLinkType View",
+  "PowerShellModule": "PnP.PowerShell",
+  "AdminCenter": "SharePoint admin center",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Medium",
+  "RiskRating": "Medium",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/turn-external-sharing-on-or-off",
+      "Text": "Manage sharing settings for SharePoint and OneDrive"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/powershell/module/sharepoint-online/set-spotenant",
+      "Text": "Set-SPOTenant (FileAnonymousLinkType / FolderAnonymousLinkType)"
+    }
+  ],
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Policies",
+          "Control": "7.2.7",
+          "ControlName": "(L1) Ensure link sharing is restricted in SharePoint and OneDrive",
+          "ControlDescription": "This setting sets the default link type that a user will see when sharing content in OneDrive or SharePoint. It does not restrict or exclude any other options. The recommended state is Specific people (only the people the user specifies) or Only people in your organization."
+        }
+      ]
+    }
+  ],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

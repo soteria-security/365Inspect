@@ -1,0 +1,45 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00237",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.01.30",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "SharePoint Site Access Exported (Per Site)",
+  "Description": "SharePoint Site Access delegated permissions may be abused to allow attackers to exfiltrate organizational data.\n\nThe users with rights assigned on the tenant's SharePoint sites have been exported for review.",
+  "Remediation": "<p>Determine if the returned list of site users is appropriate for the organization. Mitigation of the finding can be achieved by following steps outlined in the linked reference articles.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--safe'>Safe</span> No direct user impact; a user loses access to a site only if their delegation is removed, while approved users retain it.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators review site access delegations and remove any that are unexpected; confirm legitimate access before removing, since broad or stale site access can be abused to reach organizational data.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "PnP.PowerShell - Remove-PnPUser -LoginName <login> (per site, after Connect-PnPOnline -Url <SiteUrl>)\nMicrosoft.Online.SharePoint.PowerShell - Remove-SPOUser -Site <SiteUrl> -LoginName <login>",
+  "PowerShellModule": "PnP.PowerShell",
+  "AdminCenter": "SharePoint Admin Center > Sites > Active sites",
+  "AdminUri": [
+    {
+      "name": "SharePoint admin center",
+      "url": "https://admin.microsoft.com/sharepoint"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "High",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "SharePoint Site",
+  "References": [
+    {
+      "Url": "https://learn.microsoft.com/en-us/microsoft-365/enterprise/manage-sharepoint-users-and-groups-with-powershell?view=o365-worldwide",
+      "Text": "Manage SharePoint Online users and groups with PowerShell"
+    },
+    {
+      "Url": "https://learn.microsoft.com/en-us/sharepoint/remove-users",
+      "Text": "How to remove users from SharePoint"
+    }
+  ],
+  "Frameworks": [],
+  "Service": "SharePoint",
+  "ServiceGroup": "SharePoint",
+  "RemediationEffort": "LOW"
+}

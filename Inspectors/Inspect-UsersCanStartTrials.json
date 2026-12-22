@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "InspectorVersion": "1.0",
+    "InspectorID": "00273",
+    "Author": "Carl Littrell/@ThoughtContagion",
+    "Organization": "Soteria LLC",
+    "CreationDate": "2024.08.07",
+    "LastModifiedDate": ""
+  },
+  "FindingName": "Users Allowed to Start Trial Services and Licenses",
+  "Description": "By default, users in a Microsoft 365 tenant may begin trials of Microsoft services or Office 365 add-ons using a built-in self-service option. Administrators may wish to disable this functionality to prevent users from enabling undesired features.\n\nUsers are allowed to start trial services and licenses in this tenant.",
+  "Remediation": "<p>Administrators may restrict the ability to start trials by navigating to the 'Microsoft 365 admin center' &gt; Settings &gt; Org settings &gt; 'User owned apps and services' &gt; Deselect 'Starting trials on behalf of your organization' &gt; Select Save.</p>",
+  "UserImpact": "<span class='ui-impact'><b>End users:</b> <span class='ui-pill ui-pill--low'>Low</span> Users can no longer start self-service trials of Microsoft services or add-ons on their own, so any needed capability is requested through normal licensing channels.</span> <span class='ui-impact'><b>Administrators:</b> <span class='ui-pill ui-pill--low'>Low</span> Administrators disable self-service trials in Org Settings; communicate the request path, since this prevents users from provisioning trial licenses that bypass governance and can create unmanaged capabilities.</span>",
+  "DefaultValue": "None",
+  "ExpectedValue": "Not Applicable",
+  "ReturnedValue": "",
+  "PowerShellRemediation": "Invoke-MgGraphRequest -Method PATCH -Uri 'https://graph.microsoft.com/beta/admin/appsAndServices' -Body @{ settings = @{ isAppAndServicesTrialEnabled = $false } }",
+  "PowerShellModule": "Microsoft.Graph",
+  "AdminCenter": "Microsoft Entra/Azure Active Directory",
+  "AdminUri": [
+    {
+      "name": "Microsoft Entra admin center",
+      "url": "https://entra.microsoft.com"
+    }
+  ],
+  "LicenseRequirement": "Not Applicable",
+  "Impact": "Low",
+  "RiskRating": "Review Required",
+  "AffectedObjects": [],
+  "ObjectType": "Tenant Setting",
+  "References": {
+    "Url": "https://blog.admindroid.com/disable-self-service-purchase-microsoft365/",
+    "Text": "Disable Self-service Purchase for Microsoft 365 Products"
+  },
+  "Frameworks": [
+    {
+      "Name": "CIS 365 Foundations",
+      "Version": "v7.0.0",
+      "Controls": [
+        {
+          "CategoryLabel": "Section",
+          "ControlLabel": "Recommendation",
+          "Category": "Settings",
+          "Control": "1.3.4",
+          "ControlName": "(L1) Ensure 'User owned apps and services' is restricted",
+          "ControlDescription": "By default, users can install add-ins in their Microsoft Word, Excel, and PowerPoint applications, allowing data access within the application. Do not allow users to install add-ins in Word, Excel, or PowerPoint."
+        }
+      ]
+    }
+  ],
+  "Service": "Tenant",
+  "ServiceGroup": "Graph",
+  "RemediationEffort": "LOW"
+}
